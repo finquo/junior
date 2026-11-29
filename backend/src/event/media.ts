@@ -1,5 +1,5 @@
-import { COURSE_VIDEO_SOURCE_KEY, courseVideoSourceKey } from "@/stream/bucket";
 import { createCourseVideoConvertJob } from "@/stream/convert";
+import { COURSE_VIDEO_SOURCE_KEY, courseVideoSourceKey } from "@/stream/paths";
 
 export type S3Event = {
 	Records: {

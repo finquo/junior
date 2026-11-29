@@ -11,6 +11,7 @@ Finquo ("junior") monorepo: Bun workspaces driven by Vite+ (`vp`). Frontend is N
 ## General code style tips (accumulated from developer feedback)
 
 - Prefer flat, repetitive code over clever abstractions: "just copy it" beats shared hooks/helpers. No premature extraction.
+- A single source of truth can be one file, not one variable per token. Keep composed paths/regexes together in that file; do not explode `course`, `source`, `mp4`, etc. into separate constants. Repeating short literals inside the owning file is fine.
 - Never duplicate a backend Zod schema, type, or lookup dictionary on the frontend; import it from `backend/config` / `backend/db` / `utils` as the single source of truth.
 - Put URL/path helpers that encode backend storage or route layout (for example mapping a course video file to a streaming URL) in `backend/config` and import them from the frontend. Never hardcode those mappings in a page/component; backend changes must flow to the frontend automatically.
 - Read official online docs instead of reverse-engineering bundled `node_modules` code.

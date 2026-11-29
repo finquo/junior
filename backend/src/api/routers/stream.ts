@@ -1,8 +1,6 @@
 import z from "zod";
 import { getAPI, getError, getRolesProcedure, tryAPI } from "@/api/procedure";
 import {
-	courseVideoKey,
-	courseVideoSourceKey,
 	createCourseVideoUploadURL,
 	deleteCourseVideoFile,
 	getCourseVideoDownloadURL,
@@ -10,10 +8,14 @@ import {
 	listCourseVideoFiles,
 	listCourseVideos,
 } from "@/stream/bucket";
+import { courseVideoFilePathSchema } from "@/stream/config";
 import {
-	courseVideoFilePathSchema,
+	COURSE_VIDEO_MANIFEST_PATH,
+	COURSE_VIDEO_SOURCE_PATH,
+	courseVideoKey,
+	courseVideoSourceKey,
 	getCourseVideoFileUrl,
-} from "@/stream/config";
+} from "@/stream/paths";
 import { createStreamToken } from "@/stream/token";
 
 const videoId = z
@@ -40,7 +42,12 @@ export const streamRouter = {
 		),
 
 	playUrl: getRolesProcedure(["admin", "scheduler", "qa_auditor"])
-		.input(z.object({ videoId }))
+		.input(
+			z.object({
+				videoId,
+				path: courseVideoFilePathSchema.optional(),
+			}),
+		)
 		.handler(async ({ input, context }) => {
 			const token = await createStreamToken({
 				kind: "admin",
@@ -51,14 +58,17 @@ export const streamRouter = {
 			return {
 				sourceUrl: getCourseVideoFileUrl(
 					input.videoId,
-					"source/video.mp4",
+					COURSE_VIDEO_SOURCE_PATH,
 					token,
 				),
 				manifestUrl: getCourseVideoFileUrl(
 					input.videoId,
-					"hls/master.m3u8",
+					COURSE_VIDEO_MANIFEST_PATH,
 					token,
 				),
+				url: input.path
+					? getCourseVideoFileUrl(input.videoId, input.path, token)
+					: null,
 			};
 		}),
 

@@ -10,6 +10,7 @@ import {
 	COURSE_VIDEO_RESOLUTION_KEYS,
 	COURSE_VIDEO_RESOLUTIONS,
 } from "./config";
+import { COURSE_VIDEO_HLS_DESTINATION_PATH, courseVideoKey } from "./paths";
 
 export function createCourseVideoConvertJob({
 	videoId,
@@ -69,7 +70,7 @@ export function createCourseVideoConvertJob({
 					Type: "HLS_GROUP_SETTINGS",
 					HlsGroupSettings: {
 						Destination: getCourseVideoBucketURL(
-							`course/${videoId}/hls/master`,
+							courseVideoKey(videoId, COURSE_VIDEO_HLS_DESTINATION_PATH),
 						),
 						OutputSelection: HlsOutputSelection.MANIFESTS_AND_SEGMENTS,
 						SegmentLength: 6,

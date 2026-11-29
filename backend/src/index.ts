@@ -14,11 +14,8 @@ import { createContext } from "./api/context";
 import { getOrigin } from "./auth/origin";
 import { bot } from "./chat/whatsapp";
 import { auth } from "./services";
-import {
-	courseVideoHlsFileKey,
-	courseVideoSourceKey,
-	isNotFound,
-} from "./stream/bucket";
+import { isNotFound } from "./stream/bucket";
+import { courseVideoHlsFileKey, courseVideoSourceKey } from "./stream/paths";
 import {
 	getStreamVideoMeta,
 	getStreamVideoStream,

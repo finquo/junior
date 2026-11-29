@@ -2,14 +2,13 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { type ColumnDef, createColumnHelper } from "@tanstack/react-table";
-import { getCourseVideoFileUrl } from "backend/config";
 import {
 	ExternalLinkIcon,
 	FolderOpenIcon,
 	MoreHorizontalIcon,
-	VideoIcon,
 } from "lucide-react";
 import Link from "next/link";
+import { sileo as toast } from "sileo";
 import { CopyButton } from "@/components/copy";
 import { DataTable } from "@/components/data-table/data-table";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
@@ -34,6 +33,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Spinner } from "@/components/ui/spinner";
 import { api } from "@/hooks/api";
+import { MutationButton } from "@/hooks/button";
+import { getServerBaseUrl } from "@/hooks/url";
 import { useDataTable } from "@/hooks/use-data-table";
 import { formatBytes } from "@/hooks/use-file-upload";
 import type { API_Returns } from "@/lib/api";
@@ -41,6 +42,45 @@ import type { DataTableFeatures } from "@/lib/data-table-features";
 import { formatDate } from "@/lib/format";
 
 type CourseMediaRecord = API_Returns["stream"]["list"][number];
+
+function OpenVideoItem({
+	videoId,
+	hasHls,
+}: {
+	videoId: string;
+	hasHls: boolean;
+}) {
+	return (
+		<MutationButton
+			api={api.stream.playUrl.mutationOptions({
+				onSuccess: ({ sourceUrl, manifestUrl }) => {
+					const url = hasHls ? manifestUrl : sourceUrl;
+					if (!url) {
+						toast.error({ title: "Could not open video" });
+						return;
+					}
+
+					window.open(getServerBaseUrl(url), "_blank", "noopener,noreferrer");
+				},
+				onError: () => {
+					toast.error({ title: "Could not open video" });
+				},
+			})}
+			isPending={
+				<DropdownMenuActionItem disabled>
+					<Spinner />
+					Opening
+				</DropdownMenuActionItem>
+			}
+			mutate={(mutate) => (
+				<DropdownMenuActionItem onClick={() => mutate({ videoId })}>
+					<ExternalLinkIcon />
+					Open
+				</DropdownMenuActionItem>
+			)}
+		/>
+	);
+}
 
 const columnHelper = createColumnHelper<DataTableFeatures, CourseMediaRecord>();
 
@@ -118,8 +158,6 @@ const columns: ColumnDef<DataTableFeatures, CourseMediaRecord>[] =
 			enableHiding: false,
 			cell: ({ row }) => {
 				const videoId = row.original.videoId;
-				const sourceUrl = getCourseVideoFileUrl(videoId, "source/video.mp4");
-				const hlsUrl = getCourseVideoFileUrl(videoId, "hls/master.m3u8");
 
 				return (
 					<DropdownMenu>
@@ -135,22 +173,10 @@ const columns: ColumnDef<DataTableFeatures, CourseMediaRecord>[] =
 									View Files
 								</Link>
 							</DropdownMenuItem>
-							{sourceUrl && (
-								<DropdownMenuItem asChild>
-									<a href={sourceUrl} target="_blank" rel="noreferrer">
-										<ExternalLinkIcon />
-										Open Source
-									</a>
-								</DropdownMenuItem>
-							)}
-							{hlsUrl && row.original.hls && (
-								<DropdownMenuItem asChild>
-									<a href={hlsUrl} target="_blank" rel="noreferrer">
-										<VideoIcon />
-										Open HLS
-									</a>
-								</DropdownMenuItem>
-							)}
+							<OpenVideoItem
+								videoId={videoId}
+								hasHls={row.original.hls !== null}
+							/>
 							<CopyButton text={() => videoId} label="Video ID" asChild>
 								<DropdownMenuActionItem />
 							</CopyButton>

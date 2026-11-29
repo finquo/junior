@@ -8,21 +8,15 @@ import {
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { bucket } from "@/aws/bucket";
 import { MEDIA_BUCKET } from "@/aws/config";
-
-export const courseVideoKey = (videoId: string, path: string) =>
-	`course/${videoId}/${path}` as const;
-
-export const COURSE_VIDEO_SOURCE_KEY =
-	/^course\/([A-Za-z0-9_-]+)\/source\/video\.mp4$/;
-
-export const courseVideoSourceKey = (videoId: string) =>
-	courseVideoKey(videoId, "source/video.mp4");
-
-export const courseVideoHlsKey = (videoId: string) =>
-	courseVideoKey(videoId, "hls/master.m3u8");
-
-export const courseVideoHlsFileKey = (videoId: string, file: string) =>
-	courseVideoKey(videoId, `hls/${file}`);
+import {
+	COURSE_VIDEO_MANIFEST_PATH,
+	COURSE_VIDEO_ROOT_PREFIX,
+	COURSE_VIDEO_SOURCE_FILENAME,
+	COURSE_VIDEO_SOURCE_KEY,
+	COURSE_VIDEO_SOURCE_PATH,
+	courseVideoHlsKey,
+	courseVideoPrefix,
+} from "./paths";
 
 export const getCourseVideoBucketURL = (key: string) =>
 	`s3://${MEDIA_BUCKET}/${key}`;
@@ -66,7 +60,7 @@ export async function listCourseVideos() {
 		const res = await bucket.send(
 			new ListObjectsV2Command({
 				Bucket: MEDIA_BUCKET,
-				Prefix: "course/",
+				Prefix: COURSE_VIDEO_ROOT_PREFIX,
 				ContinuationToken: token,
 			}),
 		);
@@ -74,7 +68,7 @@ export async function listCourseVideos() {
 		for (const item of res.Contents ?? []) {
 			if (!item.Key) continue;
 
-			const match = /^course\/([^/]+)\/source\/video\.mp4$/.exec(item.Key);
+			const match = COURSE_VIDEO_SOURCE_KEY.exec(item.Key);
 			if (!match?.[1]) continue;
 
 			sources.set(match[1], {
@@ -104,15 +98,15 @@ export async function listCourseVideos() {
 }
 
 const fileRank = (path: string) => {
-	if (path === "source/video.mp4") return 0;
-	if (path === "hls/master.m3u8") return 1;
+	if (path === COURSE_VIDEO_SOURCE_PATH) return 0;
+	if (path === COURSE_VIDEO_MANIFEST_PATH) return 1;
 	if (path.startsWith("hls/") && path.endsWith(".m3u8")) return 2;
 	if (path.startsWith("hls/")) return 3;
 	return 4;
 };
 
 export async function listCourseVideoFiles(videoId: string) {
-	const prefix = `course/${videoId}/`;
+	const prefix = courseVideoPrefix(videoId);
 	const files: {
 		path: string;
 		size: number | null;
@@ -172,7 +166,7 @@ export function createCourseVideoUploadURL({
 }
 
 export function getCourseVideoDownloadURL(key: string, expiresIn = 3600) {
-	const filename = key.split("/").pop() ?? "video.mp4";
+	const filename = key.split("/").pop() ?? COURSE_VIDEO_SOURCE_FILENAME;
 
 	return getSignedUrl(
 		bucket,

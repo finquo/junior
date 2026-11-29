@@ -1,7 +1,6 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
-import { getCourseVideoFileUrl } from "backend/config";
 import {
 	DownloadIcon,
 	ExternalLinkIcon,
@@ -39,9 +38,11 @@ import {
 	ItemMedia,
 	ItemTitle,
 } from "@/components/ui/item";
+import { Spinner } from "@/components/ui/spinner";
 import { api, refetchAPIs } from "@/hooks/api";
 import { MutationButton } from "@/hooks/button";
 import { useHasRole } from "@/hooks/role";
+import { getServerBaseUrl } from "@/hooks/url";
 import { formatBytes } from "@/hooks/use-file-upload";
 import type { API_Returns } from "@/lib/api";
 import { formatDate } from "@/lib/format";
@@ -87,7 +88,7 @@ function CourseVideoFileItem({
 }) {
 	const name = file.path.split("/").pop() ?? file.path;
 	const kind = getFileKind(file.path);
-	const url = getCourseVideoFileUrl(videoId, file.path);
+	const isPlayable = isPlayableFile(file.path);
 	const size = file.size === null ? "Unknown size" : formatBytes(file.size, 1);
 	const updated =
 		file.lastModified === null
@@ -110,7 +111,6 @@ function CourseVideoFileItem({
 			},
 		}),
 	);
-
 	return (
 		<Item variant="outline">
 			<ItemMedia>{getFileIcon(file.path)}</ItemMedia>
@@ -120,17 +120,46 @@ function CourseVideoFileItem({
 			</ItemContent>
 			<ItemActions>
 				<Badge variant={kind.variant}>{kind.label}</Badge>
-				{url && (
-					<Button variant="ghost" size="icon-sm" asChild>
-						<a
-							href={url}
-							target="_blank"
-							rel="noreferrer"
-							aria-label={`Open ${name}`}
-						>
-							<ExternalLinkIcon />
-						</a>
-					</Button>
+				{isPlayable && (
+					<MutationButton
+						api={api.stream.playUrl.mutationOptions({
+							onSuccess: ({ url }) => {
+								if (url) {
+									window.open(
+										getServerBaseUrl(url),
+										"_blank",
+										"noopener,noreferrer",
+									);
+									return;
+								}
+
+								toast.error({ title: `Could not open ${name}` });
+							},
+							onError: () => {
+								toast.error({ title: `Could not open ${name}` });
+							},
+						})}
+						isPending={
+							<Button
+								variant="ghost"
+								size="icon-sm"
+								disabled
+								aria-label={`Opening ${name}`}
+							>
+								<Spinner />
+							</Button>
+						}
+						mutate={(mutate) => (
+							<Button
+								variant="ghost"
+								size="icon-sm"
+								onClick={() => mutate({ videoId, path: file.path })}
+								aria-label={`Open ${name}`}
+							>
+								<ExternalLinkIcon />
+							</Button>
+						)}
+					/>
 				)}
 				{canManage && (
 					<>

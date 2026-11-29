@@ -3,7 +3,11 @@ import z from "zod";
 import { schema } from "@/db";
 import { UpdateStudentSchema } from "@/db/zod";
 import { db } from "@/services";
-import { getCourseVideoFileUrl } from "@/stream/config";
+import {
+	COURSE_VIDEO_MANIFEST_PATH,
+	COURSE_VIDEO_SOURCE_PATH,
+	getCourseVideoFileUrl,
+} from "@/stream/paths";
 import { createStreamToken } from "@/stream/token";
 import { getAPI, getError, studentProcedure, tryAPI } from "../procedure";
 import { orderModules } from "./core/module";
@@ -351,12 +355,12 @@ export const studentRouter = {
 				reason: null,
 				sourceUrl: getCourseVideoFileUrl(
 					input.videoId,
-					"source/video.mp4",
+					COURSE_VIDEO_SOURCE_PATH,
 					token,
 				),
 				manifestUrl: getCourseVideoFileUrl(
 					input.videoId,
-					"hls/master.m3u8",
+					COURSE_VIDEO_MANIFEST_PATH,
 					token,
 				),
 			};
