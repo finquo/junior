@@ -122,7 +122,9 @@ const fieldErrors = (field: {
 	if (!(isTouched && !isValid)) return [];
 	return errors
 		.map((err) =>
-			typeof err === "string" ? { message: err } : (err as { message?: string }),
+			typeof err === "string"
+				? { message: err }
+				: (err as { message?: string }),
 		)
 		.filter((err) => err?.message);
 };
@@ -231,7 +233,9 @@ function StudentEditForm({ student }: { student: StudentData }) {
 									<FieldDescription>
 										International format, e.g. +919876543210.
 									</FieldDescription>
-									{isInvalid ? <FieldError errors={fieldErrors(field)} /> : null}
+									{isInvalid ? (
+										<FieldError errors={fieldErrors(field)} />
+									) : null}
 								</Field>
 							);
 						}}
@@ -395,7 +399,9 @@ function StudentEditForm({ student }: { student: StudentData }) {
 										field.state.meta.isTouched && !field.state.meta.isValid;
 									return (
 										<Field data-invalid={isInvalid}>
-											<FieldLabel htmlFor={field.name}>Street Line 1</FieldLabel>
+											<FieldLabel htmlFor={field.name}>
+												Street Line 1
+											</FieldLabel>
 											<Input
 												id={field.name}
 												name={field.name}
@@ -539,7 +545,9 @@ function StudentEditForm({ student }: { student: StudentData }) {
 									name="currentAddress.line1"
 									children={(field) => (
 										<Field>
-											<FieldLabel htmlFor={field.name}>Street Line 1</FieldLabel>
+											<FieldLabel htmlFor={field.name}>
+												Street Line 1
+											</FieldLabel>
 											<Input
 												id={field.name}
 												name={field.name}

@@ -50,7 +50,13 @@ type SlotRecord = API_Returns["student"]["getSlots"][number];
 
 const statusVariant: Record<
 	string,
-	"default" | "secondary" | "destructive" | "outline" | "success" | "warning" | "info"
+	| "default"
+	| "secondary"
+	| "destructive"
+	| "outline"
+	| "success"
+	| "warning"
+	| "info"
 > = {
 	scheduled: "info",
 	started: "success",
@@ -102,9 +108,7 @@ export default function Page() {
 		return (
 			<Alert variant="destructive">
 				<AlertTitle>Sessions Unavailable</AlertTitle>
-				<AlertDescription>
-					Your sessions could not be loaded.
-				</AlertDescription>
+				<AlertDescription>Your sessions could not be loaded.</AlertDescription>
 			</Alert>
 		);
 	}

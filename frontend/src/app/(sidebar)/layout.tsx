@@ -21,11 +21,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 				student={null}
 				qa_auditor={<QaAuditorSidebar />}
 				financier={<FinancierSidebar />}
-				isPending={<EmptySidebar />}
 			>
 				<EmptySidebar />
 			</RoleRender>
-			<SidebarInset className="w-(--sidebar-width)">
+			<SidebarInset className="w-md">
 				<SideBarHeader />
 				<div className="relative min-h-svh p-3">{children}</div>
 			</SidebarInset>

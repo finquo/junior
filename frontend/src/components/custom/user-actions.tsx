@@ -80,10 +80,7 @@ function DeleteUserDialog({
 							toast.success({ title: `Deleted ${user.name}` });
 						}}
 						mutate={(mutate) => (
-							<AlertDialogAction
-								variant="destructive"
-								onClick={() => mutate()}
-							>
+							<AlertDialogAction variant="destructive" onClick={() => mutate()}>
 								<TrashIcon />
 								Delete
 							</AlertDialogAction>

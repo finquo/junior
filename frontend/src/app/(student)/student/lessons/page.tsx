@@ -47,9 +47,7 @@ export default function Page() {
 		return (
 			<Alert variant="destructive">
 				<AlertTitle>Lessons Unavailable</AlertTitle>
-				<AlertDescription>
-					Your lessons could not be loaded.
-				</AlertDescription>
+				<AlertDescription>Your lessons could not be loaded.</AlertDescription>
 			</Alert>
 		);
 	}

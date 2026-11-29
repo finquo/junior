@@ -91,12 +91,11 @@ export function StudentProfile({ student }: { student?: StudentType | null }) {
 						<TableRow>
 							<TableCell>Languages</TableCell>
 							<TableCell>
-								{Array.isArray(student.languages) && student.languages.length ? (
+								{Array.isArray(student.languages) &&
+								student.languages.length ? (
 									<BadgeGroup>
 										{student.languages.map((lang) => (
-											<ColorBadge key={String(lang)}>
-												{String(lang)}
-											</ColorBadge>
+											<ColorBadge key={String(lang)}>{String(lang)}</ColorBadge>
 										))}
 									</BadgeGroup>
 								) : (

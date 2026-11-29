@@ -195,9 +195,7 @@ export function SchedulerProfile({ data }: { data: SchedulerData }) {
 											</ItemMedia>
 											<ItemContent>
 												<ItemTitle>Phone Number</ItemTitle>
-												<ItemDescription>
-													{user.phoneNumber}
-												</ItemDescription>
+												<ItemDescription>{user.phoneNumber}</ItemDescription>
 											</ItemContent>
 										</Item>
 									)}

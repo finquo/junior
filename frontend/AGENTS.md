@@ -131,7 +131,8 @@ Use primitives instead:
 - Lists and rows: `Item`, `ItemMedia`, `ItemContent`, `ItemTitle`, `ItemDescription`, `ItemActions` (`@/components/ui/item`).
 - Alerts and empty states: `Alert`, `AlertTitle`, `AlertDescription` (`@/components/ui/alert`); `Empty`, `EmptyHeader`, `EmptyTitle`, `EmptyDescription` (`@/components/ui/empty`).
 - Tables and dividers: `Table`, `TableHeader`, `TableBody`, `TableRow`, `TableCell`, `TableHead` (`@/components/ui/table`); `Separator` instead of border divs.
-- Badges: `Badge` / `ColorBadge` with semantic variants (`default`, `secondary`, `outline`, `success`, `warning`, `destructive`, `info`). Wrap multiple badges that sit together (including `ColorBadge` and `PhoneNumberBadge`) in `BadgeGroup` from `@/components/custom/badge-group`; it renders a wrapping row with `w-fit`.
+- Badges: `Badge` / `ColorBadge` with semantic variants (`default`, `secondary`, `outline`, `success`, `warning`, `destructive`, `info`). Wrap multiple badges that sit together (including `ColorBadge`) in `BadgeGroup` from `@/components/custom/badge-group`; it renders a wrapping row with `w-fit`.
+- For a copyable badge (for example a phone number), put the `Badge` inside `CopyButton` with `asChild`: `<CopyButton asChild text={() => value} label="Phone Number"><Badge variant="secondary">{value}</Badge></CopyButton>`. Keep that composition in the shared `PhoneNumberBadge` component instead of inlining copy logic in profiles.
 
 | Anti-pattern | Correct approach |
 | :--- | :--- |

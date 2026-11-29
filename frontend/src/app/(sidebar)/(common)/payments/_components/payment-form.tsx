@@ -421,9 +421,7 @@ export function NewPaymentForm() {
 						<PaymentMethodField
 							value={field.state.value}
 							isPending={isPending}
-							onChange={(next) =>
-								field.handleChange(next as PaymentMethod)
-							}
+							onChange={(next) => field.handleChange(next as PaymentMethod)}
 						/>
 					)}
 				/>
@@ -566,9 +564,7 @@ export function EditPaymentForm({
 						<PaymentMethodField
 							value={field.state.value}
 							isPending={isPending}
-							onChange={(next) =>
-								field.handleChange(next as PaymentMethod)
-							}
+							onChange={(next) => field.handleChange(next as PaymentMethod)}
 						/>
 					)}
 				/>

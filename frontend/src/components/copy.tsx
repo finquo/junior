@@ -37,10 +37,17 @@ export const CopyButton = ({
 		</>
 	);
 
-	if (asChild && isValidElement(children)) {
+	if (asChild && isValidElement<{ children?: React.ReactNode }>(children)) {
 		return (
 			<Slot.Root onClick={mutate} {...props}>
-				{cloneElement(children, undefined, content)}
+				{cloneElement(
+					children,
+					undefined,
+					<>
+						{children.props.children}
+						{content}
+					</>,
+				)}
 			</Slot.Root>
 		);
 	}

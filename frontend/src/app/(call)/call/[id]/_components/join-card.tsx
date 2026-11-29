@@ -356,7 +356,13 @@ export function CallJoinCard({
 					disabled={!userName || joining || !isLive}
 					onClick={() => void join()}
 				>
-					{joining ? <Spinner /> : isLive ? <VideoIcon /> : <CalendarClockIcon />}
+					{joining ? (
+						<Spinner />
+					) : isLive ? (
+						<VideoIcon />
+					) : (
+						<CalendarClockIcon />
+					)}
 					{isLive ? "Join session" : "Waiting for meeting"}
 				</Button>
 			</CardFooter>

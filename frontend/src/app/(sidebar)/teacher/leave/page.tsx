@@ -6,7 +6,10 @@ import { LeavesCard } from "./_components";
 
 export default function Page() {
 	return (
-		<LoadQuery label="Teacher Profile" api={api.core.self.teacher.queryOptions()}>
+		<LoadQuery
+			label="Teacher Profile"
+			api={api.core.self.teacher.queryOptions()}
+		>
 			{(data) => (
 				<div className="flex flex-col flex-wrap items-start gap-3 md:flex-row">
 					<LeavesCard initial={data?.leaves} />

@@ -200,7 +200,9 @@ export function ChatDrawer({
 
 										let bubble: React.ReactNode = message.text;
 										if (quiz) {
-											bubble = <QuizMessageCard message={quiz} onSend={onSend} />;
+											bubble = (
+												<QuizMessageCard message={quiz} onSend={onSend} />
+											);
 										} else if (answer) {
 											bubble = <QuizAnswerCard message={answer} />;
 										}

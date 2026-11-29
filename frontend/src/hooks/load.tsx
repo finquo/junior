@@ -101,7 +101,11 @@ function LoadQueryInner<
 	const emptyType = getEmptyType(data);
 
 	if (emptyType) {
-		return empty ? empty(emptyType) : <DefaultEmpty label={label} type={emptyType} />;
+		return empty ? (
+			empty(emptyType)
+		) : (
+			<DefaultEmpty label={label} type={emptyType} />
+		);
 	}
 
 	return children(data as NonNullable<TData>);
