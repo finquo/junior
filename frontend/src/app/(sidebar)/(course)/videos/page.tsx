@@ -6,6 +6,7 @@ import {
 	ExternalLinkIcon,
 	MoreHorizontalIcon,
 	PenIcon,
+	PlayIcon,
 	PlusIcon,
 	Trash2Icon,
 } from "lucide-react";
@@ -79,6 +80,12 @@ function VideoActions({ video }: { video: VideoRecord }) {
 				</DropdownMenuTrigger>
 				<DropdownMenuContent align="end">
 					<DropdownMenuItem asChild>
+						<Link href={`/stream/${video.id}` as "/"}>
+							<PlayIcon />
+							Watch
+						</Link>
+					</DropdownMenuItem>
+					<DropdownMenuItem asChild>
 						<Link href={videoHref}>
 							<ExternalLinkIcon />
 							View Video Page
@@ -149,6 +156,12 @@ function VideoActions({ video }: { video: VideoRecord }) {
 						label="Video ID"
 						variant="outline"
 					/>
+					<Button variant="outline" asChild>
+						<Link href={`/stream/${video.id}` as "/"}>
+							<PlayIcon />
+							Watch
+						</Link>
+					</Button>
 					<Button asChild>
 						<Link href={videoHref}>Open Full Page</Link>
 					</Button>

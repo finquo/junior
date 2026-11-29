@@ -56,9 +56,7 @@ function ExperienceDialog({ mentorId }: { mentorId: string }) {
 	return (
 		<Dialog>
 			<DialogTrigger asChild>
-				<Button variant="secondary" size="sm">
-					Experience
-				</Button>
+				<Button size="sm">Experience</Button>
 			</DialogTrigger>
 			<DialogContent>
 				<DialogHeader>
@@ -155,10 +153,7 @@ function MentorProfile({ mentorId }: { mentorId: string }) {
 							</Avatar>
 						</ItemMedia>
 						<ItemContent>
-							<ItemTitle>
-								<span>{mentor.name}</span>
-								<Badge variant="secondary">Mentor</Badge>
-							</ItemTitle>
+							<ItemTitle>{mentor.name}</ItemTitle>
 							<ItemDescription>{mentor.email}</ItemDescription>
 						</ItemContent>
 						{languages.length > 0 ? (

@@ -6,6 +6,7 @@ import {
 	ExternalLinkIcon,
 	FolderOpenIcon,
 	MoreHorizontalIcon,
+	PlayIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { sileo as toast } from "sileo";
@@ -167,6 +168,12 @@ const columns: ColumnDef<DataTableFeatures, CourseMediaRecord>[] =
 							</Button>
 						</DropdownMenuTrigger>
 						<DropdownMenuContent align="end">
+							<DropdownMenuItem asChild>
+								<Link href={`/stream/${videoId}` as "/"}>
+									<PlayIcon />
+									Watch
+								</Link>
+							</DropdownMenuItem>
 							<DropdownMenuItem asChild>
 								<Link href={`/courses/medias/${videoId}` as "/"}>
 									<FolderOpenIcon />

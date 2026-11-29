@@ -1,6 +1,6 @@
 "use client";
 
-import { ExternalLinkIcon, PenIcon, Trash2Icon } from "lucide-react";
+import { ExternalLinkIcon, PenIcon, PlayIcon, Trash2Icon } from "lucide-react";
 import Link from "next/link";
 import { getRelateTime } from "utils";
 import { CopyButton } from "@/components/copy";
@@ -32,6 +32,12 @@ export function VideoProfile({ data }: { data: VideoData }) {
 				<CardDescription>{data.description}</CardDescription>
 				<CardAction>
 					<ButtonGroup>
+						<Button asChild>
+							<Link href={`/stream/${data.id}` as "/"}>
+								<PlayIcon />
+								Watch
+							</Link>
+						</Button>
 						<Button variant="outline" asChild>
 							<Link href={`/modules/${data.module}` as "/"}>
 								Back to Module

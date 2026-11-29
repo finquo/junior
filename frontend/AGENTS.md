@@ -39,6 +39,7 @@ Everything an agent needs to work in `frontend/`: architecture, API/data pattern
 - Never default form values to empty strings (`""`). Empty strings are saved to the database and make null queries impossible. Use `undefined` as the fallback for every optional or unset key, start arrays empty instead of `[""]`, and omit defaults where possible. Convert blank values to `null` or `undefined` only when building the server payload, never in the form defaults.
 - Share components the same way as schemas/config: build a feature's UI once as a named component (for example `QuizList` in `frontend/src/components/custom/quiz.tsx`) and compose it from every route that renders it. Never duplicate the same rendering inline in a route's `_components`. Keep related presentational components together in the same file as separate named exports; forms belong in their own file.
 - `frontend/src/components/custom/` is the home for shared custom (non-shadcn) components.
+- Keep API-calling components in the nearest route `_components/` folder where they are used. Only put an API-calling component in `custom/` when it is used in more than two different pages; `custom/` is otherwise for presentational/reusable UI.
 - For course-related pages, follow the same structure as program pages.
 - In `[id]` pages, read the param with `const id = useParams<{ id: string }>().id;` so you can avoid an extra `if (!id)` guard/branch.
 - Use `<LoadQuery label="..." api={...}>{(data) => ...}</LoadQuery>` from `@/hooks/load` for query loading/error/not-found states instead of repeating `isPending`/`isError`/missing-data alert branches. Nest `LoadQuery` components for dependent queries so inner queries can use parent data from the render prop, keeping pages small and reusable. Pass `wrapper` when loading/error UI needs a shared container:
@@ -144,6 +145,7 @@ Use primitives instead:
 
 ### 3. Component interaction standards
 
+- Inside a `ButtonGroup`, every button should have the same `size`.
 - Drawers are built on `vaul` + Radix Dialog. `DrawerContent` auto-mounts the drag handle, placed on the opposite side of the opening edge and oriented parallel to it:
   - Right (desktop default): left edge, vertical (`absolute inset-y-0 left-0 w-4`, `!h-14 !w-1 rounded-full`), centered.
   - Left: right edge, vertical. Bottom (mobile default): top edge, horizontal (`w-full pt-3 pb-1`, `!h-1 !w-12 rounded-full`). Top: bottom edge, horizontal (`order-last w-full pb-3 pt-1`).

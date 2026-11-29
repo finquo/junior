@@ -62,7 +62,7 @@ const statusVariant: Record<
 	started: "success",
 	rescheduled: "warning",
 	request_reschedule: "destructive",
-	attended: "secondary",
+	attended: "default",
 };
 
 function SessionRow({ slot }: { slot: SlotRecord }) {

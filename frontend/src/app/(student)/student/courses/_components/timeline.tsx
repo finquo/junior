@@ -1,5 +1,7 @@
+"use client";
+
 import { CheckIcon, ClapperboardIcon, VideoIcon } from "lucide-react";
-import Link from "next/link";
+import { useQueryState } from "nuqs";
 import {
 	TimelineAction,
 	TimelineContent,
@@ -18,6 +20,7 @@ import {
 	AttachmentDescription,
 	AttachmentMedia,
 	AttachmentTitle,
+	AttachmentTrigger,
 } from "@/components/ui/attachment";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -27,7 +30,6 @@ import {
 	EmptyMedia,
 	EmptyTitle,
 } from "@/components/ui/empty";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import type { API_Returns } from "@/lib/api";
 
 type Modules = API_Returns["student"]["getCourseVideoGroups"];
@@ -35,8 +37,10 @@ type Group = Modules[number];
 type Video = Group["videos"][number];
 
 export function VideoItem({ video }: { video: Video }) {
+	const [, setVideoId] = useQueryState("videoId");
 	const isWatched = video.status === "watched";
-	const attachment = (
+
+	return (
 		<Attachment
 			size={"lg"}
 			className={isWatched ? "border-2 border-primary" : "border-2 bg-muted"}
@@ -59,12 +63,14 @@ export function VideoItem({ video }: { video: Video }) {
 					</AttachmentAction>
 				</AttachmentActions>
 			)}
+			{video.canWatch && (
+				<AttachmentTrigger
+					aria-label={`Watch ${video.name}`}
+					onClick={() => setVideoId(video.id)}
+				/>
+			)}
 		</Attachment>
 	);
-
-	if (!video.canWatch) return attachment;
-
-	return <Link href={`/stream/${video.id}` as "/"}>{attachment}</Link>;
 }
 
 export function Timeline({ modules }: { modules: Modules }) {
@@ -88,7 +94,7 @@ export function Timeline({ modules }: { modules: Modules }) {
 		);
 
 	return (
-		<ScrollArea className="h-150">
+		<div>
 			<TimelineRoot className="p-0" value={activeStep}>
 				{modules.map((module) => {
 					const isAttended = module.status === "attended";
@@ -111,9 +117,6 @@ export function Timeline({ modules }: { modules: Modules }) {
 						<TimelineItem key={module.id} step={module.position}>
 							<TimelineIndicator />
 							<TimelineSeparator />
-							{/*<TimelineSeparator className="flex items-center justify-center text-primary">
-								{">"}
-							</TimelineSeparator>*/}
 							<TimelineHeader>
 								<TimelineTitle>{`Module ${module.position}: ${module.name}`}</TimelineTitle>
 								{isAttended && (
@@ -129,18 +132,12 @@ export function Timeline({ modules }: { modules: Modules }) {
 									{module.videos.map((video) => (
 										<VideoItem key={video.id} video={video} />
 									))}
-									{module.videos.map((video) => (
-										<VideoItem key={video.id} video={video} />
-									))}
-									{module.videos.map((video) => (
-										<VideoItem key={video.id} video={video} />
-									))}
 								</TimelineContent>
 							)}
 						</TimelineItem>
 					);
 				})}
 			</TimelineRoot>
-		</ScrollArea>
+		</div>
 	);
 }

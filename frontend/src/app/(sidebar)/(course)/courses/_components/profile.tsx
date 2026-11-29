@@ -1,7 +1,7 @@
 "use client";
 
 import { langFlag, langName } from "language-emoji";
-import { PenIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import { PenIcon, PlayIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { sileo as toast } from "sileo";
@@ -294,7 +294,13 @@ export function CourseProfile({
 										</ItemContent>
 										<ItemActions>
 											<ButtonGroup>
-												<Button size={"sm"} asChild>
+												<Button size="sm" asChild>
+													<Link href={`/stream/${video.id}` as "/"}>
+														<PlayIcon />
+														Watch
+													</Link>
+												</Button>
+												<Button size="sm" variant="outline" asChild>
 													<Link href={`/videos/${video.id}` as "/"}>View</Link>
 												</Button>
 

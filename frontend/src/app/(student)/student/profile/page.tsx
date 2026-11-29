@@ -27,6 +27,12 @@ import {
 	CardTitle,
 } from "@/components/ui/card";
 import {
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuItem,
+	DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
 	Item,
 	ItemActions,
 	ItemContent,
@@ -82,25 +88,31 @@ export default function Page() {
 							</Avatar>
 						</ItemMedia>
 						<ItemContent>
-							<ItemTitle>
-								<span>{user.name}</span>
-								<Badge variant="secondary">{snakeToTitleCase(user.role)}</Badge>
-							</ItemTitle>
+							<ItemTitle>{user.name}</ItemTitle>
 							<ItemDescription>{user.email}</ItemDescription>
 						</ItemContent>
 						<ItemActions>
-							<Button asChild variant="secondary" size="sm">
-								<Link href="/student/edit">
-									<UserPenIcon />
-									Edit Profile
-								</Link>
-							</Button>
-							<Button asChild variant="secondary" size="sm">
-								<Link href={"/user/edit" as "/"}>
-									<PenIcon />
-									Edit Account
-								</Link>
-							</Button>
+							<DropdownMenu>
+								<DropdownMenuTrigger asChild>
+									<Button variant="secondary" size="sm">
+										<PenIcon />
+									</Button>
+								</DropdownMenuTrigger>
+								<DropdownMenuContent align="end">
+									<DropdownMenuItem asChild>
+										<Link href="/student/edit">
+											<UserPenIcon />
+											Edit Basic Profile
+										</Link>
+									</DropdownMenuItem>
+									<DropdownMenuItem asChild>
+										<Link href="/student/edit/account">
+											<PenIcon />
+											Edit Account Details
+										</Link>
+									</DropdownMenuItem>
+								</DropdownMenuContent>
+							</DropdownMenu>
 						</ItemActions>
 					</Item>
 				</CardContent>
@@ -124,7 +136,7 @@ export default function Page() {
 								</FetchUser>
 							</ItemContent>
 							<ItemActions>
-								<Button asChild variant="secondary" size="sm">
+								<Button asChild size="sm">
 									<Link href="/student/mentor">View</Link>
 								</Button>
 							</ItemActions>

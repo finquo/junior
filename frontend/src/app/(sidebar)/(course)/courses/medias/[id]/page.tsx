@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeftIcon, VideoIcon } from "lucide-react";
+import { ArrowLeftIcon, PlayIcon, VideoIcon } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
@@ -38,6 +38,12 @@ function CourseVideoMedia({ videoId }: { videoId: string }) {
 						</FrameDescription>
 						<FrameActions>
 							<ButtonGroup>
+								<Button asChild>
+									<Link href={`/stream/${videoId}` as "/"}>
+										<PlayIcon />
+										Watch
+									</Link>
+								</Button>
 								<Toggle
 									variant="outline"
 									pressed={playableOnly}

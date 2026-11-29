@@ -38,8 +38,11 @@ export function StudentNavUser() {
 	return (
 		<DropdownMenu>
 			<DropdownMenuTrigger asChild>
-				<Button size={"lg"} className="h-13 rounded-3xl">
-					<Avatar size="sm">
+				<Button
+					size={"lg"}
+					className="h-13 rounded-4xl border-3 border-background/70 ps-2"
+				>
+					<Avatar>
 						<AvatarImage src={user.image} alt={user.name} />
 						<AvatarFallback>{fallback}</AvatarFallback>
 					</Avatar>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
-import { GripIcon, PenIcon, Trash2Icon } from "lucide-react";
+import { GripIcon, PenIcon, PlayIcon, Trash2Icon } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { sileo as toast } from "sileo";
@@ -87,6 +87,13 @@ export function VideoOrderList({
 							</ItemTitle>
 							<ItemDescription>{video.description}</ItemDescription>
 						</ItemContent>
+						<ItemActions>
+							<Button variant="outline" size="icon-sm" asChild>
+								<Link href={`/stream/${video.id}` as "/"}>
+									<PlayIcon />
+								</Link>
+							</Button>
+						</ItemActions>
 					</Item>
 				))}
 			</ItemGroup>
@@ -122,6 +129,11 @@ export function VideoOrderList({
 								<ItemDescription>{video.description}</ItemDescription>
 							</ItemContent>
 							<ItemActions>
+								<Button variant="outline" size="icon-sm" asChild>
+									<Link href={`/stream/${video.id}` as "/"}>
+										<PlayIcon />
+									</Link>
+								</Button>
 								<VideoUpdateForm courseId={courseId} video={video}>
 									<Button variant="outline" size="icon-sm">
 										<PenIcon />

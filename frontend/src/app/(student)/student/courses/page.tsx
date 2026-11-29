@@ -28,9 +28,11 @@ import { LoadQuery } from "@/hooks/load";
 import { Details } from "./_components/details";
 import { SummaryView } from "./_components/summary";
 import { Timeline } from "./_components/timeline";
+import { StudentCourseVideoPlayer } from "./_components/video-player";
 
 export default function Page() {
 	const [courseId, setCourseId] = useQueryState("courseId");
+	const [videoId] = useQueryState("videoId");
 
 	return (
 		<LoadQuery label="Courses" api={api.student.getCourses.queryOptions()}>
@@ -53,10 +55,14 @@ export default function Page() {
 				}
 
 				return (
-					<div className="grid grid-cols-1 gap-4 md:grid-cols-3 lg:w-5xl xl:w-7xl">
-						<div className="col-span-1 space-y-4">
-							<Select value={selectedId} onValueChange={setCourseId}>
-								<SelectTrigger className="w-full justify-start">
+					<div className="grid grid-cols-1 gap-4 md:grid-cols-5 lg:w-5xl xl:w-7xl">
+						<div className="col-span-2 space-y-4">
+							<Select
+								disabled={courses.length < 2}
+								value={selectedId}
+								onValueChange={setCourseId}
+							>
+								<SelectTrigger className="!h-10 w-full justify-start border-muted bg-card">
 									<LandPlotIcon />
 									<div className="flex w-full justify-between">
 										<SelectValue placeholder="Select a course" />
@@ -73,35 +79,29 @@ export default function Page() {
 									</SelectGroup>
 								</SelectContent>
 							</Select>
+							{videoId && <StudentCourseVideoPlayer videoId={videoId} />}
 							<LoadQuery
 								label="Course Details"
 								api={api.student.getCourseMeta.queryOptions({
 									input: { courseId: selectedId },
 								})}
+								wrapper={(c) => <Card>{c}</Card>}
 							>
-								{(course) => <Details course={course} />}
-							</LoadQuery>
-							<LoadQuery
-								label="Course Summary"
-								api={api.student.getCourseVideoGroups.queryOptions({
-									input: { courseId: selectedId },
-								})}
-								wrapper={(children) => (
-									<Card>
-										<CardHeader>
-											<CardTitle>Course Summary</CardTitle>
-											<CardDescription>
-												Modules and videos in the order you can watch
-											</CardDescription>
-										</CardHeader>
-										<CardContent>{children}</CardContent>
-									</Card>
+								{(course) => (
+									<Details course={course}>
+										<LoadQuery
+											label="Course Summary"
+											api={api.student.getCourseVideoGroups.queryOptions({
+												input: { courseId: selectedId },
+											})}
+										>
+											{(modules) => <SummaryView modules={modules} />}
+										</LoadQuery>
+									</Details>
 								)}
-							>
-								{(modules) => <SummaryView modules={modules} />}
 							</LoadQuery>
 						</div>
-						<div className="col-span-2">
+						<div className="col-span-3 space-y-4">
 							<LoadQuery
 								label="Course Timeline"
 								api={api.student.getCourseVideoGroups.queryOptions({
@@ -115,7 +115,11 @@ export default function Page() {
 												Modules and videos in the order you can watch
 											</CardDescription>
 										</CardHeader>
-										<CardContent>{children}</CardContent>
+										<CardContent>
+											<div className="max-h-160 min-h-20 overflow-y-scroll">
+												{children}
+											</div>
+										</CardContent>
 									</Card>
 								)}
 							>
