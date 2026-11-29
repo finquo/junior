@@ -56,7 +56,7 @@ export default function Page() {
 
 				return (
 					<div className="grid grid-cols-1 gap-4 md:grid-cols-5 lg:w-5xl xl:w-7xl">
-						<div className="col-span-2 space-y-4">
+						<div className="space-y-4 md:col-span-2">
 							<Select
 								disabled={courses.length < 2}
 								value={selectedId}
@@ -101,7 +101,7 @@ export default function Page() {
 								)}
 							</LoadQuery>
 						</div>
-						<div className="col-span-3 space-y-4">
+						<div className="space-y-4 md:col-span-3">
 							<LoadQuery
 								label="Course Timeline"
 								api={api.student.getCourseVideoGroups.queryOptions({
@@ -115,10 +115,8 @@ export default function Page() {
 												Modules and videos in the order you can watch
 											</CardDescription>
 										</CardHeader>
-										<CardContent>
-											<div className="max-h-160 min-h-20 overflow-y-scroll">
-												{children}
-											</div>
+										<CardContent className="max-h-160 min-h-20 overflow-y-scroll">
+											{children}
 										</CardContent>
 									</Card>
 								)}

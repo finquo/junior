@@ -1,6 +1,5 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { langFlag, langName } from "language-emoji";
 import {
@@ -15,7 +14,7 @@ import {
 import Link from "next/link";
 import { BadgeGroup } from "@/components/custom/badge-group";
 import Loader from "@/components/loader";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { PhoneNumberBadge } from "@/components/phone-badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -44,30 +43,21 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/hooks/api";
 import { useAuth } from "@/hooks/auth";
+import { LoadQuery } from "@/hooks/load";
 import { FetchUser } from "@/hooks/user";
+import type { API_Returns } from "@/lib/api";
+import type { USER } from "@/lib/auth";
 import { snakeToTitleCase } from "@/lib/utils";
 
-export default function Page() {
-	const { data: user } = useAuth<true>();
-	const {
-		data: student,
-		isPending,
-		isError,
-	} = useQuery(api.core.self.student.queryOptions());
+type StudentProfile = NonNullable<API_Returns["core"]["self"]["student"]>;
 
-	if (isPending || !user) return <Loader />;
-
-	if (isError || !student) {
-		return (
-			<Alert variant="destructive">
-				<AlertTitle>Profile Unavailable</AlertTitle>
-				<AlertDescription>
-					Your student profile could not be loaded.
-				</AlertDescription>
-			</Alert>
-		);
-	}
-
+function ProfileView({
+	user,
+	student,
+}: {
+	user: USER;
+	student: StudentProfile;
+}) {
 	const address = student.address;
 	const languages = student.languages ?? [];
 	const userFallback = user.name.trim().charAt(0).toUpperCase() || "U";
@@ -125,39 +115,59 @@ export default function Page() {
 							<ItemMedia variant="icon">
 								<UserRoundIcon />
 							</ItemMedia>
-							<ItemContent>
-								<ItemTitle>Mentor</ItemTitle>
-								<FetchUser
-									id={student.mentorId}
-									isPending={<Skeleton className="h-4 w-24" />}
-									notFound={<ItemDescription>Not assigned</ItemDescription>}
-								>
-									{(mentor) => <ItemDescription>{mentor.name}</ItemDescription>}
-								</FetchUser>
-							</ItemContent>
-							<ItemActions>
-								<Button asChild size="sm">
-									<Link href="/student/mentor">View</Link>
-								</Button>
-							</ItemActions>
+							<FetchUser
+								id={student.mentorId}
+								isPending={<Skeleton className="h-4 w-24" />}
+								notFound={
+									<ItemContent>
+										<ItemDescription>Not assigned</ItemDescription>
+									</ItemContent>
+								}
+							>
+								{(mentor) => (
+									<>
+										<ItemContent>
+											<ItemTitle>Mentor</ItemTitle>
+											<ItemDescription>{mentor.name}</ItemDescription>
+										</ItemContent>
+										<ItemActions>
+											<PhoneNumberBadge
+												phoneNumber={mentor.phoneNumber}
+												variant={"default"}
+											/>
+											<Button asChild size="sm">
+												<Link href="/student/mentor">View</Link>
+											</Button>
+										</ItemActions>
+									</>
+								)}
+							</FetchUser>
 						</Item>
 
 						<Item variant="outline">
 							<ItemMedia variant="icon">
 								<UserRoundIcon />
 							</ItemMedia>
-							<ItemContent>
-								<ItemTitle>Supervisor</ItemTitle>
-								<FetchUser
-									id={student.supervisorId}
-									isPending={<Skeleton className="h-4 w-24" />}
-									notFound={<ItemDescription>Not assigned</ItemDescription>}
-								>
-									{(supervisor) => (
-										<ItemDescription>{supervisor.name}</ItemDescription>
-									)}
-								</FetchUser>
-							</ItemContent>
+							<FetchUser
+								id={student.supervisorId}
+								isPending={<Skeleton className="h-4 w-24" />}
+								notFound={<ItemDescription>Not assigned</ItemDescription>}
+							>
+								{(supervisor) => (
+									<>
+										<ItemContent>
+											<ItemTitle>Supervisor</ItemTitle>
+											<ItemDescription>{supervisor.name}</ItemDescription>
+										</ItemContent>
+										<ItemActions>
+											<PhoneNumberBadge
+												phoneNumber={supervisor.phoneNumber}
+												variant={"default"}
+											/>
+										</ItemActions>
+									</>
+								)}
+							</FetchUser>
 						</Item>
 
 						{student.schooling ? (
@@ -232,5 +242,20 @@ export default function Page() {
 				</CardContent>
 			</Card>
 		</div>
+	);
+}
+
+export default function Page() {
+	const { data: user } = useAuth<true>();
+
+	if (!user) return <Loader />;
+
+	return (
+		<LoadQuery
+			label="Student Profile"
+			api={api.core.self.student.queryOptions()}
+		>
+			{(student) => <ProfileView user={user} student={student} />}
+		</LoadQuery>
 	);
 }

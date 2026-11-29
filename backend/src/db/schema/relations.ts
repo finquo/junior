@@ -47,7 +47,7 @@ const relations = defineRelations(schema, (r) => ({
 			from: r.student.mentorId,
 			to: r.teacher.id,
 		}),
-		scheduler: r.one.scheduler({
+		supervisor: r.one.scheduler({
 			from: r.student.supervisorId,
 			to: r.scheduler.id,
 		}),

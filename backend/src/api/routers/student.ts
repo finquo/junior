@@ -26,40 +26,36 @@ export const studentRouter = {
 	get: studentProcedure.handler(async ({ context }) => {
 		return await tryAPI(
 			"db-get-student-query",
-			db
-				.select()
-				.from(schema.student)
-				.where(eq(schema.student.id, context.user.id)),
+			db.query.student.findFirst({
+				where: { id: context.user.id },
+			}),
 		);
 	}),
 	getMentor: studentProcedure.handler(async ({ context }) => {
-		const mentorId = db
-			.select({
-				mentorId: schema.student.mentorId,
-			})
-			.from(schema.student)
-			.where(eq(schema.student.id, context.user.id));
-
-		return await tryAPI(
-			"db-student-get-mentor-query",
-			db.select().from(schema.teacher).where(eq(schema.teacher.id, mentorId)),
+		const student = await tryAPI(
+			"db-get-student-mentor-query",
+			db.query.student.findFirst({
+				where: { id: context.user.id },
+				with: {
+					mentor: true,
+				},
+			}),
 		);
+
+		return student?.mentor;
 	}),
 	getSupervisor: studentProcedure.handler(async ({ context }) => {
-		const supervisorId = db
-			.select({
-				supervisorId: schema.student.supervisorId,
-			})
-			.from(schema.student)
-			.where(eq(schema.student.id, context.user.id));
-
-		return await tryAPI(
-			"db-teacher-get-supervisor-query",
-			db
-				.select()
-				.from(schema.scheduler)
-				.where(eq(schema.scheduler.id, supervisorId)),
+		const student = await tryAPI(
+			"db-get-student-supervisor-query",
+			db.query.student.findFirst({
+				where: { id: context.user.id },
+				with: {
+					supervisor: true,
+				},
+			}),
 		);
+
+		return student?.supervisor;
 	}),
 	getSlots: studentProcedure.handler(async ({ context }) => {
 		return await getAPI(

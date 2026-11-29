@@ -1,7 +1,7 @@
 "use client";
 
 import { useForm } from "@tanstack/react-form";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import {
 	type Address,
 	addressZod,
@@ -13,8 +13,6 @@ import { useState } from "react";
 import { sileo as toast } from "sileo";
 import { Countries, type CountryCodes, PhoneNumberZod } from "utils";
 import type { z } from "zod";
-import Loader from "@/components/loader";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
 	Card,
@@ -46,6 +44,7 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { api, refetchAPIs } from "@/hooks/api";
 import { useAuth } from "@/hooks/auth";
+import { LoadQuery } from "@/hooks/load";
 import type { API_Returns } from "@/lib/api";
 import type { GetFormZod } from "@/lib/utils";
 import { snakeToTitleCase } from "@/lib/utils";
@@ -682,38 +681,23 @@ function StudentEditForm({ student }: { student: StudentData }) {
 }
 
 export default function Page() {
-	const {
-		data: student,
-		isPending,
-		isError,
-	} = useQuery(api.student.get.queryOptions());
-
-	const record = Array.isArray(student) ? student[0] : student;
-
-	if (isPending) return <Loader />;
-
-	if (isError || !record) {
-		return (
-			<Alert variant="destructive">
-				<AlertTitle>Profile Unavailable</AlertTitle>
-				<AlertDescription>
-					Your student record could not be loaded.
-				</AlertDescription>
-			</Alert>
-		);
-	}
-
 	return (
-		<Card>
-			<CardHeader>
-				<CardTitle>Edit Profile</CardTitle>
-				<CardDescription>
-					Update your student details and address
-				</CardDescription>
-			</CardHeader>
-			<CardContent>
-				<StudentEditForm student={record} />
-			</CardContent>
-		</Card>
+		<LoadQuery
+			label="Student Profile"
+			api={api.student.get.queryOptions()}
+			wrapper={(children) => (
+				<Card>
+					<CardHeader>
+						<CardTitle>Edit Profile</CardTitle>
+						<CardDescription>
+							Update your student details and address
+						</CardDescription>
+					</CardHeader>
+					<CardContent>{children}</CardContent>
+				</Card>
+			)}
+		>
+			{(student) => <StudentEditForm student={student} />}
+		</LoadQuery>
 	);
 }

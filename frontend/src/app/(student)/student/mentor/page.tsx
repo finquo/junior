@@ -6,8 +6,6 @@ import { format } from "date-fns";
 import { langFlag, langName } from "language-emoji";
 import { BriefcaseBusinessIcon, PhoneIcon } from "lucide-react";
 import { BadgeGroup } from "@/components/custom/badge-group";
-import Loader from "@/components/loader";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -44,8 +42,11 @@ import {
 	ItemMedia,
 	ItemTitle,
 } from "@/components/ui/item";
-import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/hooks/api";
+import { LoadQuery } from "@/hooks/load";
+import type { API_Returns } from "@/lib/api";
+
+type MentorData = NonNullable<API_Returns["common"]["getUser"]>;
 
 function ExperienceDialog({ mentorId }: { mentorId: string }) {
 	const { data: mentor } = useQuery(
@@ -109,26 +110,7 @@ function ExperienceDialog({ mentorId }: { mentorId: string }) {
 	);
 }
 
-function MentorProfile({ mentorId }: { mentorId: string }) {
-	const {
-		data: mentor,
-		isPending,
-		isError,
-	} = useQuery(api.common.getUser.queryOptions({ input: { id: mentorId } }));
-
-	if (isPending) return <Skeleton className="h-40 w-full" />;
-
-	if (isError || !mentor) {
-		return (
-			<Alert variant="destructive">
-				<AlertTitle>Mentor Unavailable</AlertTitle>
-				<AlertDescription>
-					Your mentor profile could not be loaded.
-				</AlertDescription>
-			</Alert>
-		);
-	}
-
+function MentorView({ mentor }: { mentor: MentorData }) {
 	const languages = mentor.teacherData?.languages ?? [];
 	const availability: Partial<Availability> =
 		mentor.teacherData?.availability ?? {};
@@ -230,6 +212,17 @@ function MentorProfile({ mentorId }: { mentorId: string }) {
 	);
 }
 
+function MentorProfile({ mentorId }: { mentorId: string }) {
+	return (
+		<LoadQuery
+			label="Mentor"
+			api={api.common.getUser.queryOptions({ input: { id: mentorId } })}
+		>
+			{(mentor) => <MentorView mentor={mentor} />}
+		</LoadQuery>
+	);
+}
+
 function Mentor({ mentorId }: { mentorId: string | null }) {
 	if (!mentorId) {
 		return (
@@ -251,24 +244,12 @@ function Mentor({ mentorId }: { mentorId: string | null }) {
 }
 
 export default function Page() {
-	const {
-		data: student,
-		isPending,
-		isError,
-	} = useQuery(api.core.self.student.queryOptions());
-
-	if (isPending) return <Loader />;
-
-	if (isError || !student) {
-		return (
-			<Alert variant="destructive">
-				<AlertTitle>Profile Unavailable</AlertTitle>
-				<AlertDescription>
-					Your student profile could not be loaded.
-				</AlertDescription>
-			</Alert>
-		);
-	}
-
-	return <Mentor mentorId={student.mentorId} />;
+	return (
+		<LoadQuery
+			label="Student Profile"
+			api={api.core.self.student.queryOptions()}
+		>
+			{(student) => <Mentor mentorId={student.mentorId} />}
+		</LoadQuery>
+	);
 }

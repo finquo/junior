@@ -40,13 +40,13 @@ export function StudentNavUser() {
 			<DropdownMenuTrigger asChild>
 				<Button
 					size={"lg"}
-					className="h-13 rounded-4xl border-3 border-background/70 ps-2"
+					className="h-13 rounded-4xl border-3 border-background/70 p-2"
 				>
 					<Avatar>
 						<AvatarImage src={user.image} alt={user.name} />
 						<AvatarFallback>{fallback}</AvatarFallback>
 					</Avatar>
-					{user.name}
+					<span className="me-2 hidden md:block">{user.name}</span>
 				</Button>
 			</DropdownMenuTrigger>
 			<DropdownMenuContent align="end">

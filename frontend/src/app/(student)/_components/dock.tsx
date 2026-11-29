@@ -21,18 +21,6 @@ const navItems = [
 		icon: <HomeIcon />,
 	},
 	{
-		id: "profile",
-		label: "Profile",
-		href: "/student/profile",
-		icon: <UserRoundIcon />,
-	},
-	{
-		id: "mentor",
-		label: "Mentor",
-		href: "/student/mentor",
-		icon: <BookHeartIcon />,
-	},
-	{
 		id: "course",
 		label: "Course",
 		href: "/student/courses" as "/",
@@ -51,11 +39,23 @@ const navItems = [
 		icon: <CalendarClockIcon />,
 	},
 	{
-		id: "lessons",
-		label: "Lessons",
-		href: "/student/lessons",
-		icon: <BookOpenIcon />,
+		id: "mentor",
+		label: "Mentor",
+		href: "/student/mentor",
+		icon: <BookHeartIcon />,
 	},
+	{
+		id: "profile",
+		label: "Profile",
+		href: "/student/profile",
+		icon: <UserRoundIcon />,
+	},
+	// {
+	// 	id: "lessons",
+	// 	label: "Lessons",
+	// 	href: "/student/lessons",
+	// 	icon: <BookOpenIcon />,
+	// },
 ] as const;
 
 export function StudentDock() {
@@ -66,7 +66,7 @@ export function StudentDock() {
 			aria-label="Student navigation"
 			className="fixed inset-x-0 bottom-6 z-50 flex justify-center px-4"
 		>
-			<div className="flex flex-wrap items-center justify-center gap-2">
+			<div className="flex flex-wrap-reverse items-center justify-center gap-2">
 				<ExpandingButtonGroup
 					groupLabel="Student sections"
 					items={navItems.map((item) => ({

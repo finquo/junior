@@ -23,5 +23,3 @@ export function PhoneNumberBadge({
 		</CopyButton>
 	);
 }
-
-export const PhoneBadge = PhoneNumberBadge;

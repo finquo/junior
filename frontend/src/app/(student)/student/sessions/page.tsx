@@ -1,6 +1,5 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
 import { format, formatDistanceToNow } from "date-fns";
 import {
 	BookOpenIcon,
@@ -11,8 +10,6 @@ import {
 	VideoIcon,
 } from "lucide-react";
 import Link from "next/link";
-import Loader from "@/components/loader";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -42,6 +39,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/hooks/api";
 import { FetchLesson } from "@/hooks/lesson";
+import { LoadQuery } from "@/hooks/load";
 import { FetchUser } from "@/hooks/user";
 import type { API_Returns } from "@/lib/api";
 import { snakeToTitleCase } from "@/lib/utils";
@@ -95,24 +93,7 @@ function SessionRow({ slot }: { slot: SlotRecord }) {
 	);
 }
 
-export default function Page() {
-	const {
-		data: slots = [],
-		isPending,
-		isError,
-	} = useQuery(api.student.getSlots.queryOptions());
-
-	if (isPending) return <Loader />;
-
-	if (isError) {
-		return (
-			<Alert variant="destructive">
-				<AlertTitle>Sessions Unavailable</AlertTitle>
-				<AlertDescription>Your sessions could not be loaded.</AlertDescription>
-			</Alert>
-		);
-	}
-
+function SessionsView({ slots }: { slots: SlotRecord[] }) {
 	const now = Date.now();
 	const upcoming = slots
 		.filter((slot) => new Date(slot.expectedEndTime).getTime() >= now)
@@ -301,5 +282,17 @@ export default function Page() {
 				</CardContent>
 			</Card>
 		</div>
+	);
+}
+
+export default function Page() {
+	return (
+		<LoadQuery
+			label="Sessions"
+			api={api.student.getSlots.queryOptions()}
+			empty={() => <SessionsView slots={[]} />}
+		>
+			{(slots) => <SessionsView slots={slots} />}
+		</LoadQuery>
 	);
 }
