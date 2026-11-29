@@ -187,8 +187,8 @@ export const StudentReport = ({ data }: { data: StudentReportData }) => {
 	const programDescription = student.programInfo?.description ?? undefined;
 	const mentorName = student.mentor?.user?.name ?? NOT_PROVIDED;
 	const mentorEmail = student.mentor?.user?.email ?? undefined;
-	const supervisorName = student.scheduler?.user?.name ?? NOT_PROVIDED;
-	const supervisorEmail = student.scheduler?.user?.email ?? undefined;
+	const supervisorName = student.supervisor?.user?.name ?? NOT_PROVIDED;
+	const supervisorEmail = student.supervisor?.user?.email ?? undefined;
 	const email = student.user?.email ?? NOT_PROVIDED;
 	const age = String(student.age ?? NOT_PROVIDED);
 	const grade = String(student.grade ?? NOT_PROVIDED);

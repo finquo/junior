@@ -57,7 +57,7 @@ export const analyticsRouter = {
 						mentor: {
 							with: { user: { columns: { name: true, email: true } } },
 						},
-						scheduler: {
+						supervisor: {
 							with: { user: { columns: { name: true, email: true } } },
 						},
 						programInfo: {

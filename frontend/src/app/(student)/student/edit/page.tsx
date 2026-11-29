@@ -49,7 +49,7 @@ import type { API_Returns } from "@/lib/api";
 import type { GetFormZod } from "@/lib/utils";
 import { snakeToTitleCase } from "@/lib/utils";
 
-type StudentData = NonNullable<API_Returns["student"]["get"]>[number];
+type StudentData = NonNullable<API_Returns["student"]["get"]>;
 
 const studentEditSchema = SelectStudentSchema.pick({
 	age: true,
