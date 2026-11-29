@@ -3,6 +3,22 @@ resource "aws_s3_bucket" "media" {
 	force_destroy	= true
 }
 
+resource "aws_s3_bucket_cors_configuration" "media" {
+	bucket	= aws_s3_bucket.media.id
+
+	cors_rule {
+		allowed_headers		= ["*"]
+		allowed_methods		= ["PUT"]
+		allowed_origins		= var.environment == "production" ? [
+			"https://${var.domain_name}",
+		] : [
+			"http://localhost:4000",
+			"https://${var.domain_name}",
+		]
+		max_age_seconds	= 3600
+	}
+}
+
 resource "aws_media_convert_queue" "media" {
 	name			= "finquo-junior-media-queue-${var.environment}"
 	description		= "MediaConvert test queue"
