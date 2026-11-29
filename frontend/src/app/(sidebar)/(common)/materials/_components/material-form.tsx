@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { InsertMaterialSchema, OrderStatusZod } from "backend/db";
 import { useState } from "react";
 import { z } from "zod";
+import { BadgeGroup } from "@/components/custom/badge-group";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
@@ -226,16 +227,18 @@ export function MaterialForm({
 							</EmptyHeader>
 						</Empty>
 					)}
-					{selectedMaterial?.lessons.map((lessonId) => (
-						<Badge key={lessonId} variant="outline">
-							<FetchLesson
-								id={lessonId}
-								isPending={<Skeleton className="h-4 w-24" />}
-							>
-								{(lesson) => lesson.name}
-							</FetchLesson>
-						</Badge>
-					))}
+					<BadgeGroup>
+						{selectedMaterial?.lessons.map((lessonId) => (
+							<Badge key={lessonId} variant="outline">
+								<FetchLesson
+									id={lessonId}
+									isPending={<Skeleton className="h-4 w-24" />}
+								>
+									{(lesson) => lesson.name}
+								</FetchLesson>
+							</Badge>
+						))}
+					</BadgeGroup>
 				</FieldSet>
 
 				<form.Field

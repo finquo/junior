@@ -10,6 +10,7 @@ import {
 	XIcon,
 } from "lucide-react";
 import { sileo as toast } from "sileo";
+import { BadgeGroup } from "@/components/custom/badge-group";
 import { EditQuizDialog } from "@/components/custom/edit-quiz-dialog";
 import {
 	Accordion,
@@ -124,10 +125,12 @@ export function QuizAnswerReview({
 						<ItemContent>
 							<ItemTitle>{choice}</ItemTitle>
 						</ItemContent>
-						{isPicked && (
-							<ColorBadge variant="info">Student's answer</ColorBadge>
-						)}
-						{isCorrect && <ColorBadge variant="success">Correct</ColorBadge>}
+						<BadgeGroup>
+							{isPicked && (
+								<ColorBadge variant="info">Student's answer</ColorBadge>
+							)}
+							{isCorrect && <ColorBadge variant="success">Correct</ColorBadge>}
+						</BadgeGroup>
 					</Item>
 				);
 			})}

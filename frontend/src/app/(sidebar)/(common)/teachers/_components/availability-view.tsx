@@ -2,6 +2,7 @@
 
 import { type Availability, dayKeys } from "backend/config";
 import { CalendarDaysIcon } from "lucide-react";
+import { BadgeGroup } from "@/components/custom/badge-group";
 import { Badge } from "@/components/ui/badge";
 import {
 	Empty,
@@ -54,12 +55,17 @@ export function AvailabilityView({
 							<ItemTitle className="capitalize">{day}</ItemTitle>
 						</ItemContent>
 						{config?.enabled && ranges.length > 0 ? (
-							<ItemActions className="flex-col items-end gap-1">
-								{ranges.map((range) => (
-									<Badge key={`${range.start}-${range.end}`} variant="success">
-										{range.start} – {range.end}
-									</Badge>
-								))}
+							<ItemActions>
+								<BadgeGroup>
+									{ranges.map((range) => (
+										<Badge
+											key={`${range.start}-${range.end}`}
+											variant="success"
+										>
+											{range.start} – {range.end}
+										</Badge>
+									))}
+								</BadgeGroup>
 							</ItemActions>
 						) : (
 							<Badge variant="outline">Off</Badge>

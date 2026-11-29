@@ -12,6 +12,7 @@ import {
 	VideoIcon,
 } from "lucide-react";
 import Link from "next/link";
+import { BadgeGroup } from "@/components/custom/badge-group";
 import { PhoneNumberBadge } from "@/components/phone-badge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -62,22 +63,24 @@ export function SchedulerProfile({ data }: { data: SchedulerData }) {
 				</Avatar>
 				<CardTitle>{user?.name ?? "Scheduler"}</CardTitle>
 				<CardDescription>{user?.email}</CardDescription>
-				<ColorBadge variant="info" className="col-span-full">
-					Scheduler
-				</ColorBadge>
-				{user?.phoneNumber && (
-					<PhoneNumberBadge phoneNumber={user.phoneNumber} />
-				)}
-				{user?.role && (
-					<ColorBadge variant="secondary" className="col-span-full">
-						{snakeToTitleCase(user.role)}
+				<BadgeGroup>
+					<ColorBadge variant="info" className="col-span-full">
+						Scheduler
 					</ColorBadge>
-				)}
-				{user?.banned && (
-					<ColorBadge variant="destructive" className="col-span-full">
-						Banned
-					</ColorBadge>
-				)}
+					{user?.phoneNumber && (
+						<PhoneNumberBadge phoneNumber={user.phoneNumber} />
+					)}
+					{user?.role && (
+						<ColorBadge variant="secondary" className="col-span-full">
+							{snakeToTitleCase(user.role)}
+						</ColorBadge>
+					)}
+					{user?.banned && (
+						<ColorBadge variant="destructive" className="col-span-full">
+							Banned
+						</ColorBadge>
+					)}
+				</BadgeGroup>
 
 				<CardAction>
 					<ButtonGroup>

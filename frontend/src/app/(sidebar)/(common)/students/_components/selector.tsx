@@ -5,6 +5,7 @@ import { langFlag, langName } from "language-emoji";
 import { BookOpenIcon, LayersIcon } from "lucide-react";
 import * as React from "react";
 import { formatTimeString } from "utils";
+import { BadgeGroup } from "@/components/custom/badge-group";
 import { Badge } from "@/components/ui/badge";
 import {
 	Combobox,
@@ -65,16 +66,18 @@ export function LessonComboboxItem({
 				)}
 			</ItemContent>
 			<ItemActions>
-				{lesson.language && (
-					<Badge variant="secondary" className="text-xs">
-						{langFlag(lesson.language)} {langName(lesson.language)}
-					</Badge>
-				)}
-				{lesson.period && (
-					<Badge variant="outline" className="text-xs">
-						{formatTimeString(lesson.period)}
-					</Badge>
-				)}
+				<BadgeGroup>
+					{lesson.language && (
+						<Badge variant="secondary" className="text-xs">
+							{langFlag(lesson.language)} {langName(lesson.language)}
+						</Badge>
+					)}
+					{lesson.period && (
+						<Badge variant="outline" className="text-xs">
+							{formatTimeString(lesson.period)}
+						</Badge>
+					)}
+				</BadgeGroup>
 			</ItemActions>
 		</div>
 	);

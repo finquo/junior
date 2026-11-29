@@ -11,6 +11,7 @@ import {
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { sileo as toast } from "sileo";
+import { BadgeGroup } from "@/components/custom/badge-group";
 import { DataTable } from "@/components/data-table/data-table";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar";
@@ -137,17 +138,20 @@ const createColumns = (programId: string) =>
 			id: "lessons",
 			header: () => "Lessons",
 			enableSorting: false,
-			cell: ({ getValue }) =>
-				getValue().map((lessonId) => (
-					<Badge key={lessonId} variant="outline">
-						<FetchLesson
-							id={lessonId}
-							isPending={<Skeleton className="h-4 w-24" />}
-						>
-							{(lesson) => lesson.name}
-						</FetchLesson>
-					</Badge>
-				)),
+			cell: ({ getValue }) => (
+				<BadgeGroup>
+					{getValue().map((lessonId) => (
+						<Badge key={lessonId} variant="outline">
+							<FetchLesson
+								id={lessonId}
+								isPending={<Skeleton className="h-4 w-24" />}
+							>
+								{(lesson) => lesson.name}
+							</FetchLesson>
+						</Badge>
+					))}
+				</BadgeGroup>
+			),
 		}),
 		columnHelper.accessor("materialCount", {
 			id: "materialCount",

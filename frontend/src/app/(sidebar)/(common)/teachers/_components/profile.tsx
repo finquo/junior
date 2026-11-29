@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import type { LanguageCodes } from "utils";
+import { BadgeGroup } from "@/components/custom/badge-group";
 import { PhoneNumberBadge } from "@/components/phone-badge";
 import {
 	Accordion,
@@ -96,17 +97,19 @@ export function TeacherProfile({ data }: { data: TeacherData }) {
 							</Avatar>
 							<CardTitle>{user.name}</CardTitle>
 							<CardDescription>{user.email}</CardDescription>
-							<ColorBadge variant="info" className="col-span-full">
-								Teacher
-							</ColorBadge>
-							{user.phoneNumber && (
-								<PhoneNumberBadge phoneNumber={user.phoneNumber} />
-							)}
-							{user.banned && (
-								<ColorBadge variant="destructive" className="col-span-full">
-									Banned
+							<BadgeGroup>
+								<ColorBadge variant="info" className="col-span-full">
+									Teacher
 								</ColorBadge>
-							)}
+								{user.phoneNumber && (
+									<PhoneNumberBadge phoneNumber={user.phoneNumber} />
+								)}
+								{user.banned && (
+									<ColorBadge variant="destructive" className="col-span-full">
+										Banned
+									</ColorBadge>
+								)}
+							</BadgeGroup>
 						</>
 					)}
 				</FetchUser>
@@ -242,11 +245,13 @@ export function TeacherProfile({ data }: { data: TeacherData }) {
 										</ItemContent>
 										<ItemActions>
 											{languages.length > 0 ? (
-												languages.map((code: LanguageCodes) => (
-													<Badge key={code} variant="secondary">
-														{langFlag(code)} {langName(code)}
-													</Badge>
-												))
+												<BadgeGroup>
+													{languages.map((code: LanguageCodes) => (
+														<Badge key={code} variant="secondary">
+															{langFlag(code)} {langName(code)}
+														</Badge>
+													))}
+												</BadgeGroup>
 											) : (
 												<Badge variant="outline">Not specified</Badge>
 											)}

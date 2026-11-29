@@ -16,6 +16,7 @@ import {
 	useRef,
 	useState,
 } from "react";
+import { BadgeGroup } from "@/components/custom/badge-group";
 import { Button } from "@/components/ui/button";
 import {
 	HoverCard,
@@ -704,14 +705,14 @@ export function DaySlider({
 
 				<div className="flex items-center gap-2">
 					{hasAvailableSpace ? (
-						<>
+						<BadgeGroup>
 							<Badge>
 								{minutesToTimeString(currentStart)}
 								<span> - </span>
 								{minutesToTimeString(currentEnd)}
 							</Badge>
 							<Badge variant={"secondary"}>{formatDuration(durationMin)}</Badge>
-						</>
+						</BadgeGroup>
 					) : (
 						<Badge variant={"destructive"}>
 							<AlertCircle className="size-3.5" />

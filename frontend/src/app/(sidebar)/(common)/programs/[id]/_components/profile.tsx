@@ -20,6 +20,7 @@ import {
 	getCountryName,
 } from "utils";
 import { CopyButton } from "@/components/copy";
+import { BadgeGroup } from "@/components/custom/badge-group";
 import {
 	Frame,
 	FrameActions,
@@ -184,14 +185,16 @@ export function ProgramProfile({
 				</FrameActions>
 			</FrameHeader>
 			<FramePanel>
-				<ColorBadge variant="info">Program</ColorBadge>
-				<Badge variant="outline">{data.lessonCount} Lessons</Badge>
-				{!studentsPending && (
-					<Badge variant="outline">{students.length} Students</Badge>
-				)}
-				{!lessonsPending && (
-					<Badge variant="outline">{lessons.length} Published</Badge>
-				)}
+				<BadgeGroup>
+					<ColorBadge variant="info">Program</ColorBadge>
+					<Badge variant="outline">{data.lessonCount} Lessons</Badge>
+					{!studentsPending && (
+						<Badge variant="outline">{students.length} Students</Badge>
+					)}
+					{!lessonsPending && (
+						<Badge variant="outline">{lessons.length} Published</Badge>
+					)}
+				</BadgeGroup>
 			</FramePanel>
 			<FramePanel>
 				<Tabs defaultValue="overview">

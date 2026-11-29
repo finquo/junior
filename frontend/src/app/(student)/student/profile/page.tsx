@@ -13,6 +13,7 @@ import {
 	UserRoundIcon,
 } from "lucide-react";
 import Link from "next/link";
+import { BadgeGroup } from "@/components/custom/badge-group";
 import Loader from "@/components/loader";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -170,11 +171,13 @@ export default function Page() {
 									<ItemTitle>Languages</ItemTitle>
 								</ItemContent>
 								<ItemActions>
-									{languages.map((language) => (
-										<Badge key={language} variant="secondary">
-											{langFlag(language)} {langName(language)}
-										</Badge>
-									))}
+									<BadgeGroup>
+										{languages.map((language) => (
+											<Badge key={language} variant="secondary">
+												{langFlag(language)} {langName(language)}
+											</Badge>
+										))}
+									</BadgeGroup>
 								</ItemActions>
 							</Item>
 						) : null}

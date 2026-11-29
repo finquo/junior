@@ -1,6 +1,7 @@
 import { langFlag, langName } from "language-emoji";
 import { GraduationCapIcon, VideoIcon } from "lucide-react";
 import { getRelateTime } from "utils";
+import { BadgeGroup } from "@/components/custom/badge-group";
 import { Badge } from "@/components/ui/badge";
 import {
 	Card,
@@ -9,7 +10,6 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@/components/ui/card";
-import { Field } from "@/components/ui/field";
 import {
 	Item,
 	ItemActions,
@@ -32,7 +32,7 @@ export function Details({ course }: { course: Course }) {
 				{course.description && (
 					<CardDescription>{course.description}</CardDescription>
 				)}
-				<Field orientation={"horizontal"}>
+				<BadgeGroup>
 					<Badge variant="secondary">{language}</Badge>
 					<Badge variant={course.isExpired ? "destructive" : "success"}>
 						{course.isExpired
@@ -41,7 +41,7 @@ export function Details({ course }: { course: Course }) {
 								? `Accessible for next ${getRelateTime(course.expiresAt, true)}`
 								: "Lifetime access"}
 					</Badge>
-				</Field>
+				</BadgeGroup>
 			</CardHeader>
 			<CardContent>
 				<ItemGroup>

@@ -13,6 +13,7 @@ import {
 import Link from "next/link";
 import { getDurationFromInterval } from "utils";
 import { CopyButton } from "@/components/copy";
+import { BadgeGroup } from "@/components/custom/badge-group";
 import { QuizList } from "@/components/custom/quiz";
 import { Badge, ColorBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -52,13 +53,15 @@ export function LessonProfile({ data }: { data: LessonData }) {
 				<CardDescription>
 					{data.description ?? "No description provided for this lesson."}
 				</CardDescription>
-				<Badge variant="secondary">
-					{langFlag(data.language)} {langName(data.language)}
-				</Badge>
-				<ColorBadge variant="info">{program}</ColorBadge>
-				<Badge variant="outline">
-					{data.period ? `${getDurationFromInterval(data.period)} mins` : "—"}
-				</Badge>
+				<BadgeGroup>
+					<Badge variant="secondary">
+						{langFlag(data.language)} {langName(data.language)}
+					</Badge>
+					<ColorBadge variant="info">{program}</ColorBadge>
+					<Badge variant="outline">
+						{data.period ? `${getDurationFromInterval(data.period)} mins` : "—"}
+					</Badge>
+				</BadgeGroup>
 
 				<CardAction>
 					<ButtonGroup>

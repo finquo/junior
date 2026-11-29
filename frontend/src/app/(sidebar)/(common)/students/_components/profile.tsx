@@ -28,6 +28,7 @@ import {
 import Link from "next/link";
 import { sileo as toast } from "sileo";
 import { Countries } from "utils";
+import { BadgeGroup } from "@/components/custom/badge-group";
 import { PhoneNumberBadge } from "@/components/phone-badge";
 import { ProgramLink } from "@/components/program";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -193,17 +194,19 @@ export function StudentProfile({
 							</Avatar>
 							<CardTitle>{user.name}</CardTitle>
 							<CardDescription>{user.email}</CardDescription>
-							<ColorBadge variant="info" className="col-span-full">
-								Student
-							</ColorBadge>
-							{user.phoneNumber && (
-								<PhoneNumberBadge phoneNumber={user.phoneNumber} />
-							)}
-							{user.banned && (
-								<ColorBadge variant="destructive" className="col-span-full">
-									Banned
+							<BadgeGroup>
+								<ColorBadge variant="info" className="col-span-full">
+									Student
 								</ColorBadge>
-							)}
+								{user.phoneNumber && (
+									<PhoneNumberBadge phoneNumber={user.phoneNumber} />
+								)}
+								{user.banned && (
+									<ColorBadge variant="destructive" className="col-span-full">
+										Banned
+									</ColorBadge>
+								)}
+							</BadgeGroup>
 						</>
 					)}
 				</FetchUser>
@@ -407,11 +410,13 @@ export function StudentProfile({
 										</ItemContent>
 										<ItemActions>
 											{languages.length > 0 ? (
-												languages.map((code) => (
-													<Badge key={code} variant="secondary">
-														{langFlag(code)} {langName(code)}
-													</Badge>
-												))
+												<BadgeGroup>
+													{languages.map((code) => (
+														<Badge key={code} variant="secondary">
+															{langFlag(code)} {langName(code)}
+														</Badge>
+													))}
+												</BadgeGroup>
 											) : (
 												<Badge variant="outline">Not specified</Badge>
 											)}
@@ -599,15 +604,17 @@ export function StudentProfile({
 														)}
 													</ItemContent>
 													<ItemActions>
-														<Badge variant="secondary">
-															{langFlag(lesson.language)}{" "}
-															{langName(lesson.language)}
-														</Badge>
-														<ColorBadge
-															variant={attended ? "success" : "warning"}
-														>
-															{attended ? "Attended" : "Pending"}
-														</ColorBadge>
+														<BadgeGroup>
+															<Badge variant="secondary">
+																{langFlag(lesson.language)}{" "}
+																{langName(lesson.language)}
+															</Badge>
+															<ColorBadge
+																variant={attended ? "success" : "warning"}
+															>
+																{attended ? "Attended" : "Pending"}
+															</ColorBadge>
+														</BadgeGroup>
 														<Button variant="ghost" size="sm" asChild>
 															<Link href={`/lessons/${lesson.id}` as "/"}>
 																Open

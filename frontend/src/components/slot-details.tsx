@@ -12,6 +12,7 @@ import {
 import Link from "next/link";
 import { formatTimeString } from "utils";
 import { CopyButton } from "@/components/copy";
+import { BadgeGroup } from "@/components/custom/badge-group";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -82,7 +83,7 @@ export function SlotDetails({
 					</Badge>
 				</div>
 
-				<div className="flex flex-wrap items-center gap-2">
+				<BadgeGroup>
 					{slot.lesson?.language && (
 						<Badge variant="secondary" className="text-xs">
 							{langFlag(slot.lesson.language)} {langName(slot.lesson.language)}
@@ -93,7 +94,7 @@ export function SlotDetails({
 							{formatTimeString(slot.lesson.period)}
 						</Badge>
 					)}
-				</div>
+				</BadgeGroup>
 			</div>
 
 			<Separator />

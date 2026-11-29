@@ -7,6 +7,7 @@ import { InfoIcon, PlusIcon } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { formatTimeString } from "utils";
+import { BadgeGroup } from "@/components/custom/badge-group";
 import { EventCalendar } from "@/components/reui/event-calendar/event-calendar";
 import { EventCalendarContent } from "@/components/reui/event-calendar/event-calendar-content";
 import {
@@ -143,17 +144,19 @@ export default function CalendarPage() {
 											<span className="truncate font-semibold text-sm">
 												{slot.lesson?.name ?? "Session"}
 											</span>
-											{slot.lesson?.language && (
-												<Badge variant="secondary" className="text-xs">
-													{langFlag(slot.lesson.language)}{" "}
-													{langName(slot.lesson.language)}
-												</Badge>
-											)}
-											{slot.lesson?.period && (
-												<Badge variant="outline" className="text-xs">
-													{formatTimeString(slot.lesson.period)}
-												</Badge>
-											)}
+											<BadgeGroup>
+												{slot.lesson?.language && (
+													<Badge variant="secondary" className="text-xs">
+														{langFlag(slot.lesson.language)}{" "}
+														{langName(slot.lesson.language)}
+													</Badge>
+												)}
+												{slot.lesson?.period && (
+													<Badge variant="outline" className="text-xs">
+														{formatTimeString(slot.lesson.period)}
+													</Badge>
+												)}
+											</BadgeGroup>
 										</div>
 										<div className="flex items-center gap-3 text-muted-foreground text-xs">
 											{studentUser && (

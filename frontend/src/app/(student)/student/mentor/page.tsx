@@ -5,6 +5,7 @@ import { type Availability, dayKeys } from "backend/config";
 import { format } from "date-fns";
 import { langFlag, langName } from "language-emoji";
 import { BriefcaseBusinessIcon, PhoneIcon } from "lucide-react";
+import { BadgeGroup } from "@/components/custom/badge-group";
 import Loader from "@/components/loader";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -161,13 +162,13 @@ function MentorProfile({ mentorId }: { mentorId: string }) {
 							<ItemDescription>{mentor.email}</ItemDescription>
 						</ItemContent>
 						{languages.length > 0 ? (
-							<ItemContent>
+							<BadgeGroup>
 								{languages.map((language) => (
 									<Badge key={language} variant="secondary">
 										{langFlag(language)} {langName(language)}
 									</Badge>
 								))}
-							</ItemContent>
+							</BadgeGroup>
 						) : null}
 						<ItemActions>
 							<ExperienceDialog mentorId={mentor.id} />

@@ -12,6 +12,7 @@ import {
 import Link from "next/link";
 import { getRelateTime } from "utils";
 
+import { BadgeGroup } from "@/components/custom/badge-group";
 import { DataTable } from "@/components/data-table/data-table";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar";
@@ -149,16 +150,19 @@ const columns: ColumnDef<DataTableFeatures, MaterialRecord>[] =
 			id: "lessons",
 			header: () => "Lessons",
 			enableSorting: false,
-			cell: ({ row }) =>
-				row.original.lessons.map((lessonId) => (
-					<FetchLesson
-						key={lessonId}
-						id={lessonId}
-						isPending={<Skeleton className="h-4 w-16" />}
-					>
-						{(lesson) => <Badge variant="secondary">{lesson.name}</Badge>}
-					</FetchLesson>
-				)),
+			cell: ({ row }) => (
+				<BadgeGroup>
+					{row.original.lessons.map((lessonId) => (
+						<FetchLesson
+							key={lessonId}
+							id={lessonId}
+							isPending={<Skeleton className="h-4 w-16" />}
+						>
+							{(lesson) => <Badge variant="secondary">{lesson.name}</Badge>}
+						</FetchLesson>
+					))}
+				</BadgeGroup>
+			),
 		}),
 		columnHelper.accessor("order", {
 			id: "order",

@@ -6,6 +6,7 @@ import type {
 	UserType,
 } from "backend/db";
 import { Countries } from "utils";
+import { BadgeGroup } from "@/components/custom/badge-group";
 import { PhoneNumberBadge } from "@/components/phone-badge";
 import { ProgramLink } from "@/components/program";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -90,11 +91,17 @@ export function StudentProfile({ student }: { student?: StudentType | null }) {
 						<TableRow>
 							<TableCell>Languages</TableCell>
 							<TableCell>
-								{Array.isArray(student.languages) && student.languages.length
-									? student.languages.map((lang) => (
-											<ColorBadge key={String(lang)}>{String(lang)}</ColorBadge>
-										))
-									: "None"}
+								{Array.isArray(student.languages) && student.languages.length ? (
+									<BadgeGroup>
+										{student.languages.map((lang) => (
+											<ColorBadge key={String(lang)}>
+												{String(lang)}
+											</ColorBadge>
+										))}
+									</BadgeGroup>
+								) : (
+									"None"
+								)}
 							</TableCell>
 						</TableRow>
 						<TableRow>
@@ -227,11 +234,15 @@ export function TeacherProfile({ teacher }: { teacher?: TeacherType | null }) {
 						<TableRow>
 							<TableCell>Languages</TableCell>
 							<TableCell>
-								{teacher.languages?.length
-									? teacher.languages.map((lang) => (
+								{teacher.languages?.length ? (
+									<BadgeGroup>
+										{teacher.languages.map((lang) => (
 											<ColorBadge key={lang}>{lang}</ColorBadge>
-										))
-									: "None"}
+										))}
+									</BadgeGroup>
+								) : (
+									"None"
+								)}
 							</TableCell>
 						</TableRow>
 					</TableBody>
@@ -329,14 +340,16 @@ export function ProfileCard({
 				</Avatar>
 				<CardTitle>{user.name}</CardTitle>
 				<CardDescription>{user.email}</CardDescription>
-				{user.role && <ColorBadge>{snakeToTitleCase(user.role)}</ColorBadge>}
-				<ColorBadge variant={user.emailVerified ? "success" : "warning"}>
-					{user.emailVerified ? "Verified" : "Unverified"}
-				</ColorBadge>
-				{user.phoneNumber && (
-					<PhoneNumberBadge phoneNumber={user.phoneNumber} />
-				)}
-				{user.banned && <ColorBadge variant="destructive">Banned</ColorBadge>}
+				<BadgeGroup>
+					{user.role && <ColorBadge>{snakeToTitleCase(user.role)}</ColorBadge>}
+					<ColorBadge variant={user.emailVerified ? "success" : "warning"}>
+						{user.emailVerified ? "Verified" : "Unverified"}
+					</ColorBadge>
+					{user.phoneNumber && (
+						<PhoneNumberBadge phoneNumber={user.phoneNumber} />
+					)}
+					{user.banned && <ColorBadge variant="destructive">Banned</ColorBadge>}
+				</BadgeGroup>
 				<CardAction>
 					<UserContactDropdown user={user} />
 				</CardAction>

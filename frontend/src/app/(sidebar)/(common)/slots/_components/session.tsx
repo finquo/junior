@@ -18,6 +18,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { sileo as toast } from "sileo";
 import { getDurationFromInterval } from "utils";
+import { BadgeGroup } from "@/components/custom/badge-group";
 import {
 	Timeline,
 	TimelineContent,
@@ -197,10 +198,12 @@ export function SessionProfile({ data }: { data: SlotData }) {
 						</>
 					)}
 				</FetchLesson>
-				<ColorBadge variant={statusVariant[data.status] ?? "secondary"}>
-					{snakeToTitleCase(data.status)}
-				</ColorBadge>
-				<Badge variant="outline">{durationMinutes} mins</Badge>
+				<BadgeGroup>
+					<ColorBadge variant={statusVariant[data.status] ?? "secondary"}>
+						{snakeToTitleCase(data.status)}
+					</ColorBadge>
+					<Badge variant="outline">{durationMinutes} mins</Badge>
+				</BadgeGroup>
 
 				<CardAction>
 					<ButtonGroup>

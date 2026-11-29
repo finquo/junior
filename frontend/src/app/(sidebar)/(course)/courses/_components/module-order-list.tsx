@@ -10,6 +10,7 @@ import {
 	SortableItem,
 	SortableItemHandle,
 } from "@/components/reui/sortable";
+import { BadgeGroup } from "@/components/custom/badge-group";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -95,10 +96,12 @@ export function ModuleOrderList({
 								<ItemDescription>{module.description}</ItemDescription>
 							</ItemContent>
 							<ItemActions>
-								<Badge variant="outline">{module.videoCount} videos</Badge>
-								<Badge variant="secondary">
-									{module.quiz?.length ?? 0} quiz
-								</Badge>
+								<BadgeGroup>
+									<Badge variant="outline">{module.videoCount} videos</Badge>
+									<Badge variant="secondary">
+										{module.quiz?.length ?? 0} quiz
+									</Badge>
+								</BadgeGroup>
 							</ItemActions>
 						</Item>
 					</SortableItem>
