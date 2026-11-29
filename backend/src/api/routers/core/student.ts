@@ -491,7 +491,6 @@ export const studentRouter = {
 				}),
 				student: InsertStudentSchema.pick({
 					program: true,
-					course: true,
 					mentorId: true,
 					supervisorId: true,
 					schooling: true,
@@ -549,5 +548,77 @@ export const studentRouter = {
 			);
 
 			return createdUser.user;
+		}),
+	listCourses: getRolesProcedure(["admin"])
+		.input(z.object({ studentId: z.string() }))
+		.handler(async ({ input }) => {
+			const rows = await getAPI(
+				"db-core-list-student-courses",
+				db.query.studentCourse.findMany({
+					where: { studentId: input.studentId },
+					with: { courseInfo: true },
+					orderBy: { enrolledAt: "desc" },
+				}),
+				[],
+			);
+
+			return rows.map((row) => ({
+				id: row.id,
+				courseId: row.courseId,
+				name: row.courseInfo?.name ?? "Unknown course",
+				enrolledAt: row.enrolledAt,
+				expiresAt: row.expiresAt,
+				isExpired: row.expiresAt ? row.expiresAt <= new Date() : false,
+			}));
+		}),
+	addCourse: getRolesProcedure(["admin"])
+		.input(
+			z.object({
+				studentId: z.string(),
+				courseId: z.string(),
+				expiresAt: z.date().nullable(),
+			}),
+		)
+		.handler(async ({ input }) => {
+			return await tryAPI(
+				"db-core-add-student-course",
+				db
+					.insert(schema.studentCourse)
+					.values({
+						studentId: input.studentId,
+						courseId: input.courseId,
+						expiresAt: input.expiresAt,
+					})
+					.onConflictDoUpdate({
+						target: [
+							schema.studentCourse.studentId,
+							schema.studentCourse.courseId,
+						],
+						set: { expiresAt: input.expiresAt },
+					})
+					.returning(),
+			);
+		}),
+	removeCourse: getRolesProcedure(["admin"])
+		.input(
+			z.object({
+				studentId: z.string(),
+				courseId: z.string(),
+			}),
+		)
+		.handler(async ({ input }) => {
+			await tryAPI(
+				"db-core-remove-student-course",
+				db
+					.delete(schema.studentCourse)
+					.where(
+						and(
+							eq(schema.studentCourse.studentId, input.studentId),
+							eq(schema.studentCourse.courseId, input.courseId),
+						),
+					),
+			);
+
+			return { success: true };
 		}),
 };

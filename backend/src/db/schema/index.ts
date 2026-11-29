@@ -1,6 +1,7 @@
 export * from "./auth";
 export * from "./common";
 export * from "./course";
+export * from "./enrollment";
 export * from "./feedback";
 export * from "./lesson";
 export * from "./material";

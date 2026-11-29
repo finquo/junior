@@ -36,34 +36,35 @@ type Video = Group["videos"][number];
 
 export function VideoItem({ video }: { video: Video }) {
 	const isWatched = video.status === "watched";
-
-	return (
-		<Link href={`/stream/${video.id}` as "/"}>
-			<Attachment
-				size={"lg"}
-				className={isWatched ? "border-2 border-primary" : "border-2 bg-muted"}
-				orientation={"thumbnail"}
-			>
-				<AttachmentMedia variant={"thumbnail"}>
-					<img src={"/banner-blobs.png"} alt={video.name} />
-				</AttachmentMedia>
-				<AttachmentContent>
-					<AttachmentTitle>{video.name}</AttachmentTitle>
-					{video.description && (
-						<AttachmentDescription>{video.description}</AttachmentDescription>
-					)}
-					<AttachmentDescription>ksndjd</AttachmentDescription>
-				</AttachmentContent>
-				{isWatched && (
-					<AttachmentActions>
-						<AttachmentAction aria-label="Remove sales-dashboard.pdf">
-							<CheckIcon />
-						</AttachmentAction>
-					</AttachmentActions>
+	const attachment = (
+		<Attachment
+			size={"lg"}
+			className={isWatched ? "border-2 border-primary" : "border-2 bg-muted"}
+			orientation={"thumbnail"}
+		>
+			<AttachmentMedia variant={"thumbnail"}>
+				<img src={"/banner-blobs.png"} alt={video.name} />
+			</AttachmentMedia>
+			<AttachmentContent>
+				<AttachmentTitle>{video.name}</AttachmentTitle>
+				{video.description && (
+					<AttachmentDescription>{video.description}</AttachmentDescription>
 				)}
-			</Attachment>
-		</Link>
+				<AttachmentDescription>ksndjd</AttachmentDescription>
+			</AttachmentContent>
+			{isWatched && (
+				<AttachmentActions>
+					<AttachmentAction aria-label="Remove sales-dashboard.pdf">
+						<CheckIcon />
+					</AttachmentAction>
+				</AttachmentActions>
+			)}
+		</Attachment>
 	);
+
+	if (!video.canWatch) return attachment;
+
+	return <Link href={`/stream/${video.id}` as "/"}>{attachment}</Link>;
 }
 
 export function Timeline({ modules }: { modules: Modules }) {

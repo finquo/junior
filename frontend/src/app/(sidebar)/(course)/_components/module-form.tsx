@@ -2,7 +2,14 @@
 
 import { useForm } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
-import { type Quiz, quizZod } from "backend/config";
+import {
+	getModuleGapMinutes,
+	MODULE_GAP_ITEMS,
+	type ModuleGap,
+	ModuleGapZod,
+	type Quiz,
+	quizZod,
+} from "backend/config";
 import { InsertModuleSchema } from "backend/db";
 import { PlusIcon, SaveIcon, Trash2Icon } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -47,6 +54,14 @@ import {
 	ItemGroup,
 	ItemTitle,
 } from "@/components/ui/item";
+import {
+	Select,
+	SelectContent,
+	SelectGroup,
+	SelectItem,
+	SelectTrigger,
+	SelectValue,
+} from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { api, refetchAPIs } from "@/hooks/api";
@@ -59,7 +74,18 @@ type ModuleRecord = API_Returns["core"]["module"]["list"][number];
 const moduleFormSchema = InsertModuleSchema.pick({
 	name: true,
 	description: true,
-}).extend({ quiz: quizZod.array() });
+}).extend({
+	quiz: quizZod.array(),
+	gap: ModuleGapZod,
+});
+
+function getGapValue(minutes?: number): ModuleGap {
+	return (
+		MODULE_GAP_ITEMS.find(
+			(item) => getModuleGapMinutes(item.value) === (minutes ?? 0),
+		)?.value ?? "none"
+	);
+}
 
 function QuizItem({ quiz, onRemove }: { quiz: Quiz; onRemove: () => void }) {
 	return (
@@ -131,6 +157,7 @@ function ModuleFormContent({
 			name: module?.name,
 			description: module?.description ?? undefined,
 			quiz: module?.quiz ?? [],
+			gap: getGapValue(module?.minGapMinutes),
 		} as z.infer<typeof moduleFormSchema>,
 		validators: {
 			onSubmit: moduleFormSchema as GetFormZod<typeof moduleFormSchema>,
@@ -140,6 +167,7 @@ function ModuleFormContent({
 				name: value.name.trim(),
 				description: value.description?.trim() || null,
 				quiz: value.quiz,
+				minGapMinutes: getModuleGapMinutes(value.gap),
 			};
 
 			if (module) {
@@ -208,6 +236,41 @@ function ModuleFormContent({
 									disabled={isPending}
 								/>
 								<FieldDescription>Optional module summary.</FieldDescription>
+							</Field>
+						)}
+					/>
+
+					<form.Field
+						name="gap"
+						children={(field) => (
+							<Field>
+								<FieldLabel htmlFor={field.name}>
+									Unlock gap after previous module
+								</FieldLabel>
+								<Select
+									value={field.state.value}
+									onValueChange={(value) =>
+										field.handleChange(value as ModuleGap)
+									}
+									disabled={isPending}
+								>
+									<SelectTrigger id={field.name}>
+										<SelectValue placeholder="Select gap" />
+									</SelectTrigger>
+									<SelectContent>
+										<SelectGroup>
+											{MODULE_GAP_ITEMS.map((item) => (
+												<SelectItem key={item.value} value={item.value}>
+													{item.label}
+												</SelectItem>
+											))}
+										</SelectGroup>
+									</SelectContent>
+								</Select>
+								<FieldDescription>
+									The first module unlocks immediately. Later modules unlock
+									this long after the previous module is complete.
+								</FieldDescription>
 							</Field>
 						)}
 					/>

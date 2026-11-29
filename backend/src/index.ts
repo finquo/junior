@@ -24,6 +24,7 @@ import {
 	getStreamVideoStream,
 	parseByteRange,
 } from "./stream/serve";
+import { verifyStreamToken } from "./stream/token";
 import { zoomEventHandler } from "./zoom/handler";
 import { zoomWebhookMiddleware } from "./zoom/webhook";
 
@@ -45,7 +46,8 @@ app.get("/", (c) => {
 	return c.text("OK");
 });
 
-app.on(["GET", "HEAD"], "/stream/:videoId/hls/:file", async (c) => {
+app.on(["GET", "HEAD"], "/stream/:token/:videoId/hls/:file", async (c) => {
+	const token = c.req.param("token");
 	const videoId = c.req.param("videoId");
 	const file = c.req.param("file");
 	if (
@@ -56,6 +58,9 @@ app.on(["GET", "HEAD"], "/stream/:videoId/hls/:file", async (c) => {
 		file.includes("..")
 	) {
 		return c.text("Invalid HLS path", 400);
+	}
+	if (!token || !(await verifyStreamToken(token, videoId))) {
+		return c.text("Invalid or expired playback link", 401);
 	}
 
 	const key = courseVideoHlsFileKey(videoId, file);
@@ -68,7 +73,7 @@ app.on(["GET", "HEAD"], "/stream/:videoId/hls/:file", async (c) => {
 
 		c.header("Accept-Ranges", "bytes");
 		c.header("Content-Type", meta.contentType);
-		c.header("Cache-Control", "public, max-age=3600");
+		c.header("Cache-Control", "private, max-age=3600");
 
 		if (parsed && "unsatisfiable" in parsed) {
 			c.header("Content-Range", `bytes */${meta.size}`);
@@ -100,10 +105,14 @@ app.on(["GET", "HEAD"], "/stream/:videoId/hls/:file", async (c) => {
 	}
 });
 
-app.on(["GET", "HEAD"], "/stream/:videoId", async (c) => {
+app.on(["GET", "HEAD"], "/stream/:token/:videoId", async (c) => {
+	const token = c.req.param("token");
 	const videoId = c.req.param("videoId");
 	if (!videoId || !/^[A-Za-z0-9_-]+$/.test(videoId)) {
 		return c.text("Invalid video id", 400);
+	}
+	if (!token || !(await verifyStreamToken(token, videoId))) {
+		return c.text("Invalid or expired playback link", 401);
 	}
 
 	const key = courseVideoSourceKey(videoId);
@@ -116,7 +125,7 @@ app.on(["GET", "HEAD"], "/stream/:videoId", async (c) => {
 
 		c.header("Accept-Ranges", "bytes");
 		c.header("Content-Type", meta.contentType);
-		c.header("Cache-Control", "public, max-age=3600");
+		c.header("Cache-Control", "private, max-age=3600");
 
 		if (parsed && "unsatisfiable" in parsed) {
 			c.header("Content-Range", `bytes */${meta.size}`);

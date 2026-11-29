@@ -10,7 +10,11 @@ import {
 	listCourseVideoFiles,
 	listCourseVideos,
 } from "@/stream/bucket";
-import { courseVideoFilePathSchema } from "@/stream/config";
+import {
+	courseVideoFilePathSchema,
+	getCourseVideoFileUrl,
+} from "@/stream/config";
+import { createStreamToken } from "@/stream/token";
 
 const videoId = z
 	.string()
@@ -34,6 +38,29 @@ export const streamRouter = {
 				[],
 			),
 		),
+
+	playUrl: getRolesProcedure(["admin", "scheduler", "qa_auditor"])
+		.input(z.object({ videoId }))
+		.handler(async ({ input, context }) => {
+			const token = await createStreamToken({
+				kind: "admin",
+				studentId: context.user.id,
+				videoId: input.videoId,
+			});
+
+			return {
+				sourceUrl: getCourseVideoFileUrl(
+					input.videoId,
+					"source/video.mp4",
+					token,
+				),
+				manifestUrl: getCourseVideoFileUrl(
+					input.videoId,
+					"hls/master.m3u8",
+					token,
+				),
+			};
+		}),
 
 	uploadUrl: getRolesProcedure(editorRoles)
 		.input(

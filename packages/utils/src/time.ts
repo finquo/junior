@@ -1,7 +1,8 @@
 import { format } from "ms";
 
-export const getRelateTime = (giveDate: Date) => {
-	return format(Date.now() - giveDate.getTime(), {
+export const getRelateTime = (giveDate: Date, flip = false) => {
+	const cal = Date.now() - giveDate.getTime();
+	return format(flip ? -cal : cal, {
 		long: true,
 	});
 };

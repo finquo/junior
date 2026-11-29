@@ -71,9 +71,17 @@ const relations = defineRelations(schema, (r) => ({
 			to: r.material.studentId,
 		}),
 
-		courseInfo: r.one.course({
-			from: r.student.course,
-			to: r.course.id,
+		courses: r.many.studentCourse({
+			from: r.student.id,
+			to: r.studentCourse.studentId,
+		}),
+		moduleProgress: r.many.studentModuleProgress({
+			from: r.student.id,
+			to: r.studentModuleProgress.studentId,
+		}),
+		videoWatches: r.many.studentVideoWatch({
+			from: r.student.id,
+			to: r.studentVideoWatch.studentId,
 		}),
 		coursePayments: r.many.coursePayment({
 			from: r.student.id,
@@ -85,9 +93,9 @@ const relations = defineRelations(schema, (r) => ({
 		}),
 	},
 	course: {
-		students: r.many.student({
+		enrollments: r.many.studentCourse({
 			from: r.course.id,
-			to: r.student.course,
+			to: r.studentCourse.courseId,
 		}),
 		moduleList: r.many.module({
 			from: r.course.id,
@@ -115,6 +123,10 @@ const relations = defineRelations(schema, (r) => ({
 			from: r.module.id,
 			to: r.moduleAnwser.moduleId,
 		}),
+		progress: r.many.studentModuleProgress({
+			from: r.module.id,
+			to: r.studentModuleProgress.moduleId,
+		}),
 	},
 	video: {
 		courseInfo: r.one.course({
@@ -124,6 +136,10 @@ const relations = defineRelations(schema, (r) => ({
 		moduleInfo: r.one.module({
 			from: r.video.module,
 			to: r.module.id,
+		}),
+		watches: r.many.studentVideoWatch({
+			from: r.video.id,
+			to: r.studentVideoWatch.videoId,
 		}),
 	},
 	slot: {
@@ -219,6 +235,36 @@ const relations = defineRelations(schema, (r) => ({
 		payments: r.many.programPayment({
 			from: r.program.id,
 			to: r.programPayment.program,
+		}),
+	},
+	studentCourse: {
+		student: r.one.student({
+			from: r.studentCourse.studentId,
+			to: r.student.id,
+		}),
+		courseInfo: r.one.course({
+			from: r.studentCourse.courseId,
+			to: r.course.id,
+		}),
+	},
+	studentModuleProgress: {
+		student: r.one.student({
+			from: r.studentModuleProgress.studentId,
+			to: r.student.id,
+		}),
+		moduleInfo: r.one.module({
+			from: r.studentModuleProgress.moduleId,
+			to: r.module.id,
+		}),
+	},
+	studentVideoWatch: {
+		student: r.one.student({
+			from: r.studentVideoWatch.studentId,
+			to: r.student.id,
+		}),
+		videoInfo: r.one.video({
+			from: r.studentVideoWatch.videoId,
+			to: r.video.id,
 		}),
 	},
 }));

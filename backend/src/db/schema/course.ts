@@ -1,10 +1,8 @@
 import { sql } from "drizzle-orm";
-import { index, jsonb, pgTable, text } from "drizzle-orm/pg-core";
+import { index, integer, jsonb, pgTable, text } from "drizzle-orm/pg-core";
 import type { CountryCodes, LanguageCodes } from "utils";
-import type { Anwser, Quiz } from "@/config";
+import type { Quiz } from "@/config";
 import { createdAt, generateId, getId, updatedAt } from "../utils";
-import { answerStatusEnum } from "./common";
-import { student } from "./student";
 
 export const course = pgTable(
 	"course",
@@ -42,6 +40,7 @@ export const module = pgTable(
 		name: text().notNull(),
 		description: text(),
 		quiz: jsonb().$type<Quiz[]>(),
+		minGapMinutes: integer().notNull().default(0),
 
 		videos: getId().array().default([]),
 
@@ -76,20 +75,3 @@ export const video = pgTable(
 		),
 	],
 );
-
-export const moduleAnwser = pgTable("module_anwser", {
-	id: generateId().primaryKey(),
-	studentId: text()
-		.notNull()
-		.references(() => student.id, { onDelete: "cascade" }),
-
-	moduleId: getId()
-		.notNull()
-		.references(() => module.id, { onDelete: "cascade" }),
-	status: answerStatusEnum().notNull().default("pending"),
-
-	answer: jsonb().$type<Anwser>(),
-
-	createdAt: createdAt(),
-	updatedAt: updatedAt(),
-});

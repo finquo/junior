@@ -13,7 +13,6 @@ import type { CountryCodes, CurrencyCodes, LanguageCodes } from "utils";
 import type { Address, Note, Schooling } from "@/config/profile";
 import { createdAt, generateId, getId, getTempId, updatedAt } from "../utils";
 import { user } from "./auth";
-import { course } from "./course";
 import { program } from "./program";
 import { scheduler } from "./scheduler";
 import { teacher } from "./teacher";
@@ -45,10 +44,6 @@ export const student = pgTable(
 
 		program: getTempId().references(() => program.id),
 		attendedLessons: getId().array().default([]),
-
-		course: getTempId().references(() => course.id),
-		attendedModules: getId().array().default([]),
-		watchedVideos: getId().array().default([]),
 
 		currency: char({ length: 3 })
 			.$type<CurrencyCodes>()

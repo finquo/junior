@@ -19,12 +19,18 @@ export const courseVideoFilePathSchema = z
 	.regex(/^[A-Za-z0-9._/-]+$/)
 	.refine((path) => !path.split("/").includes(".."), "Invalid file path");
 
-export function getCourseVideoFileUrl(videoId: string, path: string) {
-	if (path === "source/video.mp4") return `/api/stream/${videoId}`;
+export function getCourseVideoFileUrl(
+	videoId: string,
+	path: string,
+	token: string,
+) {
+	const base = `/api/stream/${encodeURIComponent(token)}/${videoId}`;
+
+	if (path === "source/video.mp4") return base;
 
 	const hlsFile = /^hls\/(.+)$/.exec(path);
 	if (hlsFile?.[1]) {
-		return `/api/stream/${videoId}/hls/${hlsFile[1]}`;
+		return `${base}/hls/${hlsFile[1]}`;
 	}
 
 	return null;

@@ -19,7 +19,6 @@ import {
 	Languages,
 } from "utils";
 import type { z } from "zod";
-import { CourseSelector } from "@/components/custom/course-selector";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -166,18 +165,6 @@ export function EditStudentDrawer({
 										onValueChange={(val) =>
 											field.handleChange(val || undefined)
 										}
-										disabled={isPending}
-									/>
-								)}
-							/>
-
-							<form.Field
-								name="course"
-								children={(field) => (
-									<CourseSelector
-										id={field.name}
-										value={field.state.value}
-										onValueChange={(val) => field.handleChange(val)}
 										disabled={isPending}
 									/>
 								)}

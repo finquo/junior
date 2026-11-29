@@ -1,11 +1,22 @@
 import { count, eq } from "drizzle-orm";
+import z from "zod";
 import { schema } from "@/db";
 import { UpdateStudentSchema } from "@/db/zod";
 import { db } from "@/services";
-import { getAPI, studentProcedure, tryAPI } from "../procedure";
+import { getCourseVideoFileUrl } from "@/stream/config";
+import { createStreamToken } from "@/stream/token";
+import { getAPI, getError, studentProcedure, tryAPI } from "../procedure";
 import { orderModules } from "./core/module";
 import { orderLessons } from "./core/program";
 import { orderVideos } from "./core/video";
+import {
+	getModuleCompletions,
+	getModuleUnlock,
+	getStudentEnrollment,
+	getVideoWatches,
+	getWatchedVideoIds,
+	isEnrollmentExpired,
+} from "./student-course";
 
 export const studentRouter = {
 	get: studentProcedure.handler(async ({ context }) => {
@@ -95,106 +106,323 @@ export const studentRouter = {
 			}),
 		);
 	}),
-	getCourseMeta: studentProcedure.handler(async ({ context }) => {
-		const courseId = context.data?.course;
-		if (!courseId) return null;
+	getCourses: studentProcedure.handler(async ({ context }) => {
+		const enrollments = await getAPI(
+			"db-student-courses-query",
+			db.query.studentCourse.findMany({
+				where: { studentId: context.user.id },
+				with: { courseInfo: true },
+				orderBy: { enrolledAt: "desc" },
+			}),
+			[],
+		);
 
-		const [course, videoTotal] = await Promise.all([
-			tryAPI(
-				"db-student-get-course-meta-query",
-				db.query.course.findFirst({
-					where: { id: courseId },
-					columns: {
-						id: true,
-						name: true,
-						description: true,
-						language: true,
-						modules: true,
-					},
-				}),
-			),
-			getAPI(
-				"db-student-get-course-video-count-query",
-				db
-					.select({ count: count() })
-					.from(schema.video)
-					.where(eq(schema.video.course, courseId)),
-				[{ count: 0 }],
-			),
-		]);
-		if (!course) return null;
+		return await Promise.all(
+			enrollments.map(async (enrollment) => {
+				const [videoTotal] = await getAPI(
+					"db-student-course-video-count-query",
+					db
+						.select({ count: count() })
+						.from(schema.video)
+						.where(eq(schema.video.course, enrollment.courseId)),
+					[{ count: 0 }],
+				);
 
-		return {
-			id: course.id,
-			name: course.name,
-			description: course.description,
-			language: course.language,
-			moduleCount: course.modules?.length ?? 0,
-			videoCount: videoTotal[0]?.count ?? 0,
-		};
+				return {
+					courseId: enrollment.courseId,
+					name: enrollment.courseInfo?.name ?? "Unknown course",
+					description: enrollment.courseInfo?.description ?? null,
+					language: enrollment.courseInfo?.language ?? "en-IN",
+					enrolledAt: enrollment.enrolledAt,
+					expiresAt: enrollment.expiresAt,
+					isExpired: isEnrollmentExpired(enrollment),
+					moduleCount: enrollment.courseInfo?.modules?.length ?? 0,
+					videoCount: videoTotal?.count ?? 0,
+				};
+			}),
+		);
 	}),
-	getCourseVideoGroups: studentProcedure.handler(async ({ context }) => {
-		const courseId = context.data?.course;
-		if (!courseId) return [];
+	getCourseMeta: studentProcedure
+		.input(z.object({ courseId: z.string() }))
+		.handler(async ({ context, input }) => {
+			const enrollment = await getStudentEnrollment(
+				context.user.id,
+				input.courseId,
+			);
+			if (!enrollment) return null;
 
-		const [course, modules, videos] = await Promise.all([
-			tryAPI(
-				"db-student-get-course-video-groups-order-query",
-				db.query.course.findFirst({
-					where: { id: courseId },
-					columns: { modules: true },
-				}),
-			),
-			getAPI(
-				"db-student-get-course-video-modules-query",
-				db.query.module.findMany({ where: { course: courseId } }),
-				[],
-			),
-			getAPI(
-				"db-student-get-course-videos-query",
-				db.query.video.findMany({ where: { course: courseId } }),
-				[],
-			),
-		]);
-		if (!course) return [];
+			const [course, videoTotal] = await Promise.all([
+				tryAPI(
+					"db-student-get-course-meta-query",
+					db.query.course.findFirst({
+						where: { id: input.courseId },
+						columns: {
+							id: true,
+							name: true,
+							description: true,
+							language: true,
+							modules: true,
+						},
+					}),
+				),
+				getAPI(
+					"db-student-get-course-video-count-query",
+					db
+						.select({ count: count() })
+						.from(schema.video)
+						.where(eq(schema.video.course, input.courseId)),
+					[{ count: 0 }],
+				),
+			]);
+			if (!course) return null;
 
-		const attended = new Set(context.data?.attendedModules ?? []);
-		const watched = new Set(context.data?.watchedVideos ?? []);
-		const orderedModules = orderModules(modules, course.modules ?? []);
-		const groups = orderedModules.map((module, index) => ({
-			id: module.id,
-			name: module.name,
-			description: module.description,
-			position: index + 1,
-			status: attended.has(module.id)
-				? ("attended" as const)
-				: ("upcoming" as const),
-			videos: [] as {
-				id: string;
-				name: string;
-				description: string | null;
-				position: number;
-				status: "watched" | "unwatched";
-			}[],
-		}));
-		const groupById = new Map(groups.map((group) => [group.id, group]));
-		const order = orderedModules.flatMap((module) => module.videos ?? []);
+			return {
+				id: course.id,
+				name: course.name,
+				description: course.description,
+				language: course.language,
+				moduleCount: course.modules?.length ?? 0,
+				videoCount: videoTotal[0]?.count ?? 0,
+				enrolledAt: enrollment.enrolledAt,
+				expiresAt: enrollment.expiresAt,
+				isExpired: isEnrollmentExpired(enrollment),
+			};
+		}),
+	getCourseVideoGroups: studentProcedure
+		.input(z.object({ courseId: z.string() }))
+		.handler(async ({ context, input }) => {
+			const enrollment = await getStudentEnrollment(
+				context.user.id,
+				input.courseId,
+			);
+			if (!enrollment) return [];
 
-		for (const video of orderVideos(videos, order)) {
-			const group = groupById.get(video.module);
-			if (!group) continue;
+			const [course, modules, videos, completions, watches] = await Promise.all(
+				[
+					tryAPI(
+						"db-student-get-course-video-groups-order-query",
+						db.query.course.findFirst({
+							where: { id: input.courseId },
+							columns: { modules: true },
+						}),
+					),
+					getAPI(
+						"db-student-get-course-video-modules-query",
+						db.query.module.findMany({ where: { course: input.courseId } }),
+						[],
+					),
+					getAPI(
+						"db-student-get-course-videos-query",
+						db.query.video.findMany({ where: { course: input.courseId } }),
+						[],
+					),
+					getModuleCompletions(context.user.id),
+					getVideoWatches(context.user.id),
+				],
+			);
+			if (!course) return [];
 
-			group.videos.push({
-				id: video.id,
-				name: video.name,
-				description: video.description,
-				position: group.videos.length + 1,
-				status: watched.has(video.id) ? "watched" : "unwatched",
+			const completedAt = new Map(
+				completions.map((completion) => [
+					completion.moduleId,
+					completion.completedAt,
+				]),
+			);
+			const watched = new Set(watches.map((watch) => watch.videoId));
+			const expired = isEnrollmentExpired(enrollment);
+			const now = new Date();
+			const orderedModules = orderModules(modules, course.modules ?? []);
+			const groups = orderedModules.map((module, index) => {
+				const unlock = getModuleUnlock({
+					module,
+					index,
+					modules: orderedModules,
+					completedAt,
+					enrolledAt: enrollment.enrolledAt,
+					now,
+				});
+
+				return {
+					id: module.id,
+					name: module.name,
+					description: module.description,
+					position: index + 1,
+					status: completedAt.has(module.id)
+						? ("attended" as const)
+						: ("upcoming" as const),
+					locked: unlock.locked,
+					unlockAt: unlock.unlockAt,
+					minGapMinutes: module.minGapMinutes,
+					canWatch: !expired && !unlock.locked,
+					videos: [] as {
+						id: string;
+						name: string;
+						description: string | null;
+						position: number;
+						status: "watched" | "unwatched";
+						canWatch: boolean;
+					}[],
+				};
 			});
-		}
+			const groupById = new Map(groups.map((group) => [group.id, group]));
+			const order = orderedModules.flatMap((module) => module.videos ?? []);
 
-		return groups;
-	}),
+			for (const video of orderVideos(videos, order)) {
+				const group = groupById.get(video.module);
+				if (!group) continue;
+
+				group.videos.push({
+					id: video.id,
+					name: video.name,
+					description: video.description,
+					position: group.videos.length + 1,
+					status: watched.has(video.id) ? "watched" : "unwatched",
+					canWatch: group.canWatch,
+				});
+			}
+
+			return groups;
+		}),
+	getPlayback: studentProcedure
+		.input(z.object({ videoId: z.string() }))
+		.handler(async ({ context, input }) => {
+			const video = await tryAPI(
+				"db-student-playback-video",
+				db.query.video.findFirst({ where: { id: input.videoId } }),
+			);
+			if (!video) return playbackDenied("not_found");
+
+			const enrollment = await getStudentEnrollment(
+				context.user.id,
+				video.course,
+			);
+			if (!enrollment) return playbackDenied("not_enrolled");
+			if (isEnrollmentExpired(enrollment)) return playbackDenied("expired");
+
+			const [course, modules, completions] = await Promise.all([
+				tryAPI(
+					"db-student-playback-course",
+					db.query.course.findFirst({
+						where: { id: video.course },
+						columns: { modules: true },
+					}),
+				),
+				getAPI(
+					"db-student-playback-modules",
+					db.query.module.findMany({ where: { course: video.course } }),
+					[],
+				),
+				getModuleCompletions(context.user.id),
+			]);
+			if (!course) return playbackDenied("not_found");
+
+			const orderedModules = orderModules(modules, course.modules ?? []);
+			const index = orderedModules.findIndex(
+				(module) => module.id === video.module,
+			);
+			if (index < 0) return playbackDenied("not_found");
+
+			const currentModule = orderedModules[index];
+			if (!currentModule) return playbackDenied("not_found");
+
+			const completedAt = new Map(
+				completions.map((completion) => [
+					completion.moduleId,
+					completion.completedAt,
+				]),
+			);
+			const unlock = getModuleUnlock({
+				module: currentModule,
+				index,
+				modules: orderedModules,
+				completedAt,
+				enrolledAt: enrollment.enrolledAt,
+			});
+			if (unlock.locked) return playbackDenied("locked");
+
+			const token = await createStreamToken({
+				kind: "student",
+				studentId: context.user.id,
+				videoId: input.videoId,
+			});
+
+			return {
+				canWatch: true as const,
+				reason: null,
+				sourceUrl: getCourseVideoFileUrl(
+					input.videoId,
+					"source/video.mp4",
+					token,
+				),
+				manifestUrl: getCourseVideoFileUrl(
+					input.videoId,
+					"hls/master.m3u8",
+					token,
+				),
+			};
+		}),
+	markVideoWatched: studentProcedure
+		.input(z.object({ videoId: z.string() }))
+		.handler(async ({ context, input }) => {
+			const video = await tryAPI(
+				"db-student-watched-video",
+				db.query.video.findFirst({ where: { id: input.videoId } }),
+			);
+			if (!video) throw getError("NOT_FOUND", "Video not found");
+
+			const enrollment = await getStudentEnrollment(
+				context.user.id,
+				video.course,
+			);
+			if (!enrollment) throw getError("FORBIDDEN", "Course not assigned");
+			if (isEnrollmentExpired(enrollment)) {
+				return { success: false, moduleCompleted: false };
+			}
+
+			await tryAPI(
+				"db-student-mark-video-watched",
+				db
+					.insert(schema.studentVideoWatch)
+					.values({
+						studentId: context.user.id,
+						videoId: input.videoId,
+					})
+					.onConflictDoNothing(),
+			);
+
+			const moduleVideos = await getAPI(
+				"db-student-module-video-ids",
+				db
+					.select({ id: schema.video.id })
+					.from(schema.video)
+					.where(eq(schema.video.module, video.module)),
+				[],
+			);
+			if (moduleVideos.length === 0) {
+				return { success: true, moduleCompleted: false };
+			}
+
+			const watched = await getWatchedVideoIds(
+				context.user.id,
+				moduleVideos.map((row) => row.id),
+			);
+			const moduleCompleted = watched.length >= moduleVideos.length;
+
+			if (moduleCompleted) {
+				await tryAPI(
+					"db-student-mark-module-complete",
+					db
+						.insert(schema.studentModuleProgress)
+						.values({
+							studentId: context.user.id,
+							moduleId: video.module,
+						})
+						.onConflictDoNothing(),
+				);
+			}
+
+			return { success: true, moduleCompleted };
+		}),
 	update: studentProcedure
 		.input(
 			UpdateStudentSchema.pick({
@@ -217,3 +445,14 @@ export const studentRouter = {
 			);
 		}),
 };
+
+function playbackDenied(
+	reason: "not_found" | "not_enrolled" | "expired" | "locked",
+) {
+	return {
+		canWatch: false as const,
+		reason,
+		sourceUrl: null,
+		manifestUrl: null,
+	};
+}

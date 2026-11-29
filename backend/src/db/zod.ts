@@ -68,7 +68,6 @@ export const InsertStudentSchema = createInsertSchema(
 	schooling: schoolingZod.optional(),
 	languages: LanguageCodeZod.array().optional(),
 	program: z.string().nullable().optional(),
-	course: z.string().nullable().optional(),
 	notes: noteZod.array().optional(),
 	address: addressZod.nullable().optional(),
 	currentAddress: addressZod.nullable().optional(),
@@ -81,7 +80,6 @@ export const SelectStudentSchema = createSelectSchema(
 	schooling: schoolingZod.nullable(),
 	languages: LanguageCodeZod.array(),
 	program: z.string().nullable(),
-	course: z.string().nullable(),
 	notes: noteZod.array(),
 	address: addressZod.nullable(),
 	currentAddress: addressZod.nullable(),
@@ -94,7 +92,6 @@ export const UpdateStudentSchema = createUpdateSchema(
 	schooling: schoolingZod.nullable().optional(),
 	languages: LanguageCodeZod.array().optional(),
 	program: z.string().nullable().optional(),
-	course: z.string().nullable().optional(),
 	notes: noteZod.array().optional(),
 	address: addressZod.nullable().optional(),
 	currentAddress: addressZod.nullable().optional(),
@@ -153,6 +150,16 @@ export const UpdateModuleSchema = createUpdateSchema(schema.module).safeExtend({
 export const SelectVideoSchema = createSelectSchema(schema.video);
 export const InsertVideoSchema = createInsertSchema(schema.video);
 export const UpdateVideoSchema = createUpdateSchema(schema.video);
+
+export const SelectStudentCourseSchema = createSelectSchema(
+	schema.studentCourse,
+);
+export const InsertStudentCourseSchema = createInsertSchema(
+	schema.studentCourse,
+);
+export const UpdateStudentCourseSchema = createUpdateSchema(
+	schema.studentCourse,
+);
 
 // Slot
 export const SelectSlotSchema = createSelectSchema(schema.slot).safeExtend({

@@ -12,6 +12,7 @@ import {
 	GlobeIcon,
 	GraduationCapIcon,
 	LanguagesIcon,
+	LayersIcon,
 	MapPinIcon,
 	MoreHorizontalIcon,
 	NotebookPenIcon,
@@ -77,6 +78,7 @@ import { FetchUser } from "@/hooks/user";
 import type { API_Returns } from "@/lib/api";
 import { formatDate, getInitials, snakeToTitleCase } from "@/lib/utils";
 import { AddNoteDialog } from "./add-note-dialog";
+import { StudentCourses } from "./courses";
 import { StudentPaymentsList } from "./payments-list";
 import { EditStudentDrawer } from "./edit-drawer";
 
@@ -291,6 +293,12 @@ export function StudentProfile({
 							<BookOpenIcon />
 							Lessons
 						</TabsTrigger>
+						<RenderWhenRole role="admin">
+							<TabsTrigger value="courses">
+								<LayersIcon />
+								Courses
+							</TabsTrigger>
+						</RenderWhenRole>
 						<TabsTrigger value="notes">
 							<NotebookPenIcon />
 							Notes
@@ -619,6 +627,12 @@ export function StudentProfile({
 					<RenderWhenRole role={["admin", "financier"]}>
 						<TabsContent value="payments" className="flex flex-col gap-4">
 							<StudentPaymentsList studentId={data.id} />
+						</TabsContent>
+					</RenderWhenRole>
+
+					<RenderWhenRole role="admin">
+						<TabsContent value="courses" className="flex flex-col gap-4">
+							<StudentCourses studentId={data.id} />
 						</TabsContent>
 					</RenderWhenRole>
 

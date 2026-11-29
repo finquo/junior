@@ -1,14 +1,15 @@
 import { langFlag, langName } from "language-emoji";
 import { GraduationCapIcon, VideoIcon } from "lucide-react";
+import { getRelateTime } from "utils";
 import { Badge } from "@/components/ui/badge";
 import {
 	Card,
-	CardAction,
 	CardContent,
 	CardDescription,
 	CardHeader,
 	CardTitle,
 } from "@/components/ui/card";
+import { Field } from "@/components/ui/field";
 import {
 	Item,
 	ItemActions,
@@ -28,10 +29,19 @@ export function Details({ course }: { course: Course }) {
 		<Card>
 			<CardHeader>
 				<CardTitle>{course.name}</CardTitle>
-				{course.description ? (
+				{course.description && (
 					<CardDescription>{course.description}</CardDescription>
-				) : null}
-				<Badge variant="secondary">{language}</Badge>
+				)}
+				<Field orientation={"horizontal"}>
+					<Badge variant="secondary">{language}</Badge>
+					<Badge variant={course.isExpired ? "destructive" : "success"}>
+						{course.isExpired
+							? "Expired"
+							: course.expiresAt
+								? `Accessible for next ${getRelateTime(course.expiresAt, true)}`
+								: "Lifetime access"}
+					</Badge>
+				</Field>
 			</CardHeader>
 			<CardContent>
 				<ItemGroup>
