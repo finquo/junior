@@ -256,6 +256,9 @@ export const studentRouter = {
 					unlockAt: unlock.unlockAt,
 					minGapMinutes: module.minGapMinutes,
 					canWatch: !expired && !unlock.locked,
+					quiz: (module.quiz ?? []).map(
+						({ anwser: _anwser, ...question }) => question,
+					),
 					videos: [] as {
 						id: string;
 						name: string;

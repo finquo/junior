@@ -1,6 +1,7 @@
-import { count, eq, inArray } from "drizzle-orm";
+import { and, count, eq, inArray, sql } from "drizzle-orm";
 import z from "zod";
 import { getAPI, getError, getRolesProcedure, tryAPI } from "@/api/procedure";
+import { anwserZod, type Quiz, quizSubmitZod, quizZod } from "@/config/quiz";
 import { schema } from "@/db";
 import {
 	InsertModuleSchema,
@@ -8,6 +9,7 @@ import {
 	UpdateModuleSchema,
 } from "@/db/zod";
 import { db } from "@/services";
+import { getStudentEnrollment, isEnrollmentExpired } from "../student-course";
 
 const readRoles = [
 	"admin",
@@ -237,5 +239,253 @@ export const moduleRouter = {
 					return updated;
 				}),
 			);
+		}),
+	quizCreate: getRolesProcedure([...writeRoles])
+		.input(
+			z.object({
+				moduleId: z.string(),
+				quiz: quizZod,
+			}),
+		)
+		.handler(async ({ input }) => {
+			const module = await tryAPI(
+				"db-core-get-module-quiz",
+				db.query.module.findFirst({
+					where: { id: input.moduleId },
+					columns: { quiz: true },
+				}),
+			);
+			if (!module) throw getError("NOT_FOUND", "Module not found");
+
+			return await tryAPI(
+				"db-core-append-module-quiz",
+				db
+					.update(schema.module)
+					.set({
+						quiz: [...(module.quiz ?? []), input.quiz],
+					})
+					.where(eq(schema.module.id, input.moduleId))
+					.returning(),
+			);
+		}),
+	quizUpdate: getRolesProcedure([...writeRoles])
+		.input(
+			z.object({
+				moduleId: z.string(),
+				quiz: quizZod,
+			}),
+		)
+		.handler(async ({ input }) => {
+			const module = await tryAPI(
+				"db-core-get-module-quiz",
+				db.query.module.findFirst({
+					where: { id: input.moduleId },
+					columns: { quiz: true },
+				}),
+			);
+			if (!module) throw getError("NOT_FOUND", "Module not found");
+
+			return await tryAPI(
+				"db-core-update-module-quiz",
+				db
+					.update(schema.module)
+					.set({
+						quiz: (module.quiz ?? []).map((question) =>
+							question.id === input.quiz.id ? input.quiz : question,
+						),
+					})
+					.where(eq(schema.module.id, input.moduleId))
+					.returning(),
+			);
+		}),
+	quizDelete: getRolesProcedure([...writeRoles])
+		.input(
+			z.object({
+				moduleId: z.string(),
+				quizId: z.string(),
+			}),
+		)
+		.handler(async ({ input }) => {
+			const module = await tryAPI(
+				"db-core-get-module-quiz",
+				db.query.module.findFirst({
+					where: { id: input.moduleId },
+					columns: { quiz: true },
+				}),
+			);
+			if (!module) throw getError("NOT_FOUND", "Module not found");
+
+			return await tryAPI(
+				"db-core-delete-module-quiz",
+				db
+					.update(schema.module)
+					.set({
+						quiz: (module.quiz ?? []).filter(
+							(question) => question.id !== input.quizId,
+						),
+					})
+					.where(eq(schema.module.id, input.moduleId))
+					.returning(),
+			);
+		}),
+	quizReorder: getRolesProcedure([...writeRoles])
+		.input(z.object({ moduleId: z.string(), quizIds: z.string().array() }))
+		.handler(async ({ input }) => {
+			const module = await tryAPI(
+				"db-core-get-module-quiz",
+				db.query.module.findFirst({
+					where: { id: input.moduleId },
+					columns: { quiz: true },
+				}),
+			);
+			if (!module) throw getError("NOT_FOUND", "Module not found");
+
+			const quiz = module.quiz ?? [];
+			const currentIds = new Set(quiz.map((question) => question.id));
+			const nextIds = new Set(input.quizIds);
+			if (
+				input.quizIds.length !== currentIds.size ||
+				nextIds.size !== input.quizIds.length ||
+				[...currentIds].some((id) => !nextIds.has(id))
+			) {
+				throw getError(
+					"INPUT_VALIDATION_FAILED",
+					"Quiz order must include every question exactly once",
+				);
+			}
+
+			const byId = new Map(quiz.map((question) => [question.id, question]));
+			const ordered = input.quizIds
+				.map((id) => byId.get(id))
+				.filter((question): question is Quiz => Boolean(question));
+
+			return await tryAPI(
+				"db-core-reorder-module-quiz",
+				db
+					.update(schema.module)
+					.set({ quiz: ordered })
+					.where(eq(schema.module.id, input.moduleId))
+					.returning(),
+			);
+		}),
+	quizAnswers: getRolesProcedure(["student"])
+		.input(z.object({ moduleId: z.string() }))
+		.handler(async ({ context, input }) => {
+			const module = await tryAPI(
+				"db-core-module-quiz-answers-module",
+				db.query.module.findFirst({
+					where: { id: input.moduleId },
+					columns: { course: true },
+				}),
+			);
+			if (!module) throw getError("NOT_FOUND", "Module not found");
+
+			const enrollment = await getStudentEnrollment(
+				context.user.id,
+				module.course,
+			);
+			if (!enrollment) throw getError("FORBIDDEN", "Course not assigned");
+
+			return await getAPI(
+				"db-core-module-quiz-answers",
+				db
+					.select({
+						questionId: sql<string>`${schema.moduleAnwser.answer}->>'questionId'`,
+					})
+					.from(schema.moduleAnwser)
+					.where(
+						and(
+							eq(schema.moduleAnwser.studentId, context.user.id),
+							eq(schema.moduleAnwser.moduleId, input.moduleId),
+						),
+					),
+				[],
+			);
+		}),
+	quizSubmit: getRolesProcedure(["student"])
+		.input(z.object({ moduleId: z.string(), answers: quizSubmitZod }))
+		.handler(async ({ context, input }) => {
+			const module = await tryAPI(
+				"db-core-module-quiz-submit-module",
+				db.query.module.findFirst({
+					where: { id: input.moduleId },
+					columns: { course: true, quiz: true },
+				}),
+			);
+			if (!module) throw getError("NOT_FOUND", "Module not found");
+
+			const enrollment = await getStudentEnrollment(
+				context.user.id,
+				module.course,
+			);
+			if (!enrollment) throw getError("FORBIDDEN", "Course not assigned");
+			if (isEnrollmentExpired(enrollment)) return { success: false };
+
+			const questions = module.quiz ?? [];
+			const incomingIds = new Set(input.answers.map((item) => item.questionId));
+			if (
+				questions.length === 0 ||
+				input.answers.length !== questions.length ||
+				incomingIds.size !== input.answers.length ||
+				questions.some((question) => !incomingIds.has(question.id))
+			) {
+				throw getError(
+					"BAD_REQUEST",
+					"Answers must include every question exactly once",
+				);
+			}
+
+			for (const item of input.answers) {
+				const question = questions.find((row) => row.id === item.questionId);
+				if (!question) {
+					throw getError("BAD_REQUEST", `Unknown question ${item.questionId}`);
+				}
+
+				const answer = anwserZod.parse({
+					id: crypto.randomUUID(),
+					questionId: item.questionId,
+					type: question.type,
+					anwser: item.anwser,
+				});
+
+				const existing = await tryAPI(
+					"db-core-module-quiz-submit-find",
+					db
+						.select({ id: schema.moduleAnwser.id })
+						.from(schema.moduleAnwser)
+						.where(
+							and(
+								eq(schema.moduleAnwser.studentId, context.user.id),
+								eq(schema.moduleAnwser.moduleId, input.moduleId),
+								sql`${schema.moduleAnwser.answer}->>'questionId' = ${item.questionId}`,
+							),
+						)
+						.limit(1),
+					[],
+				);
+
+				const match = existing?.[0];
+				if (match) {
+					await tryAPI(
+						"db-core-module-quiz-submit-update",
+						db
+							.update(schema.moduleAnwser)
+							.set({ answer, status: "answered" })
+							.where(eq(schema.moduleAnwser.id, match.id)),
+					);
+				} else {
+					await tryAPI(
+						"db-core-module-quiz-submit-insert",
+						db.insert(schema.moduleAnwser).values({
+							studentId: context.user.id,
+							moduleId: input.moduleId,
+							status: "answered",
+							answer,
+						}),
+					);
+				}
+			}
+
+			return { success: true };
 		}),
 };

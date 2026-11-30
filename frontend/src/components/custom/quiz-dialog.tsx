@@ -41,21 +41,27 @@ const emptyQuiz = (type: Quiz["type"], question: string): Quiz => {
 };
 
 export function QuizDialog({
+	quiz,
 	onAdd,
+	onSubmit,
 	children,
 }: {
-	onAdd: (quiz: Quiz) => void;
+	quiz?: Quiz;
+	onAdd?: (quiz: Quiz) => void;
+	onSubmit?: (quiz: Quiz) => Promise<unknown> | undefined;
 	children: React.ReactElement;
 }) {
 	const [open, setOpen] = useState(false);
 
 	const form = useForm({
-		defaultValues: emptyQuiz("choices", ""),
+		defaultValues: quiz ?? emptyQuiz("choices", ""),
 		validators: {
 			onSubmit: quizZod,
 		},
 		onSubmit: async ({ value }) => {
-			onAdd({ ...value, id: crypto.randomUUID() });
+			const next = { ...value, id: value.id || crypto.randomUUID() };
+			if (onSubmit) await onSubmit(next);
+			else onAdd?.(next);
 			setOpen(false);
 			form.reset();
 		},
@@ -63,18 +69,30 @@ export function QuizDialog({
 
 	const changeType = (next: Quiz["type"]) => {
 		const question = form.getFieldValue("question") ?? "";
-		form.reset(emptyQuiz(next, question));
+		const id = form.getFieldValue("id") ?? "";
+		form.reset({ ...emptyQuiz(next, question), id });
 	};
 
+	const handleOpenChange = (next: boolean) => {
+		setOpen(next);
+		if (!next) return;
+		form.reset(quiz ?? emptyQuiz("choices", ""));
+	};
+
+	const isEditing = !!quiz;
+	const title = isEditing ? "Edit Quiz Question" : "Add Quiz Question";
+	const description = isEditing
+		? "Update the question, type, or answer key."
+		: "Choose a question type and fill in the answer key.";
+	const submitLabel = isEditing ? "Save Changes" : "Add Question";
+
 	return (
-		<Dialog open={open} onOpenChange={setOpen}>
+		<Dialog open={open} onOpenChange={handleOpenChange}>
 			<DialogTrigger asChild>{children}</DialogTrigger>
 			<DialogContent>
 				<DialogHeader>
-					<DialogTitle>Add Quiz Question</DialogTitle>
-					<DialogDescription>
-						Choose a question type and fill in the answer key.
-					</DialogDescription>
+					<DialogTitle>{title}</DialogTitle>
+					<DialogDescription>{description}</DialogDescription>
 				</DialogHeader>
 
 				<form
@@ -352,7 +370,7 @@ export function QuizDialog({
 							</Button>
 							<Button type="submit">
 								<PlusIcon />
-								Add Question
+								{submitLabel}
 							</Button>
 						</DialogFooter>
 					</FieldGroup>

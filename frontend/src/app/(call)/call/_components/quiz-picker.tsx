@@ -71,7 +71,6 @@ export function QuizPicker({
 				</DialogHeader>
 				<QuizList
 					quiz={questions}
-					lessonId={lessonId ?? ""}
 					selector={(question) => (
 						<Checkbox
 							id={question.id}

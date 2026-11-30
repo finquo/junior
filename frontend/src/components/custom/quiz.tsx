@@ -1,17 +1,8 @@
 "use client";
 
-import { useMutation } from "@tanstack/react-query";
 import type { Anwser, Quiz } from "backend/config";
-import {
-	CheckIcon,
-	ListChecksIcon,
-	PenIcon,
-	Trash2Icon,
-	XIcon,
-} from "lucide-react";
-import { sileo as toast } from "sileo";
+import { CheckIcon, ListChecksIcon, PenIcon, XIcon } from "lucide-react";
 import { BadgeGroup } from "@/components/custom/badge-group";
-import { EditQuizDialog } from "@/components/custom/edit-quiz-dialog";
 import {
 	Accordion,
 	AccordionContent,
@@ -19,8 +10,6 @@ import {
 	AccordionTrigger,
 } from "@/components/ui/accordion";
 import { Badge, ColorBadge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { ButtonGroup } from "@/components/ui/button-group";
 import {
 	Empty,
 	EmptyDescription,
@@ -36,10 +25,13 @@ import {
 	ItemMedia,
 	ItemTitle,
 } from "@/components/ui/item";
-import { Spinner } from "@/components/ui/spinner";
-import { api, refetchAPIs } from "@/hooks/api";
-import { RenderWhenRole } from "@/hooks/role";
 import type { API_Returns } from "@/lib/api";
+
+type DistributiveOmit<T, K extends PropertyKey> = T extends unknown
+	? Omit<T, K>
+	: never;
+
+export type QuizQuestion = Quiz | DistributiveOmit<Quiz, "anwser">;
 
 type AnswerStatus =
 	API_Returns["core"]["quiz"]["studentAnswers"][number]["status"];
@@ -152,49 +144,20 @@ function AnswerRow({ label, correct }: { label: string; correct: boolean }) {
 	);
 }
 
-function DeleteQuizButton({
-	lessonId,
-	quizId,
-}: {
-	lessonId: string;
-	quizId: string;
-}) {
-	const { mutate, isPending } = useMutation(
-		api.core.quiz.delete.mutationOptions({
-			onSuccess: () => {
-				refetchAPIs([
-					api.core.lesson.get.queryKey({ input: { id: lessonId } }),
-				]);
-				toast.success({ title: "Quiz question deleted" });
-			},
-		}),
-	);
-
-	return (
-		<Button
-			variant="destructive"
-			size="sm"
-			onClick={() => mutate({ id: lessonId, quizId })}
-			disabled={isPending}
-		>
-			{isPending ? <Spinner /> : <Trash2Icon />}
-			Delete
-		</Button>
-	);
-}
-
-export function QuizList({
+export function QuizQuestionList<T extends QuizQuestion>({
 	quiz,
-	lessonId,
-	editable,
+	actions,
 	children,
 	selector,
+	expanded,
+	showAnswers = true,
 }: {
-	quiz: Quiz[];
-	lessonId: string;
-	editable?: boolean;
-	children?: (question: Quiz) => React.ReactNode;
-	selector?: (question: Quiz) => React.ReactNode;
+	quiz: T[];
+	actions?: (question: T) => React.ReactNode;
+	children?: (question: T) => React.ReactNode;
+	selector?: (question: T) => React.ReactNode;
+	expanded?: boolean;
+	showAnswers?: boolean;
 }) {
 	if (quiz.length === 0) {
 		return (
@@ -212,7 +175,7 @@ export function QuizList({
 		);
 	}
 
-	const expandedItems = editable
+	const expandedItems = expanded
 		? quiz.map((question) => question.id)
 		: undefined;
 
@@ -221,26 +184,7 @@ export function QuizList({
 			{quiz.map((question, index) => (
 				<AccordionItem key={question.id} value={question.id}>
 					<AccordionTrigger
-						secondary={
-							editable ? (
-								<RenderWhenRole role={["admin", "scheduler"]}>
-									<ButtonGroup>
-										<EditQuizDialog lessonId={lessonId} quiz={question}>
-											<Button variant="outline" size="sm">
-												<PenIcon />
-												Edit
-											</Button>
-										</EditQuizDialog>
-										<DeleteQuizButton
-											lessonId={lessonId}
-											quizId={question.id}
-										/>
-									</ButtonGroup>
-								</RenderWhenRole>
-							) : (
-								selector?.(question)
-							)
-						}
+						secondary={actions?.(question) ?? selector?.(question)}
 						className="decoration-0"
 					>
 						<Badge className="min-w-16 capitalize">{question.type}</Badge>
@@ -249,38 +193,60 @@ export function QuizList({
 					<AccordionContent className="space-y-2">
 						{children?.(question)}
 
-						{question.type === "choices" && (
-							<ItemGroup>
-								{question.choices.map((choice) => (
-									<AnswerRow
-										key={choice}
-										label={choice}
-										correct={question.anwser.includes(choice)}
-									/>
-								))}
-							</ItemGroup>
-						)}
+						{showAnswers &&
+							question.type === "choices" &&
+							"anwser" in question && (
+								<ItemGroup>
+									{question.choices.map((choice) => (
+										<AnswerRow
+											key={choice}
+											label={choice}
+											correct={question.anwser.includes(choice)}
+										/>
+									))}
+								</ItemGroup>
+							)}
 
-						{question.type === "options" && (
-							<ItemGroup>
-								{question.options.map((option) => (
-									<AnswerRow
-										key={option}
-										label={option}
-										correct={question.anwser === option}
-									/>
-								))}
-							</ItemGroup>
-						)}
+						{showAnswers &&
+							question.type === "options" &&
+							"anwser" in question && (
+								<ItemGroup>
+									{question.options.map((option) => (
+										<AnswerRow
+											key={option}
+											label={option}
+											correct={question.anwser === option}
+										/>
+									))}
+								</ItemGroup>
+							)}
 
-						{question.type === "text" && (
-							<ItemGroup>
-								<AnswerRow label={question.anwser} correct />
-							</ItemGroup>
-						)}
+						{showAnswers &&
+							question.type === "text" &&
+							"anwser" in question && (
+								<ItemGroup>
+									<AnswerRow label={question.anwser} correct />
+								</ItemGroup>
+							)}
 					</AccordionContent>
 				</AccordionItem>
 			))}
 		</Accordion>
+	);
+}
+
+export function QuizList({
+	quiz,
+	children,
+	selector,
+}: {
+	quiz: Quiz[];
+	children?: (question: Quiz) => React.ReactNode;
+	selector?: (question: Quiz) => React.ReactNode;
+}) {
+	return (
+		<QuizQuestionList quiz={quiz} selector={selector}>
+			{children}
+		</QuizQuestionList>
 	);
 }

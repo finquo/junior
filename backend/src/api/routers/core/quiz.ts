@@ -345,4 +345,44 @@ export const quizRouter = {
 					.returning(),
 			);
 		}),
+	reorder: getRolesProcedure(["admin", "scheduler"])
+		.input(z.object({ id: z.string(), quizIds: z.string().array() }))
+		.handler(async ({ input }) => {
+			const lesson = await tryAPI(
+				"db-core-get-lesson-quiz",
+				db.query.lesson.findFirst({
+					where: { id: input.id },
+					columns: { quiz: true },
+				}),
+			);
+			if (!lesson) throw getError("NOT_FOUND", "Lesson not found");
+
+			const quiz = lesson.quiz ?? [];
+			const currentIds = new Set(quiz.map((question) => question.id));
+			const nextIds = new Set(input.quizIds);
+			if (
+				input.quizIds.length !== currentIds.size ||
+				nextIds.size !== input.quizIds.length ||
+				[...currentIds].some((id) => !nextIds.has(id))
+			) {
+				throw getError(
+					"INPUT_VALIDATION_FAILED",
+					"Quiz order must include every question exactly once",
+				);
+			}
+
+			const byId = new Map(quiz.map((question) => [question.id, question]));
+			const ordered = input.quizIds
+				.map((id) => byId.get(id))
+				.filter((question): question is Quiz => Boolean(question));
+
+			return await tryAPI(
+				"db-core-reorder-lesson-quiz",
+				db
+					.update(schema.lesson)
+					.set({ quiz: ordered })
+					.where(eq(schema.lesson.id, input.id))
+					.returning(),
+			);
+		}),
 };

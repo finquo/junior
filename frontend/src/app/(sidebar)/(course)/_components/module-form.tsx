@@ -17,6 +17,7 @@ import { useState } from "react";
 import { sileo as toast } from "sileo";
 import type { z } from "zod";
 import { CourseSelector } from "@/components/custom/course-selector";
+import { QuizDialog } from "@/components/custom/quiz-dialog";
 import { Button } from "@/components/ui/button";
 import {
 	Card,
@@ -51,7 +52,6 @@ import {
 	ItemActions,
 	ItemContent,
 	ItemDescription,
-	ItemGroup,
 	ItemTitle,
 } from "@/components/ui/item";
 import {
@@ -67,7 +67,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { api, refetchAPIs } from "@/hooks/api";
 import type { API_Returns } from "@/lib/api";
 import type { GetFormZod } from "@/lib/utils";
-import { QuizDialog } from "./quiz-dialog";
 
 type ModuleRecord = API_Returns["core"]["module"]["list"][number];
 
@@ -411,35 +410,5 @@ export function ModuleCreateForm() {
 				)}
 			</CardContent>
 		</Card>
-	);
-}
-
-export function ModuleQuizList({ quiz }: { quiz: Quiz[] }) {
-	if (quiz.length === 0) {
-		return (
-			<Empty>
-				<EmptyTitle>No quiz questions</EmptyTitle>
-				<EmptyDescription>
-					Add questions when editing this module.
-				</EmptyDescription>
-			</Empty>
-		);
-	}
-
-	return (
-		<ItemGroup>
-			{quiz.map((question, index) => (
-				<Item key={question.id || index} variant="outline">
-					<ItemContent>
-						<ItemTitle>
-							{index + 1}. {question.question}
-						</ItemTitle>
-						<ItemDescription className="capitalize">
-							{question.type}
-						</ItemDescription>
-					</ItemContent>
-				</Item>
-			))}
-		</ItemGroup>
 	);
 }

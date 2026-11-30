@@ -20,7 +20,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useHasRole } from "@/hooks/role";
 import type { API_Returns } from "@/lib/api";
 import { ModuleDeleteButton } from "../../_components/content-actions";
-import { ModuleForm, ModuleQuizList } from "../../_components/module-form";
+import { ModuleForm } from "../../_components/module-form";
+import { ModuleQuizTab } from "./module-quiz";
 import { VideoOrderList } from "./video-order-list";
 
 type ModuleData = API_Returns["core"]["module"]["get"];
@@ -141,17 +142,7 @@ export function ModuleProfile({
 			</TabsContent>
 
 			<TabsContent value="quiz">
-				<Card>
-					<CardHeader>
-						<CardTitle>Quiz</CardTitle>
-						<CardDescription>
-							Questions attached to this module. Edit them from the module form.
-						</CardDescription>
-					</CardHeader>
-					<CardContent>
-						<ModuleQuizList quiz={quiz} />
-					</CardContent>
-				</Card>
+				<ModuleQuizTab moduleId={data.id} quiz={quiz} />
 			</TabsContent>
 
 			<TabsContent value="videos">

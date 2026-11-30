@@ -10,11 +10,9 @@ import {
 	ListChecksIcon,
 	PenIcon,
 } from "lucide-react";
-import Link from "next/link";
 import { getDurationFromInterval } from "utils";
 import { CopyButton } from "@/components/copy";
 import { BadgeGroup } from "@/components/custom/badge-group";
-import { QuizList } from "@/components/custom/quiz";
 import { Badge, ColorBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
@@ -39,6 +37,7 @@ import { RenderWhenRole } from "@/hooks/role";
 import type { API_Returns } from "@/lib/api";
 import { formatDate } from "@/lib/utils";
 import { EditLessonDrawer } from "./edit-drawer";
+import { LessonQuizTab } from "./lesson-quiz";
 
 type LessonData = NonNullable<API_Returns["core"]["lesson"]["get"]>;
 
@@ -176,37 +175,7 @@ export function LessonProfile({ data }: { data: LessonData }) {
 					</TabsContent>
 
 					<TabsContent value="quiz" className="flex flex-col gap-4">
-						<Card size="sm">
-							<CardHeader>
-								<CardTitle>Quiz</CardTitle>
-								<CardDescription>
-									{quiz.length > 0
-										? `${quiz.length} question${quiz.length === 1 ? "" : "s"} attached to this lesson.`
-										: "No quiz questions attached to this lesson."}
-								</CardDescription>
-								<CardAction>
-									<Button variant="outline" asChild>
-										<Link href={`/lessons/${data.id}/quiz` as "/"}>
-											<RenderWhenRole
-												role={["admin", "scheduler"]}
-												fallback={
-													<>
-														<ListChecksIcon />
-														"Open Quiz"
-													</>
-												}
-											>
-												<PenIcon />
-												Edit Quiz
-											</RenderWhenRole>
-										</Link>
-									</Button>
-								</CardAction>
-							</CardHeader>
-							<CardContent>
-								<QuizList quiz={quiz} lessonId={data.id} />
-							</CardContent>
-						</Card>
+						<LessonQuizTab lessonId={data.id} quiz={quiz} />
 					</TabsContent>
 				</Tabs>
 			</CardContent>
