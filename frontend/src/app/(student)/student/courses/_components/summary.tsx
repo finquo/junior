@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/item";
 import { Progress } from "@/components/ui/progress";
 import type { API_Returns } from "@/lib/api";
+import { ModuleLockBadge } from "./module-lock";
 
 type Modules = API_Returns["student"]["getCourseVideoGroups"];
 
@@ -88,7 +89,12 @@ export function SummaryView({ modules }: { modules: Modules }) {
 							secondary={
 								isAttended ? (
 									<Badge variant="success">Attended</Badge>
-								) : undefined
+								) : (
+									<ModuleLockBadge
+										locked={module.locked}
+										unlockAt={module.unlockAt}
+									/>
+								)
 							}
 						>
 							Module {module.position}

@@ -1,0 +1,1 @@
+ALTER TABLE "student_video_watch" ADD COLUMN "progress" integer DEFAULT 0 NOT NULL;

@@ -30,7 +30,9 @@ import {
 	EmptyMedia,
 	EmptyTitle,
 } from "@/components/ui/empty";
+import { Progress } from "@/components/ui/progress";
 import type { API_Returns } from "@/lib/api";
+import { ModuleLockBadge } from "./module-lock";
 
 type Modules = API_Returns["student"]["getCourseVideoGroups"];
 type Group = Modules[number];
@@ -49,12 +51,18 @@ export function VideoItem({ video }: { video: Video }) {
 			<AttachmentMedia variant={"thumbnail"}>
 				<img src={"/banner-blobs.png"} alt={video.name} />
 			</AttachmentMedia>
-			<AttachmentContent>
+			<AttachmentContent className="flex flex-col">
 				<AttachmentTitle>{video.name}</AttachmentTitle>
 				{video.description && (
 					<AttachmentDescription>{video.description}</AttachmentDescription>
 				)}
-				<AttachmentDescription>ksndjd</AttachmentDescription>
+				{!isWatched && (
+					<Progress
+						className="mt-auto"
+						aria-label={`${video.name} progress`}
+						value={video.progress}
+					/>
+				)}
 			</AttachmentContent>
 			{isWatched && (
 				<AttachmentActions>
@@ -119,9 +127,16 @@ export function Timeline({ modules }: { modules: Modules }) {
 							<TimelineSeparator />
 							<TimelineHeader>
 								<TimelineTitle>{`Module ${module.position}: ${module.name}`}</TimelineTitle>
-								{isAttended && (
+								{(isAttended || module.locked) && (
 									<TimelineAction>
-										<Badge variant={"success"}>Attended</Badge>
+										{isAttended ? (
+											<Badge variant="success">Attended</Badge>
+										) : (
+											<ModuleLockBadge
+												locked={module.locked}
+												unlockAt={module.unlockAt}
+											/>
+										)}
 									</TimelineAction>
 								)}
 							</TimelineHeader>

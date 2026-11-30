@@ -1,4 +1,10 @@
-import { jsonb, pgTable, text, uniqueIndex } from "drizzle-orm/pg-core";
+import {
+	integer,
+	jsonb,
+	pgTable,
+	text,
+	uniqueIndex,
+} from "drizzle-orm/pg-core";
 import type { Anwser } from "@/config";
 import { createdAt, generateId, getId, getTime, updatedAt } from "../utils";
 import { answerStatusEnum } from "./common";
@@ -80,6 +86,7 @@ export const studentVideoWatch = pgTable(
 			.references(() => video.id, { onDelete: "cascade" }),
 
 		watchedAt: createdAt("watched_at"),
+		progress: integer("progress").notNull().default(0),
 	},
 	(table) => [
 		uniqueIndex("student_video_watch_student_video_idx").on(

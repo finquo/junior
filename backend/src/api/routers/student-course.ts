@@ -64,6 +64,7 @@ export async function getWatchedVideoIds(
 				and(
 					eq(schema.studentVideoWatch.studentId, studentId),
 					inArray(schema.studentVideoWatch.videoId, videoIds),
+					eq(schema.studentVideoWatch.progress, 100),
 				),
 			),
 		[],

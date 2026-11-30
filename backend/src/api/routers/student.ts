@@ -1,4 +1,4 @@
-import { count, eq } from "drizzle-orm";
+import { count, eq, sql } from "drizzle-orm";
 import z from "zod";
 import { schema } from "@/db";
 import { UpdateStudentSchema } from "@/db/zod";
@@ -228,7 +228,9 @@ export const studentRouter = {
 					completion.completedAt,
 				]),
 			);
-			const watched = new Set(watches.map((watch) => watch.videoId));
+			const progressByVideo = new Map(
+				watches.map((watch) => [watch.videoId, watch.progress]),
+			);
 			const expired = isEnrollmentExpired(enrollment);
 			const now = new Date();
 			const orderedModules = orderModules(modules, course.modules ?? []);
@@ -260,6 +262,7 @@ export const studentRouter = {
 						description: string | null;
 						position: number;
 						status: "watched" | "unwatched";
+						progress: number;
 						canWatch: boolean;
 					}[],
 				};
@@ -276,7 +279,11 @@ export const studentRouter = {
 					name: video.name,
 					description: video.description,
 					position: group.videos.length + 1,
-					status: watched.has(video.id) ? "watched" : "unwatched",
+					status:
+						(progressByVideo.get(video.id) ?? 0) >= 100
+							? "watched"
+							: "unwatched",
+					progress: progressByVideo.get(video.id) ?? 0,
 					canWatch: group.canWatch,
 				});
 			}
@@ -299,7 +306,7 @@ export const studentRouter = {
 			if (!enrollment) return playbackDenied("not_enrolled");
 			if (isEnrollmentExpired(enrollment)) return playbackDenied("expired");
 
-			const [course, modules, completions] = await Promise.all([
+			const [course, modules, completions, watch] = await Promise.all([
 				tryAPI(
 					"db-student-playback-course",
 					db.query.course.findFirst({
@@ -313,6 +320,15 @@ export const studentRouter = {
 					[],
 				),
 				getModuleCompletions(context.user.id),
+				tryAPI(
+					"db-student-playback-watch",
+					db.query.studentVideoWatch.findFirst({
+						where: {
+							studentId: context.user.id,
+							videoId: input.videoId,
+						},
+					}),
+				),
 			]);
 			if (!course) return playbackDenied("not_found");
 
@@ -349,6 +365,7 @@ export const studentRouter = {
 			return {
 				canWatch: true as const,
 				reason: null,
+				progress: watch?.progress ?? 0,
 				sourceUrl: getCourseVideoFileUrl(
 					input.videoId,
 					COURSE_VIDEO_SOURCE_PATH,
@@ -360,6 +377,49 @@ export const studentRouter = {
 					token,
 				),
 			};
+		}),
+	updateVideoProgress: studentProcedure
+		.input(
+			z.object({
+				videoId: z.string(),
+				progress: z.number().int().min(0).max(100),
+			}),
+		)
+		.handler(async ({ context, input }) => {
+			const video = await tryAPI(
+				"db-student-progress-video",
+				db.query.video.findFirst({ where: { id: input.videoId } }),
+			);
+			if (!video) throw getError("NOT_FOUND", "Video not found");
+
+			const enrollment = await getStudentEnrollment(
+				context.user.id,
+				video.course,
+			);
+			if (!enrollment) throw getError("FORBIDDEN", "Course not assigned");
+			if (isEnrollmentExpired(enrollment)) return { success: false };
+
+			await tryAPI(
+				"db-student-update-video-progress",
+				db
+					.insert(schema.studentVideoWatch)
+					.values({
+						studentId: context.user.id,
+						videoId: input.videoId,
+						progress: input.progress,
+					})
+					.onConflictDoUpdate({
+						target: [
+							schema.studentVideoWatch.studentId,
+							schema.studentVideoWatch.videoId,
+						],
+						set: {
+							progress: sql`greatest(${schema.studentVideoWatch.progress}, ${input.progress})`,
+						},
+					}),
+			);
+
+			return { success: true };
 		}),
 	markVideoWatched: studentProcedure
 		.input(z.object({ videoId: z.string() }))
@@ -386,8 +446,15 @@ export const studentRouter = {
 					.values({
 						studentId: context.user.id,
 						videoId: input.videoId,
+						progress: 100,
 					})
-					.onConflictDoNothing(),
+					.onConflictDoUpdate({
+						target: [
+							schema.studentVideoWatch.studentId,
+							schema.studentVideoWatch.videoId,
+						],
+						set: { progress: 100 },
+					}),
 			);
 
 			const moduleVideos = await getAPI(

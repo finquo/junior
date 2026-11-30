@@ -6,6 +6,7 @@ import {
 	VideoPlayer as VideoPlayerPrimitive,
 } from "@videojs/react/video";
 import { CircleAlertIcon } from "lucide-react";
+import { useRef } from "react";
 import {
 	Empty,
 	EmptyDescription,
@@ -49,14 +50,47 @@ export function PlaybackNotice({ reason }: { reason: string }) {
 export function VideoPlayer({
 	sourceUrl,
 	manifestUrl,
+	initialProgress = 0,
 	onEnded,
+	onProgress,
 }: {
 	sourceUrl: string;
 	manifestUrl: string;
+	initialProgress?: number;
 	onEnded?: () => void;
+	onProgress?: (progress: number) => void;
 }) {
 	const manifestFullUrl = getServerBaseUrl(manifestUrl);
 	const sourceFullUrl = getServerBaseUrl(sourceUrl);
+	const resumeProgress =
+		initialProgress > 0 && initialProgress < 100 ? initialProgress : 0;
+	const lastStep = useRef(resumeProgress);
+
+	const handleLoadedMetadata = (
+		event: React.SyntheticEvent<HTMLMediaElement>,
+	) => {
+		const media = event.currentTarget;
+		if (resumeProgress <= 0) return;
+		if (!Number.isFinite(media.duration) || media.duration <= 0) return;
+
+		media.currentTime = (media.duration * resumeProgress) / 100;
+	};
+
+	const handleTimeUpdate = (event: React.SyntheticEvent<HTMLMediaElement>) => {
+		if (!onProgress) return;
+
+		const media = event.currentTarget;
+		if (!Number.isFinite(media.duration) || media.duration <= 0) return;
+
+		const step = Math.min(
+			100,
+			Math.floor((media.currentTime / media.duration) * 10) * 10,
+		);
+		if (step <= lastStep.current) return;
+
+		lastStep.current = step;
+		onProgress(step);
+	};
 
 	return (
 		<LoadQuery
@@ -80,6 +114,8 @@ export function VideoPlayer({
 								playsInline
 								preload="metadata"
 								crossOrigin="anonymous"
+								onLoadedMetadata={handleLoadedMetadata}
+								onTimeUpdate={handleTimeUpdate}
 								onEnded={onEnded}
 							/>
 						) : (
@@ -87,6 +123,8 @@ export function VideoPlayer({
 								src={sourceFullUrl}
 								playsInline
 								preload="metadata"
+								onLoadedMetadata={handleLoadedMetadata}
+								onTimeUpdate={handleTimeUpdate}
 								onEnded={onEnded}
 							/>
 						)}
