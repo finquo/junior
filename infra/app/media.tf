@@ -8,7 +8,7 @@ resource "aws_s3_bucket_cors_configuration" "media" {
 
 	cors_rule {
 		allowed_headers		= ["*"]
-		allowed_methods		= ["PUT"]
+		allowed_methods		= ["GET", "HEAD", "PUT"]
 		allowed_origins		= var.environment == "production" ? [
 			"https://${var.domain_name}",
 		] : [

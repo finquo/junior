@@ -14,12 +14,14 @@ import { createContext } from "./api/context";
 import { getOrigin } from "./auth/origin";
 import { bot } from "./chat/whatsapp";
 import { auth } from "./services";
-import { isNotFound } from "./stream/bucket";
 import { courseVideoHlsFileKey, courseVideoSourceKey } from "./stream/paths";
 import {
-	getStreamVideoMeta,
-	getStreamVideoStream,
-	parseByteRange,
+	getStreamExpiresIn,
+	getStreamFileURL,
+	getStreamPlaylist,
+	hasStreamFile,
+	signStreamPlaylist,
+	streamContentType,
 } from "./stream/serve";
 import { verifyStreamToken } from "./stream/token";
 import { zoomEventHandler } from "./zoom/handler";
@@ -43,6 +45,8 @@ app.get("/", (c) => {
 	return c.text("OK");
 });
 
+// Only playlists go through the server. Their segment lines are rewritten to
+// presigned S3 links, so video bytes go straight from the bucket to the player.
 app.on(["GET", "HEAD"], "/stream/:token/:videoId/hls/:file", async (c) => {
 	const token = c.req.param("token");
 	const videoId = c.req.param("videoId");
@@ -51,106 +55,60 @@ app.on(["GET", "HEAD"], "/stream/:token/:videoId/hls/:file", async (c) => {
 		!videoId ||
 		!/^[A-Za-z0-9_-]+$/.test(videoId) ||
 		!file ||
-		!/^[A-Za-z0-9._-]+$/.test(file) ||
+		!/^[A-Za-z0-9._-]+\.m3u8$/.test(file) ||
 		file.includes("..")
 	) {
-		return c.text("Invalid HLS path", 400);
+		return c.text("Invalid HLS playlist path", 400);
 	}
-	if (!token || !(await verifyStreamToken(token, videoId))) {
-		return c.text("Invalid or expired playback link", 401);
-	}
+
+	const stream = token ? await verifyStreamToken(token, videoId) : null;
+	if (!stream) return c.text("Invalid or expired playback link", 401);
 
 	const key = courseVideoHlsFileKey(videoId, file);
+	const expiresIn = getStreamExpiresIn(stream.expiresAt);
 
 	try {
-		const meta = await getStreamVideoMeta(key);
-		if (!meta) return c.notFound();
+		c.header("Content-Type", streamContentType(key));
+		// Never cache a playlist longer than the links inside it stay valid.
+		c.header("Cache-Control", `private, max-age=${expiresIn}`);
 
-		const parsed = parseByteRange(c.req.header("range"), meta.size);
-
-		c.header("Accept-Ranges", "bytes");
-		c.header("Content-Type", meta.contentType);
-		c.header("Cache-Control", "private, max-age=3600");
-
-		if (parsed && "unsatisfiable" in parsed) {
-			c.header("Content-Range", `bytes */${meta.size}`);
-			return c.text("Range Not Satisfiable", 416);
+		if (c.req.method === "HEAD") {
+			if (!(await hasStreamFile(key))) return c.notFound();
+			return c.body(null, 200);
 		}
 
-		const range = parsed && "start" in parsed ? parsed : null;
-		const length = range ? range.end - range.start + 1 : meta.size;
+		const playlist = await getStreamPlaylist(key);
+		if (playlist === null) return c.notFound();
 
-		c.header("Content-Length", String(length));
-
-		const status = range ? 206 : 200;
-
-		if (range) {
-			c.header(
-				"Content-Range",
-				`bytes ${range.start}-${range.end}/${meta.size}`,
-			);
-		}
-
-		if (c.req.method === "HEAD") return c.body(null, status);
-
-		return c.body(await getStreamVideoStream(key, range), status);
+		return c.body(await signStreamPlaylist(playlist, videoId, expiresIn));
 	} catch (error) {
-		if (isNotFound(error)) return c.notFound();
-
 		console.error(error);
-		return c.text("Failed to stream HLS file", 500);
+		return c.text("Failed to load HLS playlist", 500);
 	}
 });
 
-app.on(["GET", "HEAD"], "/stream/:token/:videoId", async (c) => {
+// The source MP4 redirects to a presigned S3 link. The browser then sends its
+// range requests to S3 directly.
+app.get("/stream/:token/:videoId", async (c) => {
 	const token = c.req.param("token");
 	const videoId = c.req.param("videoId");
 	if (!videoId || !/^[A-Za-z0-9_-]+$/.test(videoId)) {
 		return c.text("Invalid video id", 400);
 	}
-	if (!token || !(await verifyStreamToken(token, videoId))) {
-		return c.text("Invalid or expired playback link", 401);
-	}
 
-	const key = courseVideoSourceKey(videoId);
+	const stream = token ? await verifyStreamToken(token, videoId) : null;
+	if (!stream) return c.text("Invalid or expired playback link", 401);
 
 	try {
-		const meta = await getStreamVideoMeta(key);
-		if (!meta) return c.notFound();
-
-		const parsed = parseByteRange(c.req.header("range"), meta.size);
-
-		c.header("Accept-Ranges", "bytes");
-		c.header("Content-Type", meta.contentType);
-		c.header("Cache-Control", "private, max-age=3600");
-
-		if (parsed && "unsatisfiable" in parsed) {
-			c.header("Content-Range", `bytes */${meta.size}`);
-			return c.text("Range Not Satisfiable", 416);
-		}
-
-		const range = parsed && "start" in parsed ? parsed : null;
-		const length = range ? range.end - range.start + 1 : meta.size;
-
-		c.header("Content-Length", String(length));
-
-		const status = range ? 206 : 200;
-
-		if (range) {
-			c.header(
-				"Content-Range",
-				`bytes ${range.start}-${range.end}/${meta.size}`,
-			);
-		}
-
-		if (c.req.method === "HEAD") return c.body(null, status);
-
-		return c.body(await getStreamVideoStream(key, range), status);
+		const url = await getStreamFileURL(
+			courseVideoSourceKey(videoId),
+			getStreamExpiresIn(stream.expiresAt),
+		);
+		c.header("Cache-Control", "no-store");
+		return c.redirect(url, 302);
 	} catch (error) {
-		if (isNotFound(error)) return c.notFound();
-
 		console.error(error);
-		return c.text("Failed to stream video", 500);
+		return c.text("Failed to sign video link", 500);
 	}
 });
 

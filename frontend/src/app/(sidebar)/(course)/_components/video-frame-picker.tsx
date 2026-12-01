@@ -72,7 +72,6 @@ export function VideoFramePicker({
 				muted
 				playsInline
 				preload="metadata"
-				crossOrigin="anonymous"
 				className="w-full rounded-lg"
 				onLoadedMetadata={handleLoadedMetadata}
 			/>
