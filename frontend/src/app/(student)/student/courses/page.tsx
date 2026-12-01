@@ -71,8 +71,8 @@ export default function Page() {
 				}
 
 				return (
-					<div className="grid grid-cols-1 gap-4 md:grid-cols-5 lg:w-5xl xl:w-7xl">
-						<div className="space-y-4 md:col-span-2">
+					<div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:w-5xl xl:w-7xl">
+						<div className="space-y-4">
 							<Select
 								disabled={courses.length < 2}
 								value={selectedId}
@@ -129,7 +129,7 @@ export default function Page() {
 								)}
 							</LoadQuery>
 						</div>
-						<div className="space-y-4 md:col-span-3">
+						<div className="space-y-4">
 							<LoadQuery
 								label="Course Timeline"
 								api={api.student.getCourseVideoGroups.queryOptions({

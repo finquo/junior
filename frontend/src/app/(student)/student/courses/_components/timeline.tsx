@@ -242,7 +242,7 @@ export function Timeline({ modules }: { modules: Modules }) {
 								<TimelineContent>{emptyState}</TimelineContent>
 							)}
 							{isOpen && !emptyState && (
-								<TimelineContent className="flex flex-row flex-wrap gap-3 pt-2">
+								<TimelineContent className="flex flex-col gap-3 pt-3">
 									{module.locked && (
 										<ModuleLockedItem unlockAt={module.unlockAt} />
 									)}

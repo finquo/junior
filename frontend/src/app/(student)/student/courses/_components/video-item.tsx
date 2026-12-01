@@ -62,17 +62,16 @@ export function VideoItem({ video }: { video: Video }) {
 		>
 			<AttachmentMedia variant={"thumbnail"}>
 				<img src={thumbnailSrc} alt={video.name} />
+				{isPlaying && (
+					<Badge className="absolute top-1 left-1">Now playing</Badge>
+				)}
 			</AttachmentMedia>
 			<AttachmentContent className="flex flex-col">
 				<AttachmentTitle>{video.name}</AttachmentTitle>
-				{isPlaying && (
-					<Badge variant="info">
-						<CirclePlayIcon />
-						Now playing
-					</Badge>
-				)}
 				{video.description && (
-					<AttachmentDescription>{video.description}</AttachmentDescription>
+					<AttachmentDescription className="line-clamp-2 whitespace-normal">
+						{video.description}
+					</AttachmentDescription>
 				)}
 				<AttachmentDescription>{progressLabel}</AttachmentDescription>
 				{!isWatched && (

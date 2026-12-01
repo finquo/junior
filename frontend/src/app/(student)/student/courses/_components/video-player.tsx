@@ -106,9 +106,6 @@ export function StudentCourseVideoPlayer({
 								</ItemMedia>
 								<ItemContent>
 									<ItemTitle>{video.name}</ItemTitle>
-									{video.description && (
-										<ItemDescription>{video.description}</ItemDescription>
-									)}
 								</ItemContent>
 								<ItemActions>
 									<Field orientation="horizontal">
@@ -126,6 +123,11 @@ export function StudentCourseVideoPlayer({
 										</Button>
 									)}
 								</ItemActions>
+								{video.description && (
+									<ItemDescription className="line-clamp-none w-full whitespace-pre-line">
+										{video.description}
+									</ItemDescription>
+								)}
 							</Item>
 						)}
 					</>
