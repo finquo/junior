@@ -11,6 +11,7 @@ import {
 	COURSE_VIDEO_RESOLUTIONS,
 } from "./config";
 import {
+	COURSE_VIDEO_FRAME_CLIP_PATH,
 	COURSE_VIDEO_HLS_DESTINATION_PATH,
 	COURSE_VIDEO_THUMBNAIL_PATH,
 	courseVideoKey,
@@ -141,6 +142,35 @@ export function createCourseVideoFrameCaptureJob({
 									FramerateDenominator: 1,
 									MaxCaptures: 1,
 									Quality: 80,
+								},
+							},
+						},
+					},
+				],
+			},
+			{
+				// MediaConvert rejects jobs whose only outputs are frame captures.
+				Name: "CourseVideoThumbnailClip",
+				OutputGroupSettings: {
+					Type: "FILE_GROUP_SETTINGS",
+					FileGroupSettings: {
+						Destination: getCourseVideoBucketURL(
+							courseVideoKey(videoId, COURSE_VIDEO_FRAME_CLIP_PATH),
+						),
+					},
+				},
+				Outputs: [
+					{
+						ContainerSettings: { Container: "MP4" },
+						VideoDescription: {
+							Width: COURSE_VIDEO_RESOLUTIONS["360p"].width,
+							Height: COURSE_VIDEO_RESOLUTIONS["360p"].height,
+							ScalingBehavior: "DEFAULT",
+							CodecSettings: {
+								Codec: "H_264",
+								H264Settings: {
+									Bitrate: 200_000,
+									RateControlMode: "CBR",
 								},
 							},
 						},

@@ -11,6 +11,8 @@ export const COURSE_VIDEO_PREVIEW_PATH = `${COURSE_VIDEO_HLS_DESTINATION_PATH}_$
 export const COURSE_VIDEO_THUMBNAIL_PATH = "thumbnail";
 /** MediaConvert frame capture appends `.<7-digit counter>.jpg` to the destination name. */
 export const COURSE_VIDEO_FRAME_CAPTURE_PATH = `${COURSE_VIDEO_THUMBNAIL_PATH}.0000000.jpg`;
+/** Throwaway 1s clip: MediaConvert rejects jobs whose only output is a frame capture. Overwritten on every capture. */
+export const COURSE_VIDEO_FRAME_CLIP_PATH = "thumbnail-clip";
 
 export const COURSE_VIDEO_ROOT_PREFIX = "course/";
 
