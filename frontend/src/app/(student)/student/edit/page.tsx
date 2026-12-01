@@ -658,7 +658,7 @@ function StudentEditForm({ student }: { student: StudentData }) {
 					<CardFooter className="justify-end">
 						<Button
 							type="button"
-							variant="secondary"
+							variant="outline"
 							onClick={() =>
 								form.reset(toFormValues(student, user.phoneNumber))
 							}

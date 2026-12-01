@@ -33,7 +33,7 @@ function AuthError({
 				<CardDescription>{description}</CardDescription>
 			</CardHeader>
 			<CardFooter className="justify-end">
-				<Button asChild variant="secondary">
+				<Button asChild variant="outline">
 					<Link href="/">Go to Home</Link>
 				</Button>
 				<Button asChild>

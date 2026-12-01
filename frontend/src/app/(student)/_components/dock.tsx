@@ -1,16 +1,15 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import {
-	BookHeartIcon,
 	BookOpenIcon,
-	CalendarClockIcon,
 	GraduationCapIcon,
 	HomeIcon,
 	LandPlotIcon,
-	UserRoundIcon,
 } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { ExpandingButtonGroup } from "@/components/animate/expanding-button-group";
+import { api } from "@/hooks/api";
 import { StudentNavUser } from "./nav-user";
 
 const navItems = [
@@ -32,24 +31,6 @@ const navItems = [
 		href: "/student/program",
 		icon: <GraduationCapIcon />,
 	},
-	{
-		id: "sessions",
-		label: "Sessions",
-		href: "/student/sessions",
-		icon: <CalendarClockIcon />,
-	},
-	{
-		id: "mentor",
-		label: "Mentor",
-		href: "/student/mentor",
-		icon: <BookHeartIcon />,
-	},
-	{
-		id: "profile",
-		label: "Profile",
-		href: "/student/profile",
-		icon: <UserRoundIcon />,
-	},
 	// {
 	// 	id: "lessons",
 	// 	label: "Lessons",
@@ -60,19 +41,31 @@ const navItems = [
 
 export function StudentDock() {
 	const pathname = usePathname();
+	const { data: program } = useQuery(api.student.getProgram.queryOptions());
+	const { data: courses = [] } = useQuery(
+		api.student.getCourses.queryOptions(),
+	);
+
+	const visible: Record<(typeof navItems)[number]["id"], boolean> = {
+		Home: true,
+		course: courses.length > 0,
+		program: Boolean(program),
+	};
 
 	return (
 		<nav
 			aria-label="Student navigation"
-			className="fixed inset-x-0 bottom-6 z-50 flex justify-center px-4"
+			className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2"
 		>
-			<div className="flex flex-wrap-reverse items-center justify-center gap-2">
+			<div className="flex items-center justify-center gap-2">
 				<ExpandingButtonGroup
 					groupLabel="Student sections"
-					items={navItems.map((item) => ({
-						...item,
-						active: pathname === item.href,
-					}))}
+					items={navItems
+						.filter((item) => visible[item.id])
+						.map((item) => ({
+							...item,
+							active: pathname === item.href,
+						}))}
 				/>
 				<StudentNavUser />
 			</div>

@@ -1,13 +1,9 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
-import {
-	CheckIcon,
-	ClapperboardIcon,
-	ListChecksIcon,
-	VideoIcon,
-} from "lucide-react";
+import { ClapperboardIcon, ListChecksIcon, VideoIcon } from "lucide-react";
 import { useQueryState } from "nuqs";
+import { useEffect, useRef, useState } from "react";
 import { sileo as toast } from "sileo";
 import {
 	TimelineAction,
@@ -20,16 +16,6 @@ import {
 	TimelineTitle,
 } from "@/components/reui/timeline";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import {
-	Attachment,
-	AttachmentAction,
-	AttachmentActions,
-	AttachmentContent,
-	AttachmentDescription,
-	AttachmentMedia,
-	AttachmentTitle,
-	AttachmentTrigger,
-} from "@/components/ui/attachment";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -47,74 +33,16 @@ import {
 	EmptyMedia,
 	EmptyTitle,
 } from "@/components/ui/empty";
-import { Progress } from "@/components/ui/progress";
-import {
-	Questionnaire,
-	QuestionnaireActions,
-	QuestionnaireChoice,
-	QuestionnaireChoices,
-	QuestionnaireError,
-	QuestionnaireInput,
-	QuestionnaireItem,
-	QuestionnaireNext,
-	QuestionnairePrevious,
-	QuestionnaireProgress,
-	QuestionnaireSubmit,
-	QuestionnaireTitle,
-} from "@/components/ui/questionnaire";
 import { api, refetchAPIs } from "@/hooks/api";
 import { LoadQuery } from "@/hooks/load";
 import type { API_Returns } from "@/lib/api";
 import { ModuleLockBadge } from "./module-lock";
 import { QuizAnswerForm } from "./quiz";
+import { ModuleLockedItem, VideoItem } from "./video-item";
 
 type Modules = API_Returns["student"]["getCourseVideoGroups"];
 type Group = Modules[number];
-type Video = Group["videos"][number];
 type QuizQuestion = Group["quiz"][number];
-
-export function VideoItem({ video }: { video: Video }) {
-	const [, setVideoId] = useQueryState("videoId");
-	const isWatched = video.status === "watched";
-
-	return (
-		<Attachment
-			size={"lg"}
-			className={isWatched ? "border-2 border-primary" : "border-2 bg-muted"}
-			orientation={"thumbnail"}
-		>
-			<AttachmentMedia variant={"thumbnail"}>
-				<img src={"/banner-blobs.png"} alt={video.name} />
-			</AttachmentMedia>
-			<AttachmentContent className="flex flex-col">
-				<AttachmentTitle>{video.name}</AttachmentTitle>
-				{video.description && (
-					<AttachmentDescription>{video.description}</AttachmentDescription>
-				)}
-				{!isWatched && (
-					<Progress
-						className="mt-auto"
-						aria-label={`${video.name} progress`}
-						value={video.progress}
-					/>
-				)}
-			</AttachmentContent>
-			{isWatched && (
-				<AttachmentActions>
-					<AttachmentAction aria-label="Remove sales-dashboard.pdf">
-						<CheckIcon />
-					</AttachmentAction>
-				</AttachmentActions>
-			)}
-			{video.canWatch && (
-				<AttachmentTrigger
-					aria-label={`Watch ${video.name}`}
-					onClick={() => setVideoId(video.id)}
-				/>
-			)}
-		</Attachment>
-	);
-}
 
 function ModuleQuizForm({
 	moduleId,
@@ -203,6 +131,33 @@ function ModuleQuizDialog({
 }
 
 export function Timeline({ modules }: { modules: Modules }) {
+	const [moduleId] = useQueryState("moduleId");
+	const [videoId, setVideoId] = useQueryState("videoId");
+	const [peekId, setPeekId] = useState<string | null>(null);
+	const peekTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+	const selected =
+		modules.find((module) => module.id === moduleId) ??
+		modules.find((module) => module.videos.some((v) => v.id === videoId)) ??
+		modules.find((module) => module.status === "upcoming") ??
+		modules[0];
+
+	// Resume the first started-but-unfinished video when the course loads
+	// without a video in the URL (first visit or after switching course).
+	useEffect(() => {
+		if (videoId) return;
+		const resume = modules
+			.flatMap((module) => module.videos)
+			.find(
+				(video) => video.canWatch && video.progress > 0 && video.progress < 100,
+			);
+		if (resume) void setVideoId(resume.id);
+	}, [modules, videoId, setVideoId]);
+
+	const peek = (id: string) => {
+		clearTimeout(peekTimer.current);
+		setPeekId(id);
+		peekTimer.current = setTimeout(() => setPeekId(null), 5000);
+	};
 	const activeStep =
 		modules.find((module) => module.status === "upcoming")?.position ??
 		modules.length + 1;
@@ -214,9 +169,9 @@ export function Timeline({ modules }: { modules: Modules }) {
 					<EmptyMedia variant="icon">
 						<ClapperboardIcon />
 					</EmptyMedia>
-					<EmptyTitle>No modules yet</EmptyTitle>
+					<EmptyTitle>Modules coming soon</EmptyTitle>
 					<EmptyDescription>
-						Modules will appear here once your course is set up.
+						Your first module is on its way. Check back soon!
 					</EmptyDescription>
 				</EmptyHeader>
 			</Empty>
@@ -227,6 +182,8 @@ export function Timeline({ modules }: { modules: Modules }) {
 			<TimelineRoot className="p-0" value={activeStep}>
 				{modules.map((module) => {
 					const isAttended = module.status === "attended";
+					const isSelected = module.id === selected?.id;
+					const isOpen = isSelected || module.id === peekId;
 					const emptyState =
 						module.videos.length === 0 ? (
 							<Empty>
@@ -234,9 +191,9 @@ export function Timeline({ modules }: { modules: Modules }) {
 									<EmptyMedia variant="icon">
 										<VideoIcon />
 									</EmptyMedia>
-									<EmptyTitle>No videos yet</EmptyTitle>
+									<EmptyTitle>Videos coming soon</EmptyTitle>
 									<EmptyDescription>
-										Videos will appear here once added to this module.
+										New videos for this module are on the way. Check back soon!
 									</EmptyDescription>
 								</EmptyHeader>
 							</Empty>
@@ -252,7 +209,7 @@ export function Timeline({ modules }: { modules: Modules }) {
 					const quizAction =
 						isAttended && module.quiz.length > 0 ? (
 							<ModuleQuizDialog moduleId={module.id} quiz={module.quiz}>
-								<Button variant="outline" size="sm">
+								<Button size="sm">
 									<ListChecksIcon />
 									Quiz
 								</Button>
@@ -264,7 +221,16 @@ export function Timeline({ modules }: { modules: Modules }) {
 							<TimelineIndicator />
 							<TimelineSeparator />
 							<TimelineHeader>
-								<TimelineTitle>{`Module ${module.position}: ${module.name}`}</TimelineTitle>
+								<TimelineTitle asChild>
+									<button
+										type="button"
+										className="cursor-pointer text-start"
+										aria-expanded={isOpen}
+										onClick={() => peek(module.id)}
+									>
+										{`Module ${module.position}: ${module.name}`}
+									</button>
+								</TimelineTitle>
 								{(isAttended || module.locked) && (
 									<TimelineAction>
 										{statusAction}
@@ -272,10 +238,14 @@ export function Timeline({ modules }: { modules: Modules }) {
 									</TimelineAction>
 								)}
 							</TimelineHeader>
-							{emptyState ? (
+							{isOpen && emptyState && (
 								<TimelineContent>{emptyState}</TimelineContent>
-							) : (
+							)}
+							{isOpen && !emptyState && (
 								<TimelineContent className="flex flex-row flex-wrap gap-3 pt-2">
+									{module.locked && (
+										<ModuleLockedItem unlockAt={module.unlockAt} />
+									)}
 									{module.videos.map((video) => (
 										<VideoItem key={video.id} video={video} />
 									))}

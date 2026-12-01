@@ -1,14 +1,18 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
 import { type Availability, dayKeys } from "backend/config";
 import { format } from "date-fns";
 import { langFlag, langName } from "language-emoji";
-import { BriefcaseBusinessIcon, PhoneIcon } from "lucide-react";
+import {
+	BriefcaseBusinessIcon,
+	CalendarDaysIcon,
+	PhoneIcon,
+} from "lucide-react";
 import { BadgeGroup } from "@/components/custom/badge-group";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ButtonGroup } from "@/components/ui/button-group";
 import {
 	Card,
 	CardContent,
@@ -47,26 +51,60 @@ import type { API_Returns } from "@/lib/api";
 import {
 	StudentErrorCard,
 	StudentStateCard,
-} from "../../_components/state-card";
+} from "../../../_components/state-card";
 
 type MentorData = NonNullable<API_Returns["common"]["getUser"]>;
 
-function ExperienceDialog({ mentorId }: { mentorId: string }) {
-	const { data: mentor } = useQuery(
-		api.common.getUser.queryOptions({ input: { id: mentorId } }),
-	);
-	const experiences = mentor?.teacherData?.experiences ?? [];
+function MentorDetailsDialog({ mentor }: { mentor: MentorData }) {
+	const experiences = mentor.teacherData?.experiences ?? [];
+	const availability: Partial<Availability> =
+		mentor.teacherData?.availability ?? {};
+	const availableDays = dayKeys.filter((day) => availability[day]?.enabled);
 
 	return (
 		<Dialog>
 			<DialogTrigger asChild>
-				<Button size="sm">Experience</Button>
+				<Button size="sm" variant="outline">
+					More
+				</Button>
 			</DialogTrigger>
 			<DialogContent>
 				<DialogHeader>
-					<DialogTitle>Experience</DialogTitle>
-					<DialogDescription>Where your mentor has taught</DialogDescription>
+					<DialogTitle>About {mentor.name}</DialogTitle>
+					<DialogDescription>
+						When you can talk to your mentor, and where they have taught before.
+					</DialogDescription>
 				</DialogHeader>
+				{availableDays.length > 0 ? (
+					<ItemGroup>
+						{availableDays.map((day) => (
+							<Item key={day} variant="muted" size="sm">
+								<ItemMedia variant="icon">
+									<CalendarDaysIcon />
+								</ItemMedia>
+								<ItemContent>
+									<ItemTitle>
+										{day.charAt(0).toUpperCase() + day.slice(1)}
+									</ItemTitle>
+									<ItemDescription>
+										{availability[day]?.ranges
+											.map((range) => `${range.start} – ${range.end}`)
+											.join(", ")}
+									</ItemDescription>
+								</ItemContent>
+							</Item>
+						))}
+					</ItemGroup>
+				) : (
+					<Empty>
+						<EmptyHeader>
+							<EmptyTitle>No free times yet</EmptyTitle>
+							<EmptyDescription>
+								Your mentor hasn't shared when they are free yet.
+							</EmptyDescription>
+						</EmptyHeader>
+					</Empty>
+				)}
 				{experiences.length > 0 ? (
 					<ItemGroup>
 						{experiences.map((experience) => (
@@ -84,7 +122,7 @@ function ExperienceDialog({ mentorId }: { mentorId: string }) {
 										{format(new Date(experience.startedAt), "MMM yyyy")} –{" "}
 										{experience.endedAt
 											? format(new Date(experience.endedAt), "MMM yyyy")
-											: "Present"}
+											: "Now"}
 									</ItemDescription>
 									{experience.description ? (
 										<ItemDescription>{experience.description}</ItemDescription>
@@ -93,19 +131,10 @@ function ExperienceDialog({ mentorId }: { mentorId: string }) {
 							</Item>
 						))}
 					</ItemGroup>
-				) : (
-					<Empty>
-						<EmptyHeader>
-							<EmptyTitle>No experience listed</EmptyTitle>
-							<EmptyDescription>
-								Your mentor has not added any experience yet.
-							</EmptyDescription>
-						</EmptyHeader>
-					</Empty>
-				)}
+				) : null}
 				<DialogFooter>
 					<DialogClose asChild>
-						<Button variant="secondary">Close</Button>
+						<Button variant="outline">Close</Button>
 					</DialogClose>
 				</DialogFooter>
 			</DialogContent>
@@ -115,32 +144,26 @@ function ExperienceDialog({ mentorId }: { mentorId: string }) {
 
 function MentorView({ mentor }: { mentor: MentorData }) {
 	const languages = mentor.teacherData?.languages ?? [];
-	const availability: Partial<Availability> =
-		mentor.teacherData?.availability ?? {};
-	const availableDays = dayKeys.filter((day) => availability[day]?.enabled);
 	const mentorFallback = mentor.name.trim().charAt(0).toUpperCase() || "M";
 
 	return (
-		<div className="flex flex-col gap-4">
-			<Card>
-				<CardHeader>
-					<CardTitle>My Mentor</CardTitle>
-					<CardDescription>
-						A person who you can trust with your doubts
-					</CardDescription>
-				</CardHeader>
-				<CardContent>
-					<Item>
-						<ItemMedia>
-							<Avatar size="lg">
-								<AvatarImage src={mentor.image} alt={mentor.name} />
-								<AvatarFallback>{mentorFallback}</AvatarFallback>
-							</Avatar>
-						</ItemMedia>
-						<ItemContent>
-							<ItemTitle>{mentor.name}</ItemTitle>
-							<ItemDescription>{mentor.email}</ItemDescription>
-						</ItemContent>
+		<Card>
+			<CardHeader>
+				<CardTitle>Your Mentor</CardTitle>
+				<CardDescription>
+					Stuck on something? Your mentor is here to help you.
+				</CardDescription>
+			</CardHeader>
+			<CardContent>
+				<Item variant="outline">
+					<ItemMedia>
+						<Avatar size="lg">
+							<AvatarImage src={mentor.image} alt={mentor.name} />
+							<AvatarFallback>{mentorFallback}</AvatarFallback>
+						</Avatar>
+					</ItemMedia>
+					<ItemContent>
+						<ItemTitle>{mentor.name}</ItemTitle>
 						{languages.length > 0 ? (
 							<BadgeGroup>
 								{languages.map((language) => (
@@ -150,68 +173,23 @@ function MentorView({ mentor }: { mentor: MentorData }) {
 								))}
 							</BadgeGroup>
 						) : null}
-						<ItemActions>
-							<ExperienceDialog mentorId={mentor.id} />
-						</ItemActions>
-					</Item>
-					{mentor.phoneNumber ? (
-						<Item variant="outline">
-							<ItemMedia variant="icon">
-								<PhoneIcon />
-							</ItemMedia>
-							<ItemContent>
-								<ItemTitle>Phone</ItemTitle>
-								<ItemDescription>{mentor.phoneNumber}</ItemDescription>
-							</ItemContent>
-							<ItemActions>
-								<Button asChild variant="secondary" size="sm">
+					</ItemContent>
+					<ItemActions>
+						<ButtonGroup>
+							{mentor.phoneNumber ? (
+								<Button asChild size="sm">
 									<a href={`tel:${mentor.phoneNumber}`}>
 										<PhoneIcon />
 										Call
 									</a>
 								</Button>
-							</ItemActions>
-						</Item>
-					) : null}
-				</CardContent>
-			</Card>
-
-			<Card>
-				<CardHeader>
-					<CardTitle>Availability</CardTitle>
-					<CardDescription>When your mentor is available</CardDescription>
-				</CardHeader>
-				<CardContent>
-					{availableDays.length > 0 ? (
-						<ItemGroup>
-							{availableDays.map((day) => (
-								<Item key={day} variant="muted">
-									<ItemContent>
-										<ItemTitle>
-											{day.charAt(0).toUpperCase() + day.slice(1)}
-										</ItemTitle>
-										<ItemDescription>
-											{availability[day]?.ranges
-												.map((range) => `${range.start} – ${range.end}`)
-												.join(", ")}
-										</ItemDescription>
-									</ItemContent>
-								</Item>
-							))}
-						</ItemGroup>
-					) : (
-						<Empty>
-							<EmptyHeader>
-								<EmptyTitle>No availability set</EmptyTitle>
-								<EmptyDescription>
-									Your mentor has not set their availability yet.
-								</EmptyDescription>
-							</EmptyHeader>
-						</Empty>
-					)}
-				</CardContent>
-			</Card>
-		</div>
+							) : null}
+							<MentorDetailsDialog mentor={mentor} />
+						</ButtonGroup>
+					</ItemActions>
+				</Item>
+			</CardContent>
+		</Card>
 	);
 }
 
@@ -222,8 +200,8 @@ function MentorProfile({ mentorId }: { mentorId: string }) {
 			api={api.common.getUser.queryOptions({ input: { id: mentorId } })}
 			empty={() => (
 				<StudentStateCard
-					title="Mentor not found"
-					description="We couldn't find this mentor's details. Please ask your scheduler for help."
+					title="We can't find your mentor"
+					description="Ask a grown-up to check with your scheduler."
 				/>
 			)}
 			error={() => (
@@ -242,8 +220,8 @@ function Mentor({ mentorId }: { mentorId: string | null }) {
 	if (!mentorId) {
 		return (
 			<StudentStateCard
-				title="No mentor yet"
-				description="Your mentor will appear here once one is assigned to you."
+				title="Your mentor is on the way"
+				description="You'll meet your mentor here as soon as one is picked for you."
 			/>
 		);
 	}
@@ -251,17 +229,12 @@ function Mentor({ mentorId }: { mentorId: string | null }) {
 	return <MentorProfile mentorId={mentorId} />;
 }
 
-export default function Page() {
+export function MentorCard() {
 	return (
 		<LoadQuery
 			label="Student Profile"
 			api={api.core.self.student.queryOptions()}
-			empty={() => (
-				<StudentStateCard
-					title="Profile not found"
-					description="We couldn't find your profile, so your mentor can't be shown yet."
-				/>
-			)}
+			empty={() => <Mentor mentorId={null} />}
 			error={() => (
 				<StudentErrorCard
 					title="We couldn't load your mentor"

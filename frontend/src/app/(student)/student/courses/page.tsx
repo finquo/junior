@@ -30,7 +30,14 @@ import { StudentCourseVideoPlayer } from "./_components/video-player";
 
 export default function Page() {
 	const [courseId, setCourseId] = useQueryState("courseId");
-	const [videoId] = useQueryState("videoId");
+	const [videoId, setVideoId] = useQueryState("videoId");
+	const [, setModuleId] = useQueryState("moduleId");
+
+	const selectCourse = (id: string) => {
+		setCourseId(id);
+		setVideoId(null);
+		setModuleId(null);
+	};
 
 	return (
 		<LoadQuery
@@ -69,7 +76,7 @@ export default function Page() {
 							<Select
 								disabled={courses.length < 2}
 								value={selectedId}
-								onValueChange={setCourseId}
+								onValueChange={selectCourse}
 							>
 								<SelectTrigger className="!h-10 w-full justify-start border-muted bg-card">
 									<LandPlotIcon />
@@ -88,13 +95,24 @@ export default function Page() {
 									</SelectGroup>
 								</SelectContent>
 							</Select>
-							{videoId && <StudentCourseVideoPlayer videoId={videoId} />}
+							{videoId && (
+								<StudentCourseVideoPlayer
+									videoId={videoId}
+									courseId={selectedId}
+								/>
+							)}
 							<LoadQuery
 								label="Course Details"
 								api={api.student.getCourseMeta.queryOptions({
 									input: { courseId: selectedId },
 								})}
 								wrapper={(c) => <Card>{c}</Card>}
+								empty={() => (
+									<StudentStateCard
+										title="Course coming soon"
+										description="This course is getting ready for you. Check back soon!"
+									/>
+								)}
 							>
 								{(course) => (
 									<Details course={course}>
@@ -103,6 +121,7 @@ export default function Page() {
 											api={api.student.getCourseVideoGroups.queryOptions({
 												input: { courseId: selectedId },
 											})}
+											empty={() => <SummaryView modules={[]} />}
 										>
 											{(modules) => <SummaryView modules={modules} />}
 										</LoadQuery>
@@ -116,6 +135,7 @@ export default function Page() {
 								api={api.student.getCourseVideoGroups.queryOptions({
 									input: { courseId: selectedId },
 								})}
+								empty={() => <Timeline modules={[]} />}
 								wrapper={(children) => (
 									<Card>
 										<CardHeader>

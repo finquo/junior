@@ -24,7 +24,7 @@ import { api } from "@/hooks/api";
 import { LoadQuery } from "@/hooks/load";
 import type { API_Returns } from "@/lib/api";
 import { StudentErrorCard } from "../_components/state-card";
-import SessionsPage from "./sessions/page";
+import ProgramPage from "./program/page";
 
 type Course = API_Returns["student"]["getCourses"][number];
 
@@ -146,7 +146,7 @@ export default function Page() {
 				/>
 			)}
 		>
-			{() => <SessionsPage />}
+			{() => <ProgramPage />}
 		</LoadQuery>
 	);
 }

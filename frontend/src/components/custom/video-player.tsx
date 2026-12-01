@@ -51,12 +51,14 @@ export function VideoPlayer({
 	sourceUrl,
 	manifestUrl,
 	initialProgress = 0,
+	autoPlay = false,
 	onEnded,
 	onProgress,
 }: {
 	sourceUrl: string;
 	manifestUrl: string;
 	initialProgress?: number;
+	autoPlay?: boolean;
 	onEnded?: () => void;
 	onProgress?: (progress: number) => void;
 }) {
@@ -111,6 +113,7 @@ export function VideoPlayer({
 						{hasHls ? (
 							<HlsJsVideo
 								src={manifestFullUrl}
+								autoPlay={autoPlay}
 								playsInline
 								preload="metadata"
 								crossOrigin="anonymous"
@@ -121,6 +124,7 @@ export function VideoPlayer({
 						) : (
 							<Video
 								src={sourceFullUrl}
+								autoPlay={autoPlay}
 								playsInline
 								preload="metadata"
 								onLoadedMetadata={handleLoadedMetadata}

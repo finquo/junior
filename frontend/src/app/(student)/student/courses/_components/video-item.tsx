@@ -1,0 +1,100 @@
+"use client";
+
+import { CheckIcon, CirclePlayIcon, LockIcon } from "lucide-react";
+import { useQueryState } from "nuqs";
+import {
+	Attachment,
+	AttachmentAction,
+	AttachmentActions,
+	AttachmentContent,
+	AttachmentDescription,
+	AttachmentMedia,
+	AttachmentTitle,
+	AttachmentTrigger,
+} from "@/components/ui/attachment";
+import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
+import type { API_Returns } from "@/lib/api";
+
+type Video =
+	API_Returns["student"]["getCourseVideoGroups"][number]["videos"][number];
+
+export function ModuleLockedItem({
+	unlockAt,
+}: {
+	unlockAt: Date | string | null;
+}) {
+	const description = unlockAt
+		? "This module opens soon. Keep going!"
+		: "Finish the module before to open this.";
+
+	return (
+		<Attachment
+			size={"lg"}
+			className="w-full border-2 border-dashed"
+			orientation={"horizontal"}
+		>
+			<AttachmentMedia>
+				<LockIcon />
+			</AttachmentMedia>
+			<AttachmentContent className="flex flex-col">
+				<AttachmentTitle>This module is locked</AttachmentTitle>
+				<AttachmentDescription>{description}</AttachmentDescription>
+			</AttachmentContent>
+		</Attachment>
+	);
+}
+
+export function VideoItem({ video }: { video: Video }) {
+	const [videoId, setVideoId] = useQueryState("videoId");
+	const isWatched = video.status === "watched";
+	const isPlaying = video.id === videoId;
+	let progressLabel = "Not started yet";
+	if (video.progress > 0) progressLabel = `${video.progress}% watched`;
+	if (isWatched) progressLabel = "Finished";
+
+	return (
+		<Attachment
+			size={"lg"}
+			className={isWatched ? "border-2 border-primary" : "border-2 bg-muted"}
+			orientation={"thumbnail"}
+		>
+			<AttachmentMedia variant={"thumbnail"}>
+				<img src={"/banner-blobs.png"} alt={video.name} />
+			</AttachmentMedia>
+			<AttachmentContent className="flex flex-col">
+				<AttachmentTitle>{video.name}</AttachmentTitle>
+				{isPlaying && (
+					<Badge variant="info">
+						<CirclePlayIcon />
+						Now playing
+					</Badge>
+				)}
+				{video.description && (
+					<AttachmentDescription>{video.description}</AttachmentDescription>
+				)}
+				<AttachmentDescription>{progressLabel}</AttachmentDescription>
+				{!isWatched && (
+					<Progress
+						className="mt-auto"
+						aria-label={`${video.name} progress`}
+						value={video.progress}
+					/>
+				)}
+			</AttachmentContent>
+			{isWatched && (
+				<AttachmentActions>
+					<AttachmentAction aria-label="Watched">
+						<CheckIcon />
+					</AttachmentAction>
+				</AttachmentActions>
+			)}
+			{video.canWatch && (
+				<AttachmentTrigger
+					aria-label={`Watch ${video.name}`}
+					onClick={() => setVideoId(video.id)}
+				/>
+			)}
+		</Attachment>
+	);
+}

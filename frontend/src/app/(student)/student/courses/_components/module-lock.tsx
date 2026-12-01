@@ -54,7 +54,7 @@ export function ModuleLockBadge({
 		return (
 			<Badge variant="outline">
 				<LockIcon />
-				Locked until previous module is completed
+				Locked
 			</Badge>
 		);
 	}

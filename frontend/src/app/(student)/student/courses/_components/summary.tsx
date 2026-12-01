@@ -1,6 +1,8 @@
 "use client";
 
-import { ClapperboardIcon, VideoIcon } from "lucide-react";
+import { CirclePlayIcon, ClapperboardIcon, VideoIcon } from "lucide-react";
+import { useQueryState } from "nuqs";
+import { BadgeGroup } from "@/components/custom/badge-group";
 import {
 	Accordion,
 	AccordionContent,
@@ -29,6 +31,14 @@ import { ModuleLockBadge } from "./module-lock";
 type Modules = API_Returns["student"]["getCourseVideoGroups"];
 
 export function SummaryView({ modules }: { modules: Modules }) {
+	const [moduleId, setModuleId] = useQueryState("moduleId");
+	const [videoId] = useQueryState("videoId");
+	const selected =
+		modules.find((module) => module.id === moduleId) ??
+		modules.find((module) => module.videos.some((v) => v.id === videoId)) ??
+		modules.find((module) => module.status === "upcoming") ??
+		modules[0];
+
 	if (modules.length === 0)
 		return (
 			<Empty>
@@ -36,20 +46,30 @@ export function SummaryView({ modules }: { modules: Modules }) {
 					<EmptyMedia variant="icon">
 						<ClapperboardIcon />
 					</EmptyMedia>
-					<EmptyTitle>No modules yet</EmptyTitle>
+					<EmptyTitle>Modules coming soon</EmptyTitle>
 					<EmptyDescription>
-						Modules will appear here once your course is set up.
+						Your first module is on its way. Check back soon!
 					</EmptyDescription>
 				</EmptyHeader>
 			</Empty>
 		);
 
-	const activeStep = modules.find((module) => module.status === "upcoming")?.id;
-
 	return (
-		<Accordion type="single" collapsible defaultValue={activeStep}>
+		<Accordion
+			type="single"
+			value={selected?.id}
+			onValueChange={(value) => setModuleId(value || null)}
+		>
 			{modules.map((module) => {
 				const isAttended = module.status === "attended";
+				const isPlaying = module.videos.some((v) => v.id === videoId);
+				const watchedTotal = module.videos.reduce(
+					(total, video) =>
+						total + (video.status === "watched" ? 100 : video.progress),
+					0,
+				);
+				const moduleProgress =
+					module.videos.length > 0 ? watchedTotal / module.videos.length : 0;
 				const content =
 					module.videos.length === 0 ? (
 						<Empty>
@@ -57,9 +77,9 @@ export function SummaryView({ modules }: { modules: Modules }) {
 								<EmptyMedia variant="icon">
 									<VideoIcon />
 								</EmptyMedia>
-								<EmptyTitle>No videos yet</EmptyTitle>
+								<EmptyTitle>Videos coming soon</EmptyTitle>
 								<EmptyDescription>
-									Videos will appear here once added to this module.
+									New videos for this module are on the way. Check back soon!
 								</EmptyDescription>
 							</EmptyHeader>
 						</Empty>
@@ -72,14 +92,7 @@ export function SummaryView({ modules }: { modules: Modules }) {
 							<ItemActions>
 								<Badge>Videos {module.videos.length}</Badge>
 							</ItemActions>
-							<Progress
-								aria-label="Module progress"
-								value={
-									(module.videos.filter((v) => v.status === "watched").length /
-										module.videos.length) *
-									10
-								}
-							/>
+							<Progress aria-label="Module progress" value={moduleProgress} />
 						</Item>
 					);
 
@@ -87,14 +100,22 @@ export function SummaryView({ modules }: { modules: Modules }) {
 					<AccordionItem key={module.id} value={module.id}>
 						<AccordionTrigger
 							secondary={
-								isAttended ? (
-									<Badge variant="success">Attended</Badge>
-								) : (
-									<ModuleLockBadge
-										locked={module.locked}
-										unlockAt={module.unlockAt}
-									/>
-								)
+								<BadgeGroup>
+									{isPlaying && (
+										<Badge variant="info">
+											<CirclePlayIcon />
+											Now playing
+										</Badge>
+									)}
+									{isAttended ? (
+										<Badge variant="success">Attended</Badge>
+									) : (
+										<ModuleLockBadge
+											locked={module.locked}
+											unlockAt={module.unlockAt}
+										/>
+									)}
+								</BadgeGroup>
 							}
 						>
 							Module {module.position}
