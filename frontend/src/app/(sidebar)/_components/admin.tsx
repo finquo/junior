@@ -159,11 +159,6 @@ export function SidebarConfig({
 									title: "Media",
 									url: "/courses/medias",
 								},
-								{
-									icon: <WalletIcon />,
-									title: "Payments",
-									url: "/courses/payments",
-								},
 							],
 						},
 						{
@@ -206,13 +201,27 @@ export function SidebarConfig({
 						},
 						{
 							title: "Payments",
-							url: "/payments",
 							icon: <WalletIcon />,
 							subItems: [
 								{
+									icon: <ComponentIcon />,
+									title: "Program Payments",
+									url: "/payments",
+								},
+								{
 									icon: <PlusIcon />,
-									title: "Record Payment",
+									title: "New Program Record",
 									url: "/payments/new",
+								},
+								{
+									icon: <LandPlotIcon />,
+									title: "Course Payments",
+									url: "/courses/payments",
+								},
+								{
+									icon: <PlusIcon />,
+									title: "New Course Record",
+									url: "/courses/payments/new",
 								},
 							],
 						},

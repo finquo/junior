@@ -27,7 +27,8 @@ export type NavMainType = {
 	title: string;
 	items: {
 		title: string;
-		url: string;
+		/** Omit to make the item only expand its sub items. */
+		url?: string;
 		icon?: React.ReactNode;
 		isActive?: boolean;
 		fetchItems?: FetchItemsType;
@@ -68,10 +69,31 @@ export function NavMain({ title, items }: NavMainType) {
 						</>
 					);
 
+					const openKey = item.url ?? item.title;
+
+					const button = item.url ? (
+						<SidebarMenuButton
+							asChild
+							tooltip={item.title}
+							isActive={Boolean(item.isActive)}
+						>
+							<Link href={item.url as "/"}>{label}</Link>
+						</SidebarMenuButton>
+					) : (
+						<CollapsibleTrigger asChild>
+							<SidebarMenuButton
+								tooltip={item.title}
+								isActive={Boolean(item.isActive)}
+							>
+								{label}
+							</SidebarMenuButton>
+						</CollapsibleTrigger>
+					);
+
 					const isOpen =
 						sidebarAccordion.openItem === null
 							? Boolean(item.isActive)
-							: sidebarAccordion.openItem === item.url;
+							: sidebarAccordion.openItem === openKey;
 
 					return (
 						<Collapsible
@@ -79,20 +101,14 @@ export function NavMain({ title, items }: NavMainType) {
 							open={expandable ? isOpen : undefined}
 							onOpenChange={
 								expandable
-									? (open) => sidebarAccordion.setOpenItem(open ? item.url : "")
+									? (open) => sidebarAccordion.setOpenItem(open ? openKey : "")
 									: undefined
 							}
 							className="group/collapsible"
 							asChild
 						>
 							<SidebarMenuItem>
-								<SidebarMenuButton
-									asChild
-									tooltip={item.title}
-									isActive={Boolean(item.isActive)}
-								>
-									<Link href={item.url as "/"}>{label}</Link>
-								</SidebarMenuButton>
+								{button}
 								{expandable && (
 									<CollapsibleTrigger asChild>
 										<SidebarMenuAction className="top-0! right-0! size-8! justify-center rounded-xl transition-transform duration-200 group-data-open/collapsible:rotate-90">
