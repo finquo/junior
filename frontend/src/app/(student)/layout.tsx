@@ -79,6 +79,18 @@ export default function Layout({
 				{children}
 			</Container>
 			<StudentDock />
+			<Link
+				href="/student"
+				aria-label="Finquo Junior home"
+				className="fixed top-6 right-6 z-50"
+			>
+				{/* Black wordmark: invert + hue-rotate keeps the star colours in dark mode. */}
+				<img
+					src="/logo-with-text.png"
+					alt="Finquo Junior"
+					className="h-10 w-auto dark:hue-rotate-180 dark:invert"
+				/>
+			</Link>
 			<div className="fixed -z-10 h-screen w-screen">
 				<Aurora
 					colorStops={["#3b68fc", "#09b1bb", "#714ade"]}

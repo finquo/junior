@@ -7,7 +7,6 @@ import {
 	GraduationCapIcon,
 	LanguagesIcon,
 	MapPinIcon,
-	PenIcon,
 	UserPenIcon,
 	UserRoundIcon,
 } from "lucide-react";
@@ -18,7 +17,6 @@ import { PhoneNumberBadge } from "@/components/phone-badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ButtonGroup } from "@/components/ui/button-group";
 import {
 	Card,
 	CardAction,
@@ -71,20 +69,12 @@ function ProfileView({
 						<CardTitle>Profile</CardTitle>
 						<CardDescription>What your student record holds</CardDescription>
 						<CardAction>
-							<ButtonGroup>
-								<Button asChild size="sm">
-									<Link href="/student/edit">
-										<UserPenIcon />
-										Edit Profile
-									</Link>
-								</Button>
-								<Button asChild variant="outline" size="sm">
-									<Link href="/student/edit/account">
-										<PenIcon />
-										Edit Account
-									</Link>
-								</Button>
-							</ButtonGroup>
+							<Button asChild size="sm">
+								<Link href="/student/edit">
+									<UserPenIcon />
+									Edit Profile
+								</Link>
+							</Button>
 						</CardAction>
 					</CardHeader>
 					<CardContent>
