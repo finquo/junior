@@ -17,6 +17,7 @@ import {
 import { createCourseVideoFrameCaptureJob } from "@/stream/convert";
 import {
 	COURSE_VIDEO_MANIFEST_PATH,
+	COURSE_VIDEO_PREVIEW_PATH,
 	COURSE_VIDEO_SOURCE_PATH,
 	courseVideoKey,
 	courseVideoSourceKey,
@@ -71,6 +72,11 @@ export const streamRouter = {
 				manifestUrl: getCourseVideoFileUrl(
 					input.videoId,
 					COURSE_VIDEO_MANIFEST_PATH,
+					token,
+				),
+				previewUrl: getCourseVideoFileUrl(
+					input.videoId,
+					COURSE_VIDEO_PREVIEW_PATH,
 					token,
 				),
 				url: input.path

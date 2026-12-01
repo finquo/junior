@@ -231,15 +231,45 @@ export function VideoUpdateForm({
 									input: { videoId: video.id },
 								})}
 							>
-								{(playback) => (
-									<VideoFramePicker
-										src={getServerBaseUrl(playback.sourceUrl ?? undefined)}
-										value={thumbnailAt}
-										onValueChange={setThumbnailAt}
-										disabled={isPending}
-										ignored={thumbnail !== null}
-									/>
-								)}
+								{(playback) => {
+									const previewUrl = getServerBaseUrl(
+										playback.previewUrl ?? undefined,
+									);
+									return (
+										<LoadQuery
+											label="Video preview"
+											api={{
+												queryKey: ["course-video-preview", previewUrl] as const,
+												queryFn: async () => {
+													const response = await fetch(previewUrl, {
+														method: "HEAD",
+													});
+													return response.ok;
+												},
+												staleTime: Number.POSITIVE_INFINITY,
+												refetchOnWindowFocus: false,
+											}}
+										>
+											{(hasPreview) => {
+												// Fall back to the source MP4 only until HLS exists.
+												const hls = hasPreview === true;
+												const src = hls
+													? previewUrl
+													: getServerBaseUrl(playback.sourceUrl ?? undefined);
+												return (
+													<VideoFramePicker
+														src={src}
+														hls={hls}
+														value={thumbnailAt}
+														onValueChange={setThumbnailAt}
+														disabled={isPending}
+														ignored={thumbnail !== null}
+													/>
+												);
+											}}
+										</LoadQuery>
+									);
+								}}
 							</LoadQuery>
 
 							<VideoThumbnailUpload

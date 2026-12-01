@@ -29,6 +29,7 @@ Everything an agent needs to work in `frontend/`: architecture, API/data pattern
 
 - Keep files under 300 lines. Split large route-private components into focused sibling files instead of letting one file keep growing.
 - Avoid ternaries inside TSX components. Compute values (including prop defaults) before the JSX; put defaults in function props, not inside the component body.
+- When computing a value or element before the JSX, use a `const` ternary (`const src = hls ? previewUrl : sourceUrl;`), never `let x = ...; if (...) x = ...;` reassignment. When only the element type differs, pick the component (`const Media = hls ? HlsJsVideo : "video";`) and render it once instead of duplicating the JSX.
 - Type props directly in the function signature (`({ href = "/me" }: { href?: Route })`) - no separate exported props interfaces; never export prop types to the outside.
 - Type narrow props with Next typed routes (`href?: Route` from `"next"`) so call sites get route completion/validation.
 - Use objects/values directly in JSX (`socials.name`); don't destructure into locals for trivial members.

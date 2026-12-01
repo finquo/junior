@@ -1,9 +1,13 @@
+import type { CourseVideoResolution } from "./config";
+
 export const COURSE_VIDEO_SOURCE_FILENAME = "video.mp4";
 export const COURSE_VIDEO_MANIFEST_FILENAME = "master.m3u8";
 
 export const COURSE_VIDEO_SOURCE_PATH = `source/${COURSE_VIDEO_SOURCE_FILENAME}`;
 export const COURSE_VIDEO_MANIFEST_PATH = `hls/${COURSE_VIDEO_MANIFEST_FILENAME}`;
 export const COURSE_VIDEO_HLS_DESTINATION_PATH = "hls/master";
+/** Smallest HLS rendition (MediaConvert `NameModifier` `_<resolution>`), used for cheap frame previews. */
+export const COURSE_VIDEO_PREVIEW_PATH = `${COURSE_VIDEO_HLS_DESTINATION_PATH}_${"360p" satisfies CourseVideoResolution}.m3u8`;
 export const COURSE_VIDEO_THUMBNAIL_PATH = "thumbnail";
 /** MediaConvert frame capture appends `.<7-digit counter>.jpg` to the destination name. */
 export const COURSE_VIDEO_FRAME_CAPTURE_PATH = `${COURSE_VIDEO_THUMBNAIL_PATH}.0000000.jpg`;
