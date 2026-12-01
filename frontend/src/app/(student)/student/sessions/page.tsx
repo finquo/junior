@@ -43,6 +43,7 @@ import { LoadQuery } from "@/hooks/load";
 import { FetchUser } from "@/hooks/user";
 import type { API_Returns } from "@/lib/api";
 import { snakeToTitleCase } from "@/lib/utils";
+import { StudentErrorCard } from "../../_components/state-card";
 
 type SlotRecord = API_Returns["student"]["getSlots"][number];
 
@@ -291,6 +292,7 @@ export default function Page() {
 			label="Sessions"
 			api={api.student.getSlots.queryOptions()}
 			empty={() => <SessionsView slots={[]} />}
+			error={() => <StudentErrorCard />}
 		>
 			{(slots) => <SessionsView slots={slots} />}
 		</LoadQuery>

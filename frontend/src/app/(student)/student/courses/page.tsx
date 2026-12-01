@@ -10,12 +10,6 @@ import {
 	CardTitle,
 } from "@/components/ui/card";
 import {
-	Empty,
-	EmptyDescription,
-	EmptyHeader,
-	EmptyTitle,
-} from "@/components/ui/empty";
-import {
 	Select,
 	SelectContent,
 	SelectGroup,
@@ -25,6 +19,10 @@ import {
 } from "@/components/ui/select";
 import { api } from "@/hooks/api";
 import { LoadQuery } from "@/hooks/load";
+import {
+	StudentErrorCard,
+	StudentStateCard,
+} from "../../_components/state-card";
 import { Details } from "./_components/details";
 import { SummaryView } from "./_components/summary";
 import { Timeline } from "./_components/timeline";
@@ -35,7 +33,22 @@ export default function Page() {
 	const [videoId] = useQueryState("videoId");
 
 	return (
-		<LoadQuery label="Courses" api={api.student.getCourses.queryOptions()}>
+		<LoadQuery
+			label="Courses"
+			api={api.student.getCourses.queryOptions()}
+			empty={() => (
+				<StudentStateCard
+					title="No courses yet"
+					description="Your courses will appear here once your scheduler adds them."
+				/>
+			)}
+			error={() => (
+				<StudentErrorCard
+					title="We couldn't load your courses"
+					description="Please try again in a moment."
+				/>
+			)}
+		>
 			{(courses) => {
 				const selectedId =
 					courses.find((course) => course.courseId === courseId)?.courseId ??
@@ -43,14 +56,10 @@ export default function Page() {
 
 				if (!selectedId) {
 					return (
-						<Empty>
-							<EmptyHeader>
-								<EmptyTitle>No courses assigned</EmptyTitle>
-								<EmptyDescription>
-									Ask your scheduler to assign a course to your account.
-								</EmptyDescription>
-							</EmptyHeader>
-						</Empty>
+						<StudentStateCard
+							title="No courses yet"
+							description="Your courses will appear here once your scheduler adds them."
+						/>
 					);
 				}
 

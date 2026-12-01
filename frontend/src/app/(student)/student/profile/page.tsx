@@ -48,6 +48,10 @@ import { FetchUser } from "@/hooks/user";
 import type { API_Returns } from "@/lib/api";
 import type { USER } from "@/lib/auth";
 import { snakeToTitleCase } from "@/lib/utils";
+import {
+	StudentErrorCard,
+	StudentStateCard,
+} from "../../_components/state-card";
 
 type StudentProfile = NonNullable<API_Returns["core"]["self"]["student"]>;
 
@@ -254,6 +258,18 @@ export default function Page() {
 		<LoadQuery
 			label="Student Profile"
 			api={api.core.self.student.queryOptions()}
+			empty={() => (
+				<StudentStateCard
+					title="Profile not found"
+					description="We couldn't find your profile. Please ask your scheduler for help."
+				/>
+			)}
+			error={() => (
+				<StudentErrorCard
+					title="We couldn't load your profile"
+					description="Please try again in a moment."
+				/>
+			)}
 		>
 			{(student) => <ProfileView user={user} student={student} />}
 		</LoadQuery>

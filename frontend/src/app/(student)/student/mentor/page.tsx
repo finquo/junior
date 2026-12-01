@@ -30,7 +30,6 @@ import {
 	Empty,
 	EmptyDescription,
 	EmptyHeader,
-	EmptyMedia,
 	EmptyTitle,
 } from "@/components/ui/empty";
 import {
@@ -45,6 +44,10 @@ import {
 import { api } from "@/hooks/api";
 import { LoadQuery } from "@/hooks/load";
 import type { API_Returns } from "@/lib/api";
+import {
+	StudentErrorCard,
+	StudentStateCard,
+} from "../../_components/state-card";
 
 type MentorData = NonNullable<API_Returns["common"]["getUser"]>;
 
@@ -217,6 +220,18 @@ function MentorProfile({ mentorId }: { mentorId: string }) {
 		<LoadQuery
 			label="Mentor"
 			api={api.common.getUser.queryOptions({ input: { id: mentorId } })}
+			empty={() => (
+				<StudentStateCard
+					title="Mentor not found"
+					description="We couldn't find this mentor's details. Please ask your scheduler for help."
+				/>
+			)}
+			error={() => (
+				<StudentErrorCard
+					title="We couldn't load your mentor"
+					description="Please try again in a moment."
+				/>
+			)}
 		>
 			{(mentor) => <MentorView mentor={mentor} />}
 		</LoadQuery>
@@ -226,17 +241,10 @@ function MentorProfile({ mentorId }: { mentorId: string }) {
 function Mentor({ mentorId }: { mentorId: string | null }) {
 	if (!mentorId) {
 		return (
-			<Empty>
-				<EmptyHeader>
-					<EmptyMedia variant="icon">
-						<BriefcaseBusinessIcon />
-					</EmptyMedia>
-					<EmptyTitle>No mentor assigned</EmptyTitle>
-					<EmptyDescription>
-						Your mentor will appear here once one has been assigned to you.
-					</EmptyDescription>
-				</EmptyHeader>
-			</Empty>
+			<StudentStateCard
+				title="No mentor yet"
+				description="Your mentor will appear here once one is assigned to you."
+			/>
 		);
 	}
 
@@ -248,6 +256,18 @@ export default function Page() {
 		<LoadQuery
 			label="Student Profile"
 			api={api.core.self.student.queryOptions()}
+			empty={() => (
+				<StudentStateCard
+					title="Profile not found"
+					description="We couldn't find your profile, so your mentor can't be shown yet."
+				/>
+			)}
+			error={() => (
+				<StudentErrorCard
+					title="We couldn't load your mentor"
+					description="Please try again in a moment."
+				/>
+			)}
 		>
 			{(student) => <Mentor mentorId={student.mentorId} />}
 		</LoadQuery>

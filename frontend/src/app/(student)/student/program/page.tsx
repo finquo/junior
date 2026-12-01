@@ -1,7 +1,7 @@
 "use client";
 
 import { langFlag, langName } from "language-emoji";
-import { BookOpenIcon, GraduationCapIcon, PackageIcon } from "lucide-react";
+import { BookOpenIcon, PackageIcon } from "lucide-react";
 import { formatTimeString } from "utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -41,6 +41,10 @@ import { Progress } from "@/components/ui/progress";
 import { api } from "@/hooks/api";
 import { LoadQuery } from "@/hooks/load";
 import type { API_Returns } from "@/lib/api";
+import {
+	StudentErrorCard,
+	StudentStateCard,
+} from "../../_components/state-card";
 
 type ProgramData = NonNullable<API_Returns["student"]["getProgram"]>;
 type LessonRecord = API_Returns["student"]["getLessons"][number];
@@ -181,18 +185,16 @@ export default function Page() {
 				label="Program"
 				api={api.student.getProgram.queryOptions()}
 				empty={() => (
-					<Empty>
-						<EmptyHeader>
-							<EmptyMedia variant="icon">
-								<GraduationCapIcon />
-							</EmptyMedia>
-							<EmptyTitle>No program assigned</EmptyTitle>
-							<EmptyDescription>
-								You will see your program here once one has been assigned to
-								you.
-							</EmptyDescription>
-						</EmptyHeader>
-					</Empty>
+					<StudentStateCard
+						title="No program yet"
+						description="Your program will appear here once it is assigned to you."
+					/>
+				)}
+				error={() => (
+					<StudentErrorCard
+						title="We couldn't load your program"
+						description="Please try again in a moment."
+					/>
 				)}
 			>
 				{(program) => (
@@ -200,6 +202,12 @@ export default function Page() {
 						label="Lessons"
 						api={api.student.getLessons.queryOptions()}
 						empty={() => <ProgramView program={program} lessons={[]} />}
+						error={() => (
+							<StudentErrorCard
+								title="We couldn't load your lessons"
+								description="Please try again in a moment."
+							/>
+						)}
 					>
 						{(lessons) => (
 							<>
