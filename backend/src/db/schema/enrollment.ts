@@ -1,10 +1,12 @@
 import {
+	char,
 	integer,
 	jsonb,
 	pgTable,
 	text,
 	uniqueIndex,
 } from "drizzle-orm/pg-core";
+import type { CurrencyCodes } from "utils";
 import type { Anwser } from "@/config";
 import { createdAt, generateId, getId, getTime, updatedAt } from "../utils";
 import { answerStatusEnum } from "./common";
@@ -41,6 +43,13 @@ export const studentCourse = pgTable(
 
 		enrolledAt: createdAt("enrolled_at"),
 		expiresAt: getTime(),
+
+		amount: integer().notNull().default(0),
+		remaining: integer().notNull().default(0),
+		currency: char({ length: 3 })
+			.$type<CurrencyCodes>()
+			.notNull()
+			.$default(() => "INR"),
 
 		createdAt: createdAt(),
 		updatedAt: updatedAt(),

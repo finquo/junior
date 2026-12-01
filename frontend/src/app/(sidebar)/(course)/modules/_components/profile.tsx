@@ -17,6 +17,8 @@ import {
 import { Empty, EmptyDescription, EmptyTitle } from "@/components/ui/empty";
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { api } from "@/hooks/api";
+import { LoadQuery } from "@/hooks/load";
 import { useHasRole } from "@/hooks/role";
 import type { API_Returns } from "@/lib/api";
 import { ModuleDeleteButton } from "../../_components/content-actions";
@@ -25,15 +27,8 @@ import { ModuleQuizTab } from "./module-quiz";
 import { VideoOrderList } from "./video-order-list";
 
 type ModuleData = API_Returns["core"]["module"]["get"];
-type VideoRecord = API_Returns["core"]["video"]["list"][number];
 
-export function ModuleProfile({
-	data,
-	videos,
-}: {
-	data: ModuleData;
-	videos: VideoRecord[];
-}) {
+export function ModuleProfile({ data }: { data: ModuleData }) {
 	const canEditContent = useHasRole(["admin", "scheduler"]);
 	const quiz = data.quiz ?? [];
 
@@ -166,21 +161,29 @@ export function ModuleProfile({
 						</CardAction>
 					</CardHeader>
 					<CardContent>
-						{videos.length === 0 ? (
-							<Empty>
-								<EmptyTitle>No videos yet</EmptyTitle>
-								<EmptyDescription>
-									Add a video to this module to get started.
-								</EmptyDescription>
-							</Empty>
-						) : (
-							<VideoOrderList
-								courseId={data.course}
-								moduleId={data.id}
-								videos={videos}
-								sortable={canEditContent}
-							/>
-						)}
+						<LoadQuery
+							label="Videos"
+							api={api.core.video.list.queryOptions({
+								input: { course: data.course, module: data.id },
+							})}
+							empty={() => (
+								<Empty>
+									<EmptyTitle>No videos yet</EmptyTitle>
+									<EmptyDescription>
+										Add a video to this module to get started.
+									</EmptyDescription>
+								</Empty>
+							)}
+						>
+							{(videos) => (
+								<VideoOrderList
+									courseId={data.course}
+									moduleId={data.id}
+									videos={videos}
+									sortable={canEditContent}
+								/>
+							)}
+						</LoadQuery>
 					</CardContent>
 				</Card>
 			</TabsContent>

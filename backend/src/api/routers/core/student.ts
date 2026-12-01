@@ -1,5 +1,5 @@
 import { and, desc, eq, sql } from "drizzle-orm";
-import { resolveDefaultAmount } from "utils";
+import { CurrencyZod, resolveDefaultAmount } from "utils";
 import z from "zod";
 import { getAPI, getError, getRolesProcedure, tryAPI } from "@/api/procedure";
 import { notifyStudentReport } from "@/chat/notify";
@@ -569,6 +569,9 @@ export const studentRouter = {
 				enrolledAt: row.enrolledAt,
 				expiresAt: row.expiresAt,
 				isExpired: row.expiresAt ? row.expiresAt <= new Date() : false,
+				amount: row.amount,
+				remaining: row.remaining,
+				currency: row.currency,
 			}));
 		}),
 	addCourse: getRolesProcedure(["admin"])
@@ -577,6 +580,9 @@ export const studentRouter = {
 				studentId: z.string(),
 				courseId: z.string(),
 				expiresAt: z.date().nullable(),
+				amount: z.number().int().min(0).default(0),
+				remaining: z.number().int().min(0).default(0),
+				currency: CurrencyZod.default("INR"),
 			}),
 		)
 		.handler(async ({ input }) => {
@@ -588,13 +594,21 @@ export const studentRouter = {
 						studentId: input.studentId,
 						courseId: input.courseId,
 						expiresAt: input.expiresAt,
+						amount: input.amount,
+						remaining: input.remaining,
+						currency: input.currency,
 					})
 					.onConflictDoUpdate({
 						target: [
 							schema.studentCourse.studentId,
 							schema.studentCourse.courseId,
 						],
-						set: { expiresAt: input.expiresAt },
+						set: {
+							expiresAt: input.expiresAt,
+							amount: input.amount,
+							remaining: input.remaining,
+							currency: input.currency,
+						},
 					})
 					.returning(),
 			);

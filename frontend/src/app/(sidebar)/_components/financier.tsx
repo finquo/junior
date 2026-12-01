@@ -84,6 +84,11 @@ export function SidebarConfig({
 									title: "Videos",
 									url: "/videos",
 								},
+								{
+									icon: <WalletIcon />,
+									title: "Payments",
+									url: "/courses/payments",
+								},
 							],
 						},
 						{

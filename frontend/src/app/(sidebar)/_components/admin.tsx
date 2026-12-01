@@ -159,6 +159,11 @@ export function SidebarConfig({
 									title: "Media",
 									url: "/courses/medias",
 								},
+								{
+									icon: <WalletIcon />,
+									title: "Payments",
+									url: "/courses/payments",
+								},
 							],
 						},
 						{

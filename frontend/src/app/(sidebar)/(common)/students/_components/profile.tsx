@@ -7,7 +7,6 @@ import {
 	BookOpenIcon,
 	CakeIcon,
 	CoinsIcon,
-	ExternalLinkIcon,
 	FileTextIcon,
 	GlobeIcon,
 	GraduationCapIcon,
@@ -79,12 +78,13 @@ import { FetchUser } from "@/hooks/user";
 import type { API_Returns } from "@/lib/api";
 import { formatDate, getInitials, snakeToTitleCase } from "@/lib/utils";
 import { AddNoteDialog } from "./add-note-dialog";
+import { StudentCourseSummary } from "./course-summary";
 import { StudentCourses } from "./courses";
-import { StudentPaymentsList } from "./payments-list";
 import { EditStudentDrawer } from "./edit-drawer";
+import { StudentPaymentsList } from "./payments-list";
+import { StudentProgram } from "./program";
 
 type StudentData = NonNullable<API_Returns["core"]["student"]["get"]>;
-type CurriculumData = API_Returns["core"]["student"]["getCurriculum"];
 
 function PersonItem({
 	label,
@@ -166,13 +166,7 @@ function SendReportItem({ studentId }: { studentId: string }) {
 	);
 }
 
-export function StudentProfile({
-	data,
-	curriculum,
-}: {
-	data: StudentData;
-	curriculum?: CurriculumData;
-}) {
+export function StudentProfile({ data }: { data: StudentData }) {
 	const notes = data.notes ?? [];
 	const languages = Array.isArray(data.languages) ? data.languages : [];
 
@@ -292,11 +286,11 @@ export function StudentProfile({
 							<UserRoundIcon />
 							Overview
 						</TabsTrigger>
-						<TabsTrigger value="lessons">
-							<BookOpenIcon />
-							Lessons
-						</TabsTrigger>
 						<RenderWhenRole role="admin">
+							<TabsTrigger value="program">
+								<GraduationCapIcon />
+								Program
+							</TabsTrigger>
 							<TabsTrigger value="courses">
 								<LayersIcon />
 								Courses
@@ -390,6 +384,9 @@ export function StudentProfile({
 											/>
 										</ItemContent>
 									</Item>
+									<RenderWhenRole role="admin">
+										<StudentCourseSummary studentId={data.id} />
+									</RenderWhenRole>
 									<Item variant="muted">
 										<ItemMedia variant="icon">
 											<SchoolIcon />
@@ -543,93 +540,11 @@ export function StudentProfile({
 						)}
 					</TabsContent>
 
-					<TabsContent value="lessons" className="flex flex-col gap-4">
-						<Card size="sm">
-							<CardHeader>
-								<CardTitle>Curriculum</CardTitle>
-								<CardDescription>
-									Lessons in this student's program, in order.
-								</CardDescription>
-								<CardAction>
-									<Button variant="outline" size="sm" asChild>
-										<Link href={`/students/${data.id}/lessons` as "/"}>
-											<PenIcon />
-											Manage
-										</Link>
-									</Button>
-								</CardAction>
-							</CardHeader>
-							<CardContent>
-								{!curriculum?.program ? (
-									<Empty>
-										<EmptyHeader>
-											<EmptyMedia variant="icon">
-												<GraduationCapIcon />
-											</EmptyMedia>
-											<EmptyTitle>No program assigned</EmptyTitle>
-											<EmptyDescription>
-												Assign a program to build this student's curriculum.
-											</EmptyDescription>
-										</EmptyHeader>
-									</Empty>
-								) : curriculum.lessons.length === 0 ? (
-									<Empty>
-										<EmptyHeader>
-											<EmptyMedia variant="icon">
-												<BookOpenIcon />
-											</EmptyMedia>
-											<EmptyTitle>No lessons in this program</EmptyTitle>
-											<EmptyDescription>
-												Add lessons to the program to build the curriculum.
-											</EmptyDescription>
-										</EmptyHeader>
-									</Empty>
-								) : (
-									<ItemGroup>
-										{curriculum.lessons.map((lesson) => {
-											const attended = curriculum.attendedLessons.includes(
-												lesson.id,
-											);
-											return (
-												<Item variant="outline" key={lesson.id}>
-													<ItemMedia variant="icon">
-														<BookOpenIcon />
-													</ItemMedia>
-													<ItemContent>
-														<ItemTitle>{lesson.name}</ItemTitle>
-														{lesson.description && (
-															<ItemDescription>
-																{lesson.description}
-															</ItemDescription>
-														)}
-													</ItemContent>
-													<ItemActions>
-														<BadgeGroup>
-															<Badge variant="secondary">
-																{langFlag(lesson.language)}{" "}
-																{langName(lesson.language)}
-															</Badge>
-															<ColorBadge
-																variant={attended ? "success" : "warning"}
-															>
-																{attended ? "Attended" : "Pending"}
-															</ColorBadge>
-														</BadgeGroup>
-														<Button variant="ghost" size="sm" asChild>
-															<Link href={`/lessons/${lesson.id}` as "/"}>
-																Open
-																<ExternalLinkIcon />
-															</Link>
-														</Button>
-													</ItemActions>
-												</Item>
-											);
-										})}
-									</ItemGroup>
-								)}
-							</CardContent>
-						</Card>
-					</TabsContent>
+					<RenderWhenRole role="admin">
+						<TabsContent value="program" className="flex flex-col gap-4">
+							<StudentProgram student={data} />
+						</TabsContent>
+					</RenderWhenRole>
 
 					<RenderWhenRole role={["admin", "financier"]}>
 						<TabsContent value="payments" className="flex flex-col gap-4">
@@ -639,7 +554,11 @@ export function StudentProfile({
 
 					<RenderWhenRole role="admin">
 						<TabsContent value="courses" className="flex flex-col gap-4">
-							<StudentCourses studentId={data.id} />
+							<StudentCourses
+								studentId={data.id}
+								studentCountry={data.country}
+								studentCurrency={data.currency}
+							/>
 						</TabsContent>
 					</RenderWhenRole>
 

@@ -13,16 +13,7 @@ export default function Page() {
 			label="Module"
 			api={api.core.module.get.queryOptions({ input: { id } })}
 		>
-			{(module) => (
-				<LoadQuery
-					label="Video"
-					api={api.core.video.list.queryOptions({
-						input: { course: module.course, module: module.id },
-					})}
-				>
-					{(videos) => <ModuleProfile data={module} videos={videos} />}
-				</LoadQuery>
-			)}
+			{(module) => <ModuleProfile data={module} />}
 		</LoadQuery>
 	);
 }
