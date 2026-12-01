@@ -10,7 +10,15 @@ import {
 	COURSE_VIDEO_RESOLUTION_KEYS,
 	COURSE_VIDEO_RESOLUTIONS,
 } from "./config";
-import { COURSE_VIDEO_HLS_DESTINATION_PATH, courseVideoKey } from "./paths";
+import {
+	COURSE_VIDEO_HLS_DESTINATION_PATH,
+	COURSE_VIDEO_THUMBNAIL_PATH,
+	courseVideoKey,
+} from "./paths";
+
+/** Zero-based `HH:MM:SS:00` timecode for whole seconds. */
+const toTimecode = (seconds: number) =>
+	`${new Date(seconds * 1000).toISOString().slice(11, 19)}:00`;
 
 export function createCourseVideoConvertJob({
 	videoId,
@@ -79,6 +87,65 @@ export function createCourseVideoConvertJob({
 					},
 				},
 				Outputs: outputs,
+			},
+		],
+	});
+}
+
+/**
+ * Capture one JPEG frame at `seconds` into `course/<id>/thumbnail.0000000.jpg`.
+ * The event Lambda then moves it onto the fixed thumbnail key.
+ */
+export function createCourseVideoFrameCaptureJob({
+	videoId,
+	sourceKey,
+	seconds,
+}: {
+	videoId: string;
+	sourceKey: string;
+	seconds: number;
+}) {
+	return createJob({
+		TimecodeConfig: { Source: "ZEROBASED" },
+		Inputs: [
+			{
+				FileInput: getCourseVideoBucketURL(sourceKey),
+				TimecodeSource: "ZEROBASED",
+				InputClippings: [
+					{
+						StartTimecode: toTimecode(seconds),
+						EndTimecode: toTimecode(seconds + 1),
+					},
+				],
+			},
+		],
+		OutputGroups: [
+			{
+				Name: "CourseVideoThumbnail",
+				OutputGroupSettings: {
+					Type: "FILE_GROUP_SETTINGS",
+					FileGroupSettings: {
+						Destination: getCourseVideoBucketURL(
+							courseVideoKey(videoId, COURSE_VIDEO_THUMBNAIL_PATH),
+						),
+					},
+				},
+				Outputs: [
+					{
+						ContainerSettings: { Container: "RAW" },
+						VideoDescription: {
+							CodecSettings: {
+								Codec: "FRAME_CAPTURE",
+								FrameCaptureSettings: {
+									FramerateNumerator: 1,
+									FramerateDenominator: 1,
+									MaxCaptures: 1,
+									Quality: 80,
+								},
+							},
+						},
+					},
+				],
 			},
 		],
 	});

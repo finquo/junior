@@ -26,7 +26,13 @@ import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { api, refetchAPIs } from "@/hooks/api";
 import type { GetFormZod } from "@/lib/utils";
+import { VideoFramePicker } from "../../_components/video-frame-picker";
 import { videoCreateFormSchema } from "../../_components/video-schema";
+import {
+	getThumbnailContentType,
+	uploadThumbnail,
+	VideoThumbnailUpload,
+} from "../../_components/video-thumbnail-upload";
 import {
 	uploadVideo,
 	VIDEO_CONTENT_TYPE,
@@ -41,12 +47,18 @@ export function VideoCreateForm() {
 
 	const [courseId, setCourseId] = useState(initialCourseId);
 	const [file, setFile] = useState<File | null>(null);
+	const [fileUrl, setFileUrl] = useState<string>();
+	const [thumbnail, setThumbnail] = useState<File | null>(null);
+	const [thumbnailAt, setThumbnailAt] = useState<number>();
 	const [progress, setProgress] = useState(0);
 	const [isUploading, setIsUploading] = useState(false);
 	const [uploadError, setUploadError] = useState<string | null>(null);
 
 	const create = useMutation(api.core.video.create.mutationOptions({}));
 	const uploadUrl = useMutation(api.stream.uploadUrl.mutationOptions({}));
+	const thumbnailUploadUrl = useMutation(
+		api.stream.thumbnailUploadUrl.mutationOptions({}),
+	);
 	const remove = useMutation(api.core.video.delete.mutationOptions({}));
 
 	const invalidate = (course: string) => {
@@ -61,7 +73,11 @@ export function VideoCreateForm() {
 	};
 
 	const isPending =
-		create.isPending || uploadUrl.isPending || remove.isPending || isUploading;
+		create.isPending ||
+		uploadUrl.isPending ||
+		thumbnailUploadUrl.isPending ||
+		remove.isPending ||
+		isUploading;
 
 	const form = useForm({
 		defaultValues: {
@@ -98,9 +114,21 @@ export function VideoCreateForm() {
 				if (!id) throw new Error("Video was created without an id");
 				createdId = id;
 
+				if (thumbnail) {
+					const { url: thumbnailUrl } = await thumbnailUploadUrl.mutateAsync({
+						videoId: id,
+						contentType: getThumbnailContentType(thumbnail),
+					});
+					if (!thumbnailUrl)
+						throw new Error("Thumbnail upload URL was not returned");
+					await uploadThumbnail(thumbnailUrl, thumbnail);
+				}
+
 				const { url } = await uploadUrl.mutateAsync({
 					videoId: id,
 					contentType: VIDEO_CONTENT_TYPE,
+					// A manually chosen image wins over a picked frame.
+					thumbnailAt: thumbnail ? undefined : thumbnailAt,
 				});
 				if (!url) throw new Error("Upload URL was not returned");
 				await uploadVideo(url, file, setProgress);
@@ -137,7 +165,10 @@ export function VideoCreateForm() {
 	});
 
 	const handleFileChange = (nextFile: File | null) => {
+		if (fileUrl) URL.revokeObjectURL(fileUrl);
 		setFile(nextFile);
+		setFileUrl(nextFile ? URL.createObjectURL(nextFile) : undefined);
+		setThumbnailAt(undefined);
 		setProgress(0);
 		setUploadError(null);
 	};
@@ -247,6 +278,24 @@ export function VideoCreateForm() {
 					isUploading={isUploading}
 				/>
 
+				<div className="grid items-start gap-4 lg:has-[>:nth-child(2)]:grid-cols-2">
+					{fileUrl && (
+						<VideoFramePicker
+							src={fileUrl}
+							value={thumbnailAt}
+							onValueChange={setThumbnailAt}
+							disabled={isPending}
+							ignored={thumbnail !== null}
+						/>
+					)}
+
+					<VideoThumbnailUpload
+						file={thumbnail}
+						onFileChange={setThumbnail}
+						disabled={isPending}
+					/>
+				</div>
+
 				{uploadError && (
 					<Field>
 						<Alert variant="destructive">
@@ -269,6 +318,7 @@ export function VideoCreateForm() {
 								onClick={() => {
 									form.reset();
 									handleFileChange(null);
+									setThumbnail(null);
 								}}
 							>
 								Reset

@@ -8,12 +8,19 @@ import {
 	listCourseVideoFiles,
 	listCourseVideos,
 } from "@/stream/bucket";
-import { courseVideoFilePathSchema } from "@/stream/config";
+import {
+	COURSE_VIDEO_THUMBNAIL_AT_META,
+	CourseVideoThumbnailAtZod,
+	CourseVideoThumbnailContentTypeZod,
+	courseVideoFilePathSchema,
+} from "@/stream/config";
+import { createCourseVideoFrameCaptureJob } from "@/stream/convert";
 import {
 	COURSE_VIDEO_MANIFEST_PATH,
 	COURSE_VIDEO_SOURCE_PATH,
 	courseVideoKey,
 	courseVideoSourceKey,
+	courseVideoThumbnailKey,
 	getCourseVideoFileUrl,
 } from "@/stream/paths";
 import { createStreamToken } from "@/stream/token";
@@ -77,6 +84,7 @@ export const streamRouter = {
 			z.object({
 				videoId,
 				contentType: z.literal("video/mp4"),
+				thumbnailAt: CourseVideoThumbnailAtZod.optional(),
 			}),
 		)
 		.handler(async ({ input }) => {
@@ -89,9 +97,61 @@ export const streamRouter = {
 					createCourseVideoUploadURL({
 						key,
 						contentType: input.contentType,
+						metadata:
+							input.thumbnailAt === undefined
+								? undefined
+								: {
+										[COURSE_VIDEO_THUMBNAIL_AT_META]: String(input.thumbnailAt),
+									},
 					}),
 				),
 			};
+		}),
+
+	thumbnailUploadUrl: getRolesProcedure(editorRoles)
+		.input(
+			z.object({
+				videoId,
+				contentType: CourseVideoThumbnailContentTypeZod,
+			}),
+		)
+		.handler(async ({ input }) => {
+			const key = courseVideoThumbnailKey(input.videoId);
+
+			return {
+				key,
+				url: await tryAPI(
+					"aws-s3-presign-course-video-thumbnail-upload",
+					createCourseVideoUploadURL({
+						key,
+						contentType: input.contentType,
+					}),
+				),
+			};
+		}),
+
+	/** Capture a frame from an already uploaded source as the thumbnail. */
+	captureThumbnail: getRolesProcedure(editorRoles)
+		.input(z.object({ videoId, thumbnailAt: CourseVideoThumbnailAtZod }))
+		.handler(async ({ input }) => {
+			const sourceKey = courseVideoSourceKey(input.videoId);
+			const source = await getAPI(
+				"aws-s3-course-video-source-meta",
+				getCourseVideoMeta(sourceKey),
+				null,
+			);
+			if (!source) {
+				throw getError("NOT_FOUND", "Course video source not uploaded yet");
+			}
+
+			return tryAPI(
+				"aws-mediaconvert-course-video-frame-capture",
+				createCourseVideoFrameCaptureJob({
+					videoId: input.videoId,
+					sourceKey,
+					seconds: input.thumbnailAt,
+				}),
+			);
 		}),
 
 	downloadUrl: getRolesProcedure(editorRoles)

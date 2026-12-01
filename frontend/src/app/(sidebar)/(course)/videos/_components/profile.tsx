@@ -1,9 +1,16 @@
 "use client";
 
-import { ExternalLinkIcon, PenIcon, PlayIcon, Trash2Icon } from "lucide-react";
+import {
+	CircleAlertIcon,
+	ExternalLinkIcon,
+	PenIcon,
+	PlayIcon,
+	Trash2Icon,
+} from "lucide-react";
 import Link from "next/link";
 import { getRelateTime } from "utils";
 import { CopyButton } from "@/components/copy";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import {
@@ -24,6 +31,26 @@ type VideoData = API_Returns["core"]["video"]["get"];
 
 export function VideoProfile({ data }: { data: VideoData }) {
 	const canEditContent = useHasRole(["admin", "scheduler"]);
+
+	let thumbnail = (
+		<Alert variant="destructive">
+			<CircleAlertIcon />
+			<AlertTitle>No thumbnail</AlertTitle>
+			<AlertDescription>
+				No image has been uploaded or captured for this video yet. A picked
+				frame can take a few minutes to appear after upload.
+			</AlertDescription>
+		</Alert>
+	);
+	if (data.thumbnailUrl) {
+		thumbnail = (
+			<img
+				src={data.thumbnailUrl}
+				alt={`${data.name} thumbnail`}
+				className="rounded-lg"
+			/>
+		);
+	}
 
 	return (
 		<Card>
@@ -72,6 +99,7 @@ export function VideoProfile({ data }: { data: VideoData }) {
 					</ButtonGroup>
 				</CardAction>
 			</CardHeader>
+			<CardContent>{thumbnail}</CardContent>
 			<CardContent>
 				<Table>
 					<TableBody>

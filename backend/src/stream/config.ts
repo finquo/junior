@@ -13,6 +13,21 @@ export const COURSE_VIDEO_RESOLUTION_KEYS = Object.keys(
 	COURSE_VIDEO_RESOLUTIONS,
 ) as CourseVideoResolution[];
 
+export const COURSE_VIDEO_THUMBNAIL_CONTENT_TYPES = [
+	"image/jpeg",
+	"image/png",
+	"image/webp",
+] as const;
+
+export const CourseVideoThumbnailContentTypeZod = z.enum(
+	COURSE_VIDEO_THUMBNAIL_CONTENT_TYPES,
+);
+
+/** S3 user metadata on the source upload: second to capture the thumbnail frame at. */
+export const COURSE_VIDEO_THUMBNAIL_AT_META = "thumbnail-at";
+
+export const CourseVideoThumbnailAtZod = z.number().int().min(0);
+
 export const courseVideoFilePathSchema = z
 	.string()
 	.min(1)

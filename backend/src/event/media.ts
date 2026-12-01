@@ -1,5 +1,20 @@
-import { createCourseVideoConvertJob } from "@/stream/convert";
-import { COURSE_VIDEO_SOURCE_KEY, courseVideoSourceKey } from "@/stream/paths";
+import {
+	getCourseVideoMetadata,
+	promoteCourseVideoFrameCapture,
+} from "@/stream/bucket";
+import {
+	COURSE_VIDEO_THUMBNAIL_AT_META,
+	CourseVideoThumbnailAtZod,
+} from "@/stream/config";
+import {
+	createCourseVideoConvertJob,
+	createCourseVideoFrameCaptureJob,
+} from "@/stream/convert";
+import {
+	COURSE_VIDEO_FRAME_CAPTURE_KEY,
+	COURSE_VIDEO_SOURCE_KEY,
+	courseVideoSourceKey,
+} from "@/stream/paths";
 
 export type S3Event = {
 	Records: {
@@ -13,15 +28,31 @@ export type S3Event = {
 export const handleMediaEvent = async (event: S3Event) => {
 	for (const record of event.Records) {
 		const key = decodeURIComponent(record.s3.object.key.replace(/\+/g, " "));
-		const match = COURSE_VIDEO_SOURCE_KEY.exec(key);
 
+		const frame = COURSE_VIDEO_FRAME_CAPTURE_KEY.exec(key);
+		if (frame?.[1]) {
+			await promoteCourseVideoFrameCapture(frame[1]);
+			continue;
+		}
+
+		const match = COURSE_VIDEO_SOURCE_KEY.exec(key);
 		if (!match?.[1]) continue;
 
 		const videoId = match[1];
+		const sourceKey = courseVideoSourceKey(videoId);
 
-		await createCourseVideoConvertJob({
+		await createCourseVideoConvertJob({ videoId, sourceKey });
+
+		const metadata = await getCourseVideoMetadata(sourceKey);
+		const thumbnailAt = CourseVideoThumbnailAtZod.safeParse(
+			Number(metadata[COURSE_VIDEO_THUMBNAIL_AT_META]),
+		);
+		if (!thumbnailAt.success) continue;
+
+		await createCourseVideoFrameCaptureJob({
 			videoId,
-			sourceKey: courseVideoSourceKey(videoId),
+			sourceKey,
+			seconds: thumbnailAt.data,
 		});
 	}
 };

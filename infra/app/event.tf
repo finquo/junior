@@ -50,7 +50,7 @@ resource "aws_iam_role_policy" "event_lambda_media" {
 			},
 			{
 				Effect	= "Allow"
-				Action	= ["s3:GetObject", "s3:PutObject"]
+				Action	= ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
 				Resource	= "${aws_s3_bucket.media.arn}/*"
 			},
 			{
@@ -110,6 +110,14 @@ resource "aws_s3_bucket_notification" "course_video_source" {
 		events			= ["s3:ObjectCreated:*"]
 		filter_prefix		= "course/"
 		filter_suffix		= "/source/video.mp4"
+	}
+
+	# MediaConvert frame capture output; the Lambda copies it to `course/<id>/thumbnail`.
+	lambda_function {
+		lambda_function_arn	= aws_lambda_function.event.arn
+		events			= ["s3:ObjectCreated:*"]
+		filter_prefix		= "course/"
+		filter_suffix		= "/thumbnail.0000000.jpg"
 	}
 }
 

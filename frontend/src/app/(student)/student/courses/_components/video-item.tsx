@@ -52,6 +52,7 @@ export function VideoItem({ video }: { video: Video }) {
 	let progressLabel = "Not started yet";
 	if (video.progress > 0) progressLabel = `${video.progress}% watched`;
 	if (isWatched) progressLabel = "Finished";
+	const thumbnailSrc = video.thumbnailUrl ?? "/banner-blobs.png";
 
 	return (
 		<Attachment
@@ -60,7 +61,7 @@ export function VideoItem({ video }: { video: Video }) {
 			orientation={"thumbnail"}
 		>
 			<AttachmentMedia variant={"thumbnail"}>
-				<img src={"/banner-blobs.png"} alt={video.name} />
+				<img src={thumbnailSrc} alt={video.name} />
 			</AttachmentMedia>
 			<AttachmentContent className="flex flex-col">
 				<AttachmentTitle>{video.name}</AttachmentTitle>

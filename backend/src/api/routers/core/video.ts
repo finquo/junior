@@ -8,6 +8,7 @@ import {
 	UpdateVideoSchema,
 } from "@/db/zod";
 import { db } from "@/services";
+import { getCourseVideoThumbnailURL } from "@/stream/bucket";
 
 const readRoles = [
 	"admin",
@@ -87,12 +88,19 @@ export const videoRouter = {
 			const moduleNames = new Map(
 				modules.map((module) => [module.id, module.name]),
 			);
-			return orderVideos(videos, order).map((video) => ({
-				...video,
-				moduleName: video.module
-					? (moduleNames.get(video.module) ?? null)
-					: null,
-			}));
+			return Promise.all(
+				orderVideos(videos, order).map(async (video) => ({
+					...video,
+					moduleName: video.module
+						? (moduleNames.get(video.module) ?? null)
+						: null,
+					thumbnailUrl: await getAPI(
+						"aws-s3-presign-course-video-thumbnail",
+						getCourseVideoThumbnailURL(video.id),
+						null,
+					),
+				})),
+			);
 		}),
 	get: getRolesProcedure([...readRoles])
 		.input(z.object({ id: z.string() }))
@@ -116,6 +124,11 @@ export const videoRouter = {
 				updatedAt: video.updatedAt,
 				courseName: video.courseInfo?.name ?? "Unknown course",
 				moduleName: video.moduleInfo?.name ?? "Unknown module",
+				thumbnailUrl: await getAPI(
+					"aws-s3-presign-course-video-thumbnail",
+					getCourseVideoThumbnailURL(video.id),
+					null,
+				),
 			};
 		}),
 	create: getRolesProcedure([...writeRoles])

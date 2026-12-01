@@ -4,11 +4,17 @@ export const COURSE_VIDEO_MANIFEST_FILENAME = "master.m3u8";
 export const COURSE_VIDEO_SOURCE_PATH = `source/${COURSE_VIDEO_SOURCE_FILENAME}`;
 export const COURSE_VIDEO_MANIFEST_PATH = `hls/${COURSE_VIDEO_MANIFEST_FILENAME}`;
 export const COURSE_VIDEO_HLS_DESTINATION_PATH = "hls/master";
+export const COURSE_VIDEO_THUMBNAIL_PATH = "thumbnail";
+/** MediaConvert frame capture appends `.<7-digit counter>.jpg` to the destination name. */
+export const COURSE_VIDEO_FRAME_CAPTURE_PATH = `${COURSE_VIDEO_THUMBNAIL_PATH}.0000000.jpg`;
 
 export const COURSE_VIDEO_ROOT_PREFIX = "course/";
 
 export const COURSE_VIDEO_SOURCE_KEY =
 	/^course\/([A-Za-z0-9_-]+)\/source\/video\.mp4$/;
+
+export const COURSE_VIDEO_FRAME_CAPTURE_KEY =
+	/^course\/([A-Za-z0-9_-]+)\/thumbnail\.0000000\.jpg$/;
 
 export const courseVideoPrefix = (videoId: string) => `course/${videoId}/`;
 
@@ -20,6 +26,9 @@ export const courseVideoSourceKey = (videoId: string) =>
 
 export const courseVideoHlsKey = (videoId: string) =>
 	courseVideoKey(videoId, COURSE_VIDEO_MANIFEST_PATH);
+
+export const courseVideoThumbnailKey = (videoId: string) =>
+	courseVideoKey(videoId, COURSE_VIDEO_THUMBNAIL_PATH);
 
 export const courseVideoHlsFileKey = (videoId: string, file: string) =>
 	courseVideoKey(videoId, `hls/${file}`);

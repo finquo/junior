@@ -1,4 +1,5 @@
 import {
+	CopyObjectCommand,
 	DeleteObjectCommand,
 	GetObjectCommand,
 	HeadObjectCommand,
@@ -9,13 +10,16 @@ import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { bucket } from "@/aws/bucket";
 import { MEDIA_BUCKET } from "@/aws/config";
 import {
+	COURSE_VIDEO_FRAME_CAPTURE_PATH,
 	COURSE_VIDEO_MANIFEST_PATH,
 	COURSE_VIDEO_ROOT_PREFIX,
 	COURSE_VIDEO_SOURCE_FILENAME,
 	COURSE_VIDEO_SOURCE_KEY,
 	COURSE_VIDEO_SOURCE_PATH,
 	courseVideoHlsKey,
+	courseVideoKey,
 	courseVideoPrefix,
+	courseVideoThumbnailKey,
 } from "./paths";
 
 export const getCourseVideoBucketURL = (key: string) =>
@@ -148,10 +152,12 @@ export async function listCourseVideoFiles(videoId: string) {
 export function createCourseVideoUploadURL({
 	key,
 	contentType,
+	metadata,
 	expiresIn = 3600,
 }: {
 	key: string;
 	contentType: string;
+	metadata?: Record<string, string>;
 	expiresIn?: number;
 }) {
 	return getSignedUrl(
@@ -160,9 +166,33 @@ export function createCourseVideoUploadURL({
 			Bucket: MEDIA_BUCKET,
 			Key: key,
 			ContentType: contentType,
+			Metadata: metadata,
 		}),
 		{ expiresIn },
 	);
+}
+
+export async function getCourseVideoMetadata(key: string) {
+	const res = await bucket.send(
+		new HeadObjectCommand({ Bucket: MEDIA_BUCKET, Key: key }),
+	);
+	return res.Metadata ?? {};
+}
+
+/** Move a MediaConvert frame capture onto the fixed thumbnail key. */
+export async function promoteCourseVideoFrameCapture(videoId: string) {
+	const source = courseVideoKey(videoId, COURSE_VIDEO_FRAME_CAPTURE_PATH);
+
+	await bucket.send(
+		new CopyObjectCommand({
+			Bucket: MEDIA_BUCKET,
+			CopySource: `${MEDIA_BUCKET}/${source}`,
+			Key: courseVideoThumbnailKey(videoId),
+			ContentType: "image/jpeg",
+			MetadataDirective: "REPLACE",
+		}),
+	);
+	await deleteCourseVideoFile(source);
 }
 
 export function getCourseVideoDownloadURL(key: string, expiresIn = 3600) {
@@ -176,6 +206,21 @@ export function getCourseVideoDownloadURL(key: string, expiresIn = 3600) {
 			ResponseContentType: "application/octet-stream",
 			ResponseContentDisposition: `attachment; filename="${filename}"`,
 		}),
+		{ expiresIn },
+	);
+}
+
+export async function getCourseVideoThumbnailURL(
+	videoId: string,
+	expiresIn = 3600,
+) {
+	const key = courseVideoThumbnailKey(videoId);
+	const meta = await getCourseVideoMeta(key);
+	if (!meta) return null;
+
+	return getSignedUrl(
+		bucket,
+		new GetObjectCommand({ Bucket: MEDIA_BUCKET, Key: key }),
 		{ expiresIn },
 	);
 }

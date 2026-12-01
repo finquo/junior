@@ -3,6 +3,7 @@ import z from "zod";
 import { schema } from "@/db";
 import { UpdateStudentSchema } from "@/db/zod";
 import { db } from "@/services";
+import { getCourseVideoThumbnailURL } from "@/stream/bucket";
 import {
 	COURSE_VIDEO_MANIFEST_PATH,
 	COURSE_VIDEO_SOURCE_PATH,
@@ -267,11 +268,27 @@ export const studentRouter = {
 						status: "watched" | "unwatched";
 						progress: number;
 						canWatch: boolean;
+						thumbnailUrl: string | null;
 					}[],
 				};
 			});
 			const groupById = new Map(groups.map((group) => [group.id, group]));
 			const order = orderedModules.flatMap((module) => module.videos ?? []);
+			const thumbnails = new Map(
+				await Promise.all(
+					videos.map(
+						async (video) =>
+							[
+								video.id,
+								await getAPI(
+									"aws-s3-presign-student-course-video-thumbnail",
+									getCourseVideoThumbnailURL(video.id),
+									null,
+								),
+							] as const,
+					),
+				),
+			);
 
 			for (const video of orderVideos(videos, order)) {
 				const group = groupById.get(video.module);
@@ -288,6 +305,7 @@ export const studentRouter = {
 							: "unwatched",
 					progress: progressByVideo.get(video.id) ?? 0,
 					canWatch: group.canWatch,
+					thumbnailUrl: thumbnails.get(video.id) ?? null,
 				});
 			}
 

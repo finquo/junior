@@ -3,6 +3,7 @@
 import { useForm } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
 import { SaveIcon } from "lucide-react";
+import { useState } from "react";
 import { sileo as toast } from "sileo";
 import type { z } from "zod";
 import { Button } from "@/components/ui/button";
@@ -28,9 +29,17 @@ import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { api, refetchAPIs } from "@/hooks/api";
+import { LoadQuery } from "@/hooks/load";
+import { getServerBaseUrl } from "@/hooks/url";
 import type { API_Returns } from "@/lib/api";
 import type { GetFormZod } from "@/lib/utils";
+import { VideoFramePicker } from "./video-frame-picker";
 import { videoUpdateFormSchema } from "./video-schema";
+import {
+	getThumbnailContentType,
+	uploadThumbnail,
+	VideoThumbnailUpload,
+} from "./video-thumbnail-upload";
 
 type VideoRecord = API_Returns["core"]["video"]["list"][number];
 
@@ -43,15 +52,38 @@ export function VideoUpdateForm({
 	video: VideoRecord;
 	children: React.ReactElement;
 }) {
+	const [thumbnail, setThumbnail] = useState<File | null>(null);
+	const [thumbnailAt, setThumbnailAt] = useState<number>();
+	const [isUploading, setIsUploading] = useState(false);
+
+	const thumbnailUploadUrl = useMutation(
+		api.stream.thumbnailUploadUrl.mutationOptions({}),
+	);
+	const captureThumbnail = useMutation(
+		api.stream.captureThumbnail.mutationOptions({
+			onSuccess: () => {
+				setThumbnailAt(undefined);
+				toast.success({
+					title: "Frame capture started",
+					description: "The thumbnail will appear in a few minutes.",
+				});
+			},
+			onError: (err) => {
+				toast.error({ title: err.message || "Failed to capture frame" });
+			},
+		}),
+	);
+
 	const invalidate = () => {
 		refetchAPIs([
 			api.core.video.list.queryKey({ input: { course: courseId } }),
+			api.core.video.get.queryKey({ input: { id: video.id } }),
 			api.core.module.list.queryKey({ input: { course: courseId } }),
 			api.core.course.get.queryKey({ input: { id: courseId } }),
 		]);
 	};
 
-	const { isPending, mutateAsync } = useMutation(
+	const update = useMutation(
 		api.core.video.update.mutationOptions({
 			onSuccess: () => {
 				invalidate();
@@ -62,6 +94,12 @@ export function VideoUpdateForm({
 			},
 		}),
 	);
+
+	const isPending =
+		update.isPending ||
+		thumbnailUploadUrl.isPending ||
+		captureThumbnail.isPending ||
+		isUploading;
 
 	const form = useForm({
 		defaultValues: {
@@ -74,7 +112,39 @@ export function VideoUpdateForm({
 			>,
 		},
 		onSubmit: async ({ value }) => {
-			await mutateAsync({
+			if (thumbnail) {
+				setIsUploading(true);
+				try {
+					const { url } = await thumbnailUploadUrl.mutateAsync({
+						videoId: video.id,
+						contentType: getThumbnailContentType(thumbnail),
+					});
+					if (!url) throw new Error("Thumbnail upload URL was not returned");
+					await uploadThumbnail(url, thumbnail);
+					setThumbnail(null);
+				} catch (error) {
+					const message =
+						error instanceof Error
+							? error.message
+							: "Failed to upload thumbnail";
+					toast.error({ title: message });
+					return;
+				} finally {
+					setIsUploading(false);
+				}
+			} else if (thumbnailAt !== undefined) {
+				// A manually chosen image wins over a picked frame.
+				try {
+					await captureThumbnail.mutateAsync({
+						videoId: video.id,
+						thumbnailAt,
+					});
+				} catch {
+					return;
+				}
+			}
+
+			await update.mutateAsync({
 				id: video.id,
 				name: value.name.trim(),
 				description: value.description?.trim() || null,
@@ -154,6 +224,30 @@ export function VideoUpdateForm({
 									</Field>
 								)}
 							/>
+
+							<LoadQuery
+								label="Video source"
+								api={api.stream.playUrl.queryOptions({
+									input: { videoId: video.id },
+								})}
+							>
+								{(playback) => (
+									<VideoFramePicker
+										src={getServerBaseUrl(playback.sourceUrl ?? undefined)}
+										value={thumbnailAt}
+										onValueChange={setThumbnailAt}
+										disabled={isPending}
+										ignored={thumbnail !== null}
+									/>
+								)}
+							</LoadQuery>
+
+							<VideoThumbnailUpload
+								file={thumbnail}
+								onFileChange={setThumbnail}
+								disabled={isPending}
+								currentUrl={video.thumbnailUrl}
+							/>
 						</FieldGroup>
 					</form>
 				</DrawerInner>
@@ -169,7 +263,11 @@ export function VideoUpdateForm({
 							<Button
 								type="submit"
 								form={`video-form-${video.id}`}
-								disabled={!canSubmit || !isDirty || isPending}
+								disabled={
+									!canSubmit ||
+									(!isDirty && !thumbnail && thumbnailAt === undefined) ||
+									isPending
+								}
 							>
 								{isPending ? <Spinner /> : <SaveIcon />}
 								Save Changes
