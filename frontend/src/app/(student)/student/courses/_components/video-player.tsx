@@ -16,7 +16,7 @@ import {
 	ItemTitle,
 } from "@/components/ui/item";
 import { Switch } from "@/components/ui/switch";
-import { api } from "@/hooks/api";
+import { api, refetchAPIs } from "@/hooks/api";
 import { LoadQuery } from "@/hooks/load";
 import { useAutoPlay } from "./autoplay";
 
@@ -55,6 +55,12 @@ export function StudentCourseVideoPlayer({
 	);
 	const markWatched = useMutation(
 		api.student.markVideoWatched.mutationOptions({
+			// A finished video can unlock the next module.
+			onSuccess: () => {
+				void refetchAPIs([
+					api.student.getCourseVideoGroups.queryKey({ input: { courseId } }),
+				]);
+			},
 			onError: () => {
 				// Progress is best-effort; playback should keep working.
 			},

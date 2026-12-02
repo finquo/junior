@@ -4,6 +4,7 @@ import { LandPlotIcon } from "lucide-react";
 import { useQueryState } from "nuqs";
 import {
 	Card,
+	CardAction,
 	CardContent,
 	CardDescription,
 	CardHeader,
@@ -24,7 +25,7 @@ import {
 	StudentStateCard,
 } from "../../_components/state-card";
 import { Details } from "./_components/details";
-import { SummaryView } from "./_components/summary";
+import { CourseProgress, RefreshModules } from "./_components/module-progress";
 import { Timeline } from "./_components/timeline";
 import { StudentCourseVideoPlayer } from "./_components/video-player";
 
@@ -117,13 +118,13 @@ export default function Page() {
 								{(course) => (
 									<Details course={course}>
 										<LoadQuery
-											label="Course Summary"
+											label="Course Progress"
 											api={api.student.getCourseVideoGroups.queryOptions({
 												input: { courseId: selectedId },
 											})}
-											empty={() => <SummaryView modules={[]} />}
+											empty={() => <CourseProgress modules={[]} />}
 										>
-											{(modules) => <SummaryView modules={modules} />}
+											{(modules) => <CourseProgress modules={modules} />}
 										</LoadQuery>
 									</Details>
 								)}
@@ -141,8 +142,11 @@ export default function Page() {
 										<CardHeader>
 											<CardTitle>Course Modules</CardTitle>
 											<CardDescription>
-												Modules and videos in the order you can watch
+												Finish a module to open the next one
 											</CardDescription>
+											<CardAction>
+												<RefreshModules courseId={selectedId} />
+											</CardAction>
 										</CardHeader>
 										<CardContent className="max-h-160 min-h-20 overflow-y-scroll">
 											{children}

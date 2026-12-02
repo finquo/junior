@@ -27,7 +27,7 @@ export function Details({
 	children,
 }: {
 	course: Course;
-	children: React.ReactElement;
+	children?: React.ReactNode;
 }) {
 	const language = `${langFlag(course.language)} ${langName(course.language)}`;
 
