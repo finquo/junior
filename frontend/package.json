@@ -51,6 +51,7 @@
 		"@zoom/videosdk-ui-toolkit": "^2.5.0-1",
 		"babel-plugin-react-compiler": "^1.0.0",
 		"backend": "workspace:*",
+		"design": "workspace:*",
 		"better-auth": "catalog:",
 		"class-variance-authority": "^0.7.1",
 		"clsx": "^2.1.1",

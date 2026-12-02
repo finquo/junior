@@ -6,6 +6,7 @@
 		"packages": [
 			"frontend",
 			"backend",
+			"design",
 			"packages/**"
 		],
 		"catalog": {

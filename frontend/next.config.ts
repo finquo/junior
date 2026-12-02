@@ -10,7 +10,7 @@ const nextConfig: NextConfig = {
 	skipTrailingSlashRedirect: true,
 	typedRoutes: true,
 	reactCompiler: true,
-	transpilePackages: ["backend"],
+	transpilePackages: ["backend", "design"],
 	// serverExternalPackages: [
 	// 	"@takumi-rs/core",
 	// 	"@takumi-rs/wasm",
