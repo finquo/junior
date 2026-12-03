@@ -1,5 +1,6 @@
-import { and, eq, inArray } from "drizzle-orm";
-import { getAPI } from "@/api/procedure";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { getAPI, tryAPI } from "@/api/procedure";
+import type { Quiz } from "@/config";
 import { schema } from "@/db";
 import { db } from "@/services";
 
@@ -36,6 +37,101 @@ export async function getModuleCompletions(studentId: string) {
 			where: { studentId },
 		}),
 		[],
+	);
+}
+
+export async function getApprovedModuleCompletions(
+	studentId: string,
+	modules: { id: string; quiz: Quiz[] | null }[],
+	completions: Awaited<ReturnType<typeof getModuleCompletions>>,
+) {
+	const quizModules = modules.filter((module) => module.quiz?.length);
+	if (quizModules.length === 0) return completions;
+
+	const answers = await getAPI(
+		"db-student-module-quiz-completions",
+		db
+			.select({
+				moduleId: schema.moduleAnwser.moduleId,
+				questionId: sql<string>`${schema.moduleAnwser.answer}->>'questionId'`,
+				status: schema.moduleAnwser.status,
+			})
+			.from(schema.moduleAnwser)
+			.where(
+				and(
+					eq(schema.moduleAnwser.studentId, studentId),
+					inArray(
+						schema.moduleAnwser.moduleId,
+						quizModules.map((module) => module.id),
+					),
+				),
+			)
+			.orderBy(asc(schema.moduleAnwser.updatedAt)),
+		[],
+	);
+	const statusByQuestion = new Map<string, string>();
+	for (const answer of answers) {
+		statusByQuestion.set(
+			`${answer.moduleId}:${answer.questionId}`,
+			answer.status,
+		);
+	}
+
+	const approvedQuizModuleIds = new Set(
+		quizModules
+			.filter((module) =>
+				module.quiz?.every(
+					(question) =>
+						statusByQuestion.get(`${module.id}:${question.id}`) === "correct",
+				),
+			)
+			.map((module) => module.id),
+	);
+	return completions.filter(
+		(completion) =>
+			!quizModules.some((module) => module.id === completion.moduleId) ||
+			approvedQuizModuleIds.has(completion.moduleId),
+	);
+}
+
+export async function updateStudentCourseCompletion(
+	studentId: string,
+	courseId: string,
+) {
+	const [modules, completions] = await Promise.all([
+		getAPI(
+			"db-student-course-completion-modules",
+			db.query.module.findMany({
+				where: { course: courseId },
+				columns: { id: true, quiz: true },
+			}),
+			[],
+		),
+		getModuleCompletions(studentId),
+	]);
+	const approvedCompletions = await getApprovedModuleCompletions(
+		studentId,
+		modules,
+		completions,
+	);
+	const completedIds = new Set(
+		approvedCompletions.map((completion) => completion.moduleId),
+	);
+	const completed =
+		modules.length > 0 &&
+		modules.every((module) => completedIds.has(module.id));
+
+	await tryAPI(
+		"db-student-course-completion-update",
+		db
+			.update(schema.studentCourse)
+			.set({ completed })
+			.where(
+				and(
+					eq(schema.studentCourse.studentId, studentId),
+					eq(schema.studentCourse.courseId, courseId),
+				),
+			),
 	);
 }
 

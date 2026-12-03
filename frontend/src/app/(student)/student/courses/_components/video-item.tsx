@@ -49,10 +49,10 @@ export function VideoItem({ video }: { video: Video }) {
 	if (video.progress > 0) progressLabel = `${video.progress}% watched`;
 	if (isWatched) progressLabel = "Finished";
 	const thumbnailSrc = video.thumbnailUrl ?? "/banner-blobs.png";
-	const className = isWatched ? "bg-chart-4" : "bg-secondary-background";
+	const className = isWatched ? "bg-main text-main-foreground" : "bg-main/40";
 
 	return (
-		<Attachment className={className} orientation="horizontal">
+		<Attachment orientation="horizontal">
 			<AttachmentMedia variant="image" className="aspect-video w-40">
 				<img src={thumbnailSrc} alt={video.name} />
 				{isPlaying && (

@@ -30,7 +30,13 @@ import { ModuleLockedItem, VideoItem } from "./video-item";
 
 type Modules = API_Returns["student"]["getCourseVideoGroups"];
 
-export function Timeline({ modules }: { modules: Modules }) {
+export function Timeline({
+	courseId,
+	modules,
+}: {
+	courseId: string;
+	modules: Modules;
+}) {
 	const [moduleId, setModuleId] = useQueryState("moduleId");
 	const [videoId, setVideoId] = useQueryState("videoId");
 	const selected =
@@ -74,7 +80,10 @@ export function Timeline({ modules }: { modules: Modules }) {
 		<div>
 			<TimelineRoot className="p-0" value={activeStep}>
 				{modules.map((module) => {
-					const isAttended = module.status === "attended";
+					const videosAttended =
+						module.videos.length > 0 &&
+						module.videos.every((video) => video.status === "watched");
+					const moduleUnlocked = !module.locked;
 					const isSelected = module.id === selected?.id;
 					const isOpen = isSelected;
 					// Collapsed: stretch the title button over the whole item so a click anywhere opens it.
@@ -135,16 +144,20 @@ export function Timeline({ modules }: { modules: Modules }) {
 									<ModuleProgress module={module} />
 								</TimelineContent>
 							)}
-							{isOpen && emptyState && (
-								<TimelineContent>{emptyState}</TimelineContent>
-							)}
-							{isOpen && !emptyState && (
+							{isOpen && (
 								<TimelineContent className="flex flex-col gap-3 pt-3">
+									{emptyState}
 									{module.locked && (
 										<ModuleLockedItem unlockAt={module.unlockAt} />
 									)}
-									{isAttended && module.quiz.length > 0 && (
-										<ModuleQuizItem moduleId={module.id} quiz={module.quiz} />
+									{module.quiz.length > 0 && (
+										<ModuleQuizItem
+											courseId={courseId}
+											moduleId={module.id}
+											quiz={module.quiz}
+											moduleUnlocked={moduleUnlocked}
+											videosAttended={videosAttended}
+										/>
 									)}
 									{module.videos.map((video) => (
 										<VideoItem key={video.id} video={video} />

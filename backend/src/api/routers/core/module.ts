@@ -1,7 +1,13 @@
-import { and, count, eq, inArray, sql } from "drizzle-orm";
+import { and, count, desc, eq, inArray, sql } from "drizzle-orm";
 import z from "zod";
 import { getAPI, getError, getRolesProcedure, tryAPI } from "@/api/procedure";
-import { anwserZod, type Quiz, quizSubmitZod, quizZod } from "@/config/quiz";
+import {
+	type Anwser,
+	anwserZod,
+	type Quiz,
+	quizSubmitZod,
+	quizZod,
+} from "@/config/quiz";
 import { schema } from "@/db";
 import {
 	InsertModuleSchema,
@@ -9,7 +15,12 @@ import {
 	UpdateModuleSchema,
 } from "@/db/zod";
 import { db } from "@/services";
-import { getStudentEnrollment, isEnrollmentExpired } from "../student-course";
+import { MapRole } from "@/utils/role";
+import {
+	getStudentEnrollment,
+	isEnrollmentExpired,
+	updateStudentCourseCompletion,
+} from "../student-course";
 
 const readRoles = [
 	"admin",
@@ -36,6 +47,22 @@ export function orderModules<T extends { id: string }>(
 			(position.get(a.id) ?? Number.MAX_SAFE_INTEGER) -
 			(position.get(b.id) ?? Number.MAX_SAFE_INTEGER),
 	);
+}
+
+function getAutoAnswerStatus(question: Quiz, answer: Anwser) {
+	if (question.type === "text") return "answered" as const;
+	if (question.type === "options") {
+		return answer.type === "options" && answer.anwser === question.anwser
+			? ("correct" as const)
+			: ("wrong" as const);
+	}
+
+	const submitted = answer.type === "choices" ? [...answer.anwser].sort() : [];
+	const expected = [...question.anwser].sort();
+	return submitted.length === expected.length &&
+		submitted.every((choice, index) => choice === expected[index])
+		? ("correct" as const)
+		: ("wrong" as const);
 }
 
 async function withVideoCount<T extends { id: string }>(
@@ -368,6 +395,100 @@ export const moduleRouter = {
 					.returning(),
 			);
 		}),
+	reviewAnswers: getRolesProcedure(["admin", "scheduler"]).handler(
+		async ({ context }) => {
+			return await getAPI(
+				"db-core-module-answer-review-list",
+				db
+					.select({
+						id: schema.moduleAnwser.id,
+						studentId: schema.moduleAnwser.studentId,
+						studentName: schema.user.name,
+						moduleId: schema.moduleAnwser.moduleId,
+						moduleName: schema.module.name,
+						courseName: schema.course.name,
+						status: schema.moduleAnwser.status,
+						answer: schema.moduleAnwser.answer,
+						createdAt: schema.moduleAnwser.createdAt,
+						updatedAt: schema.moduleAnwser.updatedAt,
+						quiz: schema.module.quiz,
+					})
+					.from(schema.moduleAnwser)
+					.innerJoin(
+						schema.student,
+						eq(schema.moduleAnwser.studentId, schema.student.id),
+					)
+					.innerJoin(schema.user, eq(schema.student.id, schema.user.id))
+					.innerJoin(
+						schema.module,
+						eq(schema.moduleAnwser.moduleId, schema.module.id),
+					)
+					.leftJoin(schema.course, eq(schema.module.course, schema.course.id))
+					.where(
+						MapRole(context.role, {
+							admin: undefined,
+							scheduler: eq(schema.student.supervisorId, context.user.id),
+						}),
+					)
+					.orderBy(desc(schema.moduleAnwser.updatedAt)),
+				[],
+			);
+		},
+	),
+	gradeAnswer: getRolesProcedure(["admin", "scheduler"])
+		.input(
+			z.object({
+				id: z.string(),
+				status: z.enum(["correct", "wrong"]),
+			}),
+		)
+		.handler(async ({ context, input }) => {
+			const targets = await getAPI(
+				"db-core-module-answer-grade-target",
+				db
+					.select({
+						id: schema.moduleAnwser.id,
+						studentId: schema.moduleAnwser.studentId,
+						moduleId: schema.moduleAnwser.moduleId,
+						courseId: schema.module.course,
+					})
+					.from(schema.moduleAnwser)
+					.innerJoin(
+						schema.student,
+						eq(schema.moduleAnwser.studentId, schema.student.id),
+					)
+					.innerJoin(
+						schema.module,
+						eq(schema.moduleAnwser.moduleId, schema.module.id),
+					)
+					.where(
+						and(
+							eq(schema.moduleAnwser.id, input.id),
+							MapRole(context.role, {
+								admin: undefined,
+								scheduler: eq(schema.student.supervisorId, context.user.id),
+							}),
+						),
+					)
+					.limit(1),
+				[],
+			);
+			const target = targets[0];
+			if (!target) throw getError("NOT_FOUND", "Module answer not found");
+
+			await tryAPI(
+				"db-core-module-answer-grade-update",
+				db
+					.update(schema.moduleAnwser)
+					.set({ status: input.status })
+					.where(eq(schema.moduleAnwser.id, input.id)),
+			);
+
+			if (target.courseId) {
+				await updateStudentCourseCompletion(target.studentId, target.courseId);
+			}
+			return { success: true };
+		}),
 	quizAnswers: getRolesProcedure(["student"])
 		.input(z.object({ moduleId: z.string() }))
 		.handler(async ({ context, input }) => {
@@ -391,6 +512,8 @@ export const moduleRouter = {
 				db
 					.select({
 						questionId: sql<string>`${schema.moduleAnwser.answer}->>'questionId'`,
+						status: schema.moduleAnwser.status,
+						answer: schema.moduleAnwser.answer,
 					})
 					.from(schema.moduleAnwser)
 					.where(
@@ -447,6 +570,7 @@ export const moduleRouter = {
 					type: question.type,
 					anwser: item.anwser,
 				});
+				const status = getAutoAnswerStatus(question, answer);
 
 				const existing = await tryAPI(
 					"db-core-module-quiz-submit-find",
@@ -470,7 +594,7 @@ export const moduleRouter = {
 						"db-core-module-quiz-submit-update",
 						db
 							.update(schema.moduleAnwser)
-							.set({ answer, status: "answered" })
+							.set({ answer, status })
 							.where(eq(schema.moduleAnwser.id, match.id)),
 					);
 				} else {
@@ -479,13 +603,16 @@ export const moduleRouter = {
 						db.insert(schema.moduleAnwser).values({
 							studentId: context.user.id,
 							moduleId: input.moduleId,
-							status: "answered",
+							status,
 							answer,
 						}),
 					);
 				}
 			}
 
+			if (module.course) {
+				await updateStudentCourseCompletion(context.user.id, module.course);
+			}
 			return { success: true };
 		}),
 };

@@ -15,12 +15,14 @@ import { orderModules } from "./core/module";
 import { orderLessons } from "./core/program";
 import { orderVideos } from "./core/video";
 import {
+	getApprovedModuleCompletions,
 	getModuleCompletions,
 	getModuleUnlock,
 	getStudentEnrollment,
 	getVideoWatches,
 	getWatchedVideoIds,
 	isEnrollmentExpired,
+	updateStudentCourseCompletion,
 } from "./student-course";
 
 export const studentRouter = {
@@ -223,8 +225,13 @@ export const studentRouter = {
 			);
 			if (!course) return [];
 
+			const approvedCompletions = await getApprovedModuleCompletions(
+				context.user.id,
+				modules,
+				completions,
+			);
 			const completedAt = new Map(
-				completions.map((completion) => [
+				approvedCompletions.map((completion) => [
 					completion.moduleId,
 					completion.completedAt,
 				]),
@@ -362,8 +369,13 @@ export const studentRouter = {
 			const currentModule = orderedModules[index];
 			if (!currentModule) return playbackDenied("not_found");
 
+			const approvedCompletions = await getApprovedModuleCompletions(
+				context.user.id,
+				orderedModules,
+				completions,
+			);
 			const completedAt = new Map(
-				completions.map((completion) => [
+				approvedCompletions.map((completion) => [
 					completion.moduleId,
 					completion.completedAt,
 				]),
@@ -509,35 +521,7 @@ export const studentRouter = {
 						.onConflictDoNothing(),
 				);
 
-				const modules = await getAPI(
-					"db-student-course-modules-for-completion",
-					db.query.module.findMany({
-						where: { course: video.course },
-						columns: { id: true },
-					}),
-					[],
-				);
-				const completedModules = await getAPI(
-					"db-student-course-module-completions",
-					db.query.studentModuleProgress.findMany({
-						where: {
-							studentId: context.user.id,
-							moduleId: { in: modules.map((module) => module.id) },
-						},
-						columns: { moduleId: true },
-					}),
-					[],
-				);
-
-				if (modules.length > 0 && completedModules.length >= modules.length) {
-					await tryAPI(
-						"db-student-mark-course-complete",
-						db
-							.update(schema.studentCourse)
-							.set({ completed: true })
-							.where(eq(schema.studentCourse.id, enrollment.id)),
-					);
-				}
+				await updateStudentCourseCompletion(context.user.id, video.course);
 			}
 
 			return { success: true, moduleCompleted };

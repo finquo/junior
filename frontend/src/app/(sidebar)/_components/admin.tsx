@@ -4,6 +4,7 @@ import {
 	BookOpenCheckIcon,
 	BriefcaseBusinessIcon,
 	CalendarHeartIcon,
+	ClipboardCheckIcon,
 	ComponentIcon,
 	FolderOpenIcon,
 	GraduationCapIcon,
@@ -148,6 +149,11 @@ export function SidebarConfig({
 									icon: <BookOpenCheckIcon />,
 									title: "Modules",
 									url: "/modules",
+								},
+								{
+									icon: <ClipboardCheckIcon />,
+									title: "Answers",
+									url: "/courses/anwsers",
 								},
 								{
 									icon: <VideoIcon />,

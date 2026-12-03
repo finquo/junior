@@ -143,7 +143,7 @@ export default function Page() {
 								api={api.student.getCourseVideoGroups.queryOptions({
 									input: { courseId: selectedId },
 								})}
-								empty={() => <Timeline modules={[]} />}
+								empty={() => <Timeline courseId={selectedId} modules={[]} />}
 								wrapper={(children) => (
 									<Card>
 										<CardHeader>
@@ -161,7 +161,9 @@ export default function Page() {
 									</Card>
 								)}
 							>
-								{(modules) => <Timeline modules={modules} />}
+								{(modules) => (
+									<Timeline courseId={selectedId} modules={modules} />
+								)}
 							</LoadQuery>
 						</div>
 					</div>

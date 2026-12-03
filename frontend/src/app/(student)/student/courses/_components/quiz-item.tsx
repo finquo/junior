@@ -1,28 +1,35 @@
 "use client";
 
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Alert, AlertDescription, AlertTitle } from "design/ui/alert";
 import {
 	Attachment,
-	AttachmentAction,
 	AttachmentActions,
 	AttachmentContent,
 	AttachmentDescription,
 	AttachmentMedia,
 	AttachmentTitle,
-	AttachmentTrigger,
 } from "design/ui/attachment";
 import { Badge } from "design/ui/badge";
+import { Button } from "design/ui/button";
 import {
 	Dialog,
+	DialogClose,
 	DialogContent,
 	DialogDescription,
+	DialogFooter,
 	DialogHeader,
 	DialogTitle,
 	DialogTrigger,
 } from "design/ui/dialog";
+import {
+	Item,
+	ItemContent,
+	ItemDescription,
+	ItemGroup,
+	ItemTitle,
+} from "design/ui/item";
 import { toast } from "design/ui/toast";
-import { CheckIcon, ListChecksIcon } from "lucide-react";
+import { ListChecksIcon } from "lucide-react";
 import { api, refetchAPIs } from "@/hooks/api";
 import type { API_Returns } from "@/lib/api";
 import { LoadQuery } from "../../../_components/load-query";
@@ -30,11 +37,53 @@ import { QuizAnswerForm } from "./quiz";
 
 type QuizQuestion =
 	API_Returns["student"]["getCourseVideoGroups"][number]["quiz"][number];
+type QuizAnswer = API_Returns["core"]["module"]["quizAnswers"][number];
+
+function getQuizState(
+	answers: QuizAnswer[],
+	quiz: QuizQuestion[],
+	canAttempt: boolean,
+) {
+	const hasAnswers = answers.some((answer) =>
+		quiz.some((question) => question.id === answer.questionId),
+	);
+	const hasMissing = quiz.some(
+		(question) => !answers.some((answer) => answer.questionId === question.id),
+	);
+	const needsRetake =
+		hasMissing ||
+		answers.some(
+			(answer) =>
+				quiz.some((question) => question.id === answer.questionId) &&
+				["wrong", "partially_correct", "retake"].includes(answer.status),
+		);
+	const passed =
+		!hasMissing &&
+		quiz.every((question) =>
+			answers.some(
+				(answer) =>
+					answer.questionId === question.id && answer.status === "correct",
+			),
+		);
+	const status = !hasAnswers
+		? canAttempt
+			? "Ready"
+			: "Locked"
+		: needsRetake
+			? "Retake"
+			: passed
+				? "Correct"
+				: "Answered";
+
+	return { hasAnswers, hasMissing, needsRetake, passed, status };
+}
 
 function ModuleQuizForm({
+	courseId,
 	moduleId,
 	questions,
 }: {
+	courseId: string;
 	moduleId: string;
 	questions: QuizQuestion[];
 }) {
@@ -43,6 +92,7 @@ function ModuleQuizForm({
 			onSuccess: () => {
 				void refetchAPIs([
 					api.core.module.quizAnswers.queryKey({ input: { moduleId } }),
+					api.student.getCourseVideoGroups.queryKey({ input: { courseId } }),
 				]);
 				toast.add({ title: "Answers submitted", type: "success" });
 			},
@@ -58,90 +108,176 @@ function ModuleQuizForm({
 	return (
 		<QuizAnswerForm
 			questions={questions}
+			isSubmitting={submit.isPending}
 			onSubmit={(answers) => submit.mutateAsync({ moduleId, answers })}
 		/>
 	);
 }
 
-function ModuleQuizDialog({
-	moduleId,
+function ReadOnlyQuiz({
+	answers,
 	quiz,
-	children,
 }: {
-	moduleId: string;
+	answers: QuizAnswer[];
 	quiz: QuizQuestion[];
-	children: React.ReactElement;
 }) {
 	return (
+		<ItemGroup>
+			{quiz.map((question) => {
+				const answer = answers.find((item) => item.questionId === question.id);
+				const response = answer?.answer?.anwser;
+				const value = Array.isArray(response)
+					? response.join(", ") || "No answer given"
+					: response || "No answer given";
+				const status = answer?.status ?? "pending";
+				const statusLabel =
+					status === "partially_correct" ? "Partially correct" : status;
+
+				return (
+					<Item key={question.id}>
+						<ItemContent>
+							<ItemTitle>{question.question}</ItemTitle>
+							<ItemDescription>Your answer: {value}</ItemDescription>
+						</ItemContent>
+						<Badge variant={status === "correct" ? "teal" : "amber"}>
+							{statusLabel}
+						</Badge>
+					</Item>
+				);
+			})}
+		</ItemGroup>
+	);
+}
+
+function ModuleQuizDialog({
+	courseId,
+	moduleId,
+	moduleUnlocked,
+	quiz,
+	videosAttended,
+	children,
+}: {
+	courseId: string;
+	moduleId: string;
+	moduleUnlocked: boolean;
+	quiz: QuizQuestion[];
+	videosAttended: boolean;
+	children: React.ReactElement;
+}) {
+	const dialogMessage = !videosAttended
+		? "Watch the videos to attend the quiz and unlock next module."
+		: !moduleUnlocked
+			? "Complete the previous module to unlock this quiz."
+			: "Complete the quiz or review your submitted answers.";
+	const quizForm = (
+		<ModuleQuizForm courseId={courseId} moduleId={moduleId} questions={quiz} />
+	);
+
+	return (
 		<Dialog>
-			<DialogTrigger render={children} />
+			<DialogTrigger
+				nativeButton={false}
+				aria-label={
+					moduleUnlocked && videosAttended
+						? "Open module quiz"
+						: "Read quiz requirements"
+				}
+				render={children}
+			/>
 			<DialogContent>
 				<DialogHeader>
 					<DialogTitle>Module Quiz</DialogTitle>
-					<DialogDescription>
-						Answer the questions for this module.
-					</DialogDescription>
+					<DialogDescription>{dialogMessage}</DialogDescription>
 				</DialogHeader>
-				<LoadQuery
-					label="Quiz answers"
-					api={api.core.module.quizAnswers.queryOptions({
-						input: { moduleId },
-					})}
-					empty={() => <ModuleQuizForm moduleId={moduleId} questions={quiz} />}
-				>
-					{() => (
-						<Alert>
-							<AlertTitle>
-								Submitted <Badge variant="teal">Saved</Badge>
-							</AlertTitle>
-							<AlertDescription>
-								Mentor will check your anwsers soon
-							</AlertDescription>
-						</Alert>
-					)}
-				</LoadQuery>
+				{videosAttended && moduleUnlocked && (
+					<LoadQuery
+						label="Quiz answers"
+						api={api.core.module.quizAnswers.queryOptions({
+							input: { moduleId },
+						})}
+						empty={() => quizForm}
+					>
+						{(answers) => {
+							const { hasAnswers, hasMissing, needsRetake } = getQuizState(
+								answers,
+								quiz,
+								videosAttended,
+							);
+							if (!hasAnswers || hasMissing || needsRetake) return quizForm;
+
+							return <ReadOnlyQuiz answers={answers} quiz={quiz} />;
+						}}
+					</LoadQuery>
+				)}
+				<DialogFooter>
+					<DialogClose render={<Button variant="neutral" />}>Close</DialogClose>
+				</DialogFooter>
 			</DialogContent>
 		</Dialog>
 	);
 }
 
 export function ModuleQuizItem({
+	courseId,
 	moduleId,
 	quiz,
+	moduleUnlocked,
+	videosAttended,
 }: {
+	courseId: string;
 	moduleId: string;
 	quiz: QuizQuestion[];
+	moduleUnlocked: boolean;
+	videosAttended: boolean;
 }) {
+	const canAttempt = moduleUnlocked && videosAttended;
 	// Same key as the dialog, so submitting there flips this item to done.
 	const { data: answers = [] } = useQuery(
 		api.core.module.quizAnswers.queryOptions({ input: { moduleId } }),
 	);
-	const isDone = answers.length > 0;
-	const title = isDone ? "Quiz done!" : "Module quiz";
-	const description = isDone
-		? "Your mentor will check your answers soon."
-		: `Answer ${quiz.length} questions to show what you learned.`;
-	const className = isDone ? "w-full bg-chart-4" : "w-full border-dashed";
-
+	const { status } = getQuizState(answers, quiz, canAttempt);
+	const statusVariant =
+		status === "Correct"
+			? "teal"
+			: status === "Retake" || status === "Locked"
+				? "orange"
+				: status === "Ready"
+					? "violet"
+					: "amber";
+	const title = status === "Retake" ? "Retake quiz" : "Module quiz";
+	const description =
+		status === "Locked"
+			? "Finish this module's videos and unlock it to start the quiz."
+			: status === "Ready"
+				? `Answer ${quiz.length} questions to show what you learned.`
+				: status === "Retake"
+					? "Review your answers and try again."
+					: status === "Correct"
+						? "All your answers are correct."
+						: "Your text answers are waiting for mentor review.";
 	return (
-		<Attachment className={className} orientation="horizontal">
-			<AttachmentMedia>
-				<ListChecksIcon />
-			</AttachmentMedia>
-			<AttachmentContent className="flex flex-col">
-				<AttachmentTitle>{title}</AttachmentTitle>
-				<AttachmentDescription>{description}</AttachmentDescription>
-			</AttachmentContent>
-			{isDone && (
+		<ModuleQuizDialog
+			courseId={courseId}
+			moduleId={moduleId}
+			moduleUnlocked={moduleUnlocked}
+			quiz={quiz}
+			videosAttended={videosAttended}
+		>
+			<Attachment
+				className="w-full bg-main text-main-foreground"
+				orientation="horizontal"
+			>
+				<AttachmentMedia>
+					<ListChecksIcon />
+				</AttachmentMedia>
+				<AttachmentContent className="flex flex-col">
+					<AttachmentTitle>{title}</AttachmentTitle>
+					<AttachmentDescription>{description}</AttachmentDescription>
+				</AttachmentContent>
 				<AttachmentActions>
-					<AttachmentAction aria-label="Quiz done">
-						<CheckIcon />
-					</AttachmentAction>
+					<Badge variant={statusVariant}>{status}</Badge>
 				</AttachmentActions>
-			)}
-			<ModuleQuizDialog moduleId={moduleId} quiz={quiz}>
-				<AttachmentTrigger aria-label="Open module quiz" />
-			</ModuleQuizDialog>
-		</Attachment>
+			</Attachment>
+		</ModuleQuizDialog>
 	);
 }
