@@ -48,6 +48,15 @@ const SCORES = [
 	{ name: "Spending smart", score: "10/10", stars: 3 },
 ];
 
+const ITEM_VARIANTS = [
+	"default",
+	"main",
+	"amber",
+	"violet",
+	"orange",
+	"teal",
+] as const;
+
 export function Data() {
 	return (
 		<Section title="Data">
@@ -98,6 +107,19 @@ export function Data() {
 					</PaginationItem>
 				</PaginationContent>
 			</Pagination>
+			<div className="flex flex-wrap gap-4">
+				{ITEM_VARIANTS.map((variant) => (
+					<Item className="w-full sm:w-56" key={variant} variant={variant}>
+						<ItemMedia variant="icon">
+							<BookOpenIcon />
+						</ItemMedia>
+						<ItemContent>
+							<ItemTitle className="capitalize">{variant}</ItemTitle>
+							<ItemDescription>Item variant</ItemDescription>
+						</ItemContent>
+					</Item>
+				))}
+			</div>
 			<div className="grid gap-4 md:grid-cols-2">
 				<div className="flex flex-col gap-4">
 					<Item>

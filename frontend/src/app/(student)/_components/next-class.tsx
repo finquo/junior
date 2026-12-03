@@ -13,13 +13,6 @@ import {
 	CardTitle,
 } from "design/ui/card";
 import {
-	Empty,
-	EmptyDescription,
-	EmptyHeader,
-	EmptyMedia,
-	EmptyTitle,
-} from "design/ui/empty";
-import {
 	Item,
 	ItemContent,
 	ItemDescription,
@@ -38,25 +31,7 @@ import { slotLabel, slotVariant } from "./slot-status";
 type SlotRecord = API_Returns["student"]["getSlots"][number];
 
 export function NextClass({ slot }: { slot: SlotRecord | undefined }) {
-	if (!slot) {
-		return (
-			<Card>
-				<CardContent>
-					<Empty>
-						<EmptyHeader>
-							<EmptyMedia variant="icon">
-								<CalendarClockIcon />
-							</EmptyMedia>
-							<EmptyTitle>No class booked yet</EmptyTitle>
-							<EmptyDescription>
-								When your next class is booked, it will show up right here.
-							</EmptyDescription>
-						</EmptyHeader>
-					</Empty>
-				</CardContent>
-			</Card>
-		);
-	}
+	if (!slot) return null;
 
 	const startsIn = formatDistanceToNow(new Date(slot.startTime), {
 		addSuffix: true,

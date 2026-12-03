@@ -78,7 +78,7 @@ export function StudentSidebar() {
 	const items = useNavItems();
 
 	return (
-		<Sidebar collapsible="icon">
+		<Sidebar collapsible="none">
 			<SidebarHeader>
 				<Link
 					href="/student"

@@ -3,13 +3,13 @@
 import { api } from "@/hooks/api";
 import type { API_Returns } from "@/lib/api";
 import { LoadQuery } from "../../_components/load-query";
+import { NextClass } from "../../_components/next-class";
 import {
 	StudentErrorCard,
 	StudentStateCard,
 } from "../../_components/state-card";
 import { Journey } from "./_components/journey";
 import { MentorCard } from "./_components/mentor";
-import { NextClass } from "./_components/next-class";
 
 type ProgramData = NonNullable<API_Returns["student"]["getProgram"]>;
 type LessonRecord = API_Returns["student"]["getLessons"][number];
@@ -35,7 +35,7 @@ function ProgramView({
 	return (
 		<div className="flex flex-col gap-4">
 			<div className="flex flex-col gap-4">
-				<NextClass slot={upcoming[0]} />
+				{upcoming[0] && <NextClass slot={upcoming[0]} />}
 				<MentorCard />
 			</div>
 			<Journey program={program} lessons={lessons} upcoming={upcoming} />

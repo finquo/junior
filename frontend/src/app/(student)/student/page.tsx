@@ -1,7 +1,5 @@
 "use client";
 
-import { Badge } from "design/ui/badge";
-import { Button } from "design/ui/button";
 import {
 	Card,
 	CardContent,
@@ -11,72 +9,22 @@ import {
 } from "design/ui/card";
 import {
 	Item,
-	ItemActions,
 	ItemContent,
 	ItemDescription,
 	ItemGroup,
 	ItemMedia,
 	ItemTitle,
 } from "design/ui/item";
-import { BookOpenIcon, GraduationCapIcon, SparklesIcon } from "lucide-react";
-import Link from "next/link";
+import { GraduationCapIcon, SparklesIcon } from "lucide-react";
 import { api } from "@/hooks/api";
 import type { API_Returns } from "@/lib/api";
 import { LoadQuery } from "../_components/load-query";
+import { NextClass } from "../_components/next-class";
 import { StudentErrorCard } from "../_components/state-card";
-import ProgramPage from "./program/page";
+import { ContinueLearningCard } from "./_components/continue-learning-card";
+import { TodayGoalCard } from "./_components/today-goal-card";
 
 type Course = API_Returns["student"]["getCourses"][number];
-
-function CoursesCard({ courses }: { courses: Course[] }) {
-	return (
-		<Card>
-			<CardHeader>
-				<CardTitle>Your Courses</CardTitle>
-				<CardDescription>
-					Your scheduler has given you access to these courses.
-				</CardDescription>
-			</CardHeader>
-			<CardContent>
-				<ItemGroup>
-					{courses.map((course) => (
-						<Item key={course.courseId}>
-							<ItemMedia variant="icon">
-								<BookOpenIcon />
-							</ItemMedia>
-							<ItemContent>
-								<ItemTitle>{course.name}</ItemTitle>
-								{course.description && (
-									<ItemDescription>{course.description}</ItemDescription>
-								)}
-								<ItemDescription>
-									{course.moduleCount} modules · {course.videoCount} videos
-								</ItemDescription>
-							</ItemContent>
-							<ItemActions>
-								{course.isExpired && <Badge variant="orange">Expired</Badge>}
-								<Button
-									variant="teal"
-									size="sm"
-									nativeButton={false}
-									render={
-										<Link
-											href={
-												`/student/courses?courseId=${course.courseId}` as "/"
-											}
-										/>
-									}
-								>
-									Open
-								</Button>
-							</ItemActions>
-						</Item>
-					))}
-				</ItemGroup>
-			</CardContent>
-		</Card>
-	);
-}
 
 function WelcomeCard() {
 	return (
@@ -120,7 +68,45 @@ function WelcomeCard() {
 	);
 }
 
-function NoProgramHome() {
+function UpcomingClass() {
+	return (
+		<LoadQuery
+			label="Classes"
+			api={api.student.getSlots.queryOptions()}
+			empty={() => <NextClass slot={undefined} />}
+			error={() => (
+				<StudentErrorCard
+					title="We couldn't load your classes"
+					description="Please try again in a moment."
+				/>
+			)}
+		>
+			{(slots) => {
+				const now = Date.now();
+				const next = slots
+					.filter((slot) => new Date(slot.expectedEndTime).getTime() >= now)
+					.sort(
+						(a, b) =>
+							new Date(a.startTime).getTime() - new Date(b.startTime).getTime(),
+					)[0];
+
+				return <NextClass slot={next} />;
+			}}
+		</LoadQuery>
+	);
+}
+
+function HomeView({ courses }: { courses: Course[] }) {
+	return (
+		<div className="grid items-start gap-4 lg:grid-cols-2">
+			<UpcomingClass />
+			<ContinueLearningCard courses={courses} />
+			<TodayGoalCard courses={courses} />
+		</div>
+	);
+}
+
+export default function Page() {
 	return (
 		<LoadQuery
 			label="Courses"
@@ -133,25 +119,7 @@ function NoProgramHome() {
 				/>
 			)}
 		>
-			{(courses) => <CoursesCard courses={courses} />}
-		</LoadQuery>
-	);
-}
-
-export default function Page() {
-	return (
-		<LoadQuery
-			label="Program"
-			api={api.student.getProgram.queryOptions()}
-			empty={() => <NoProgramHome />}
-			error={() => (
-				<StudentErrorCard
-					title="We couldn't load your program"
-					description="Please try again in a moment."
-				/>
-			)}
-		>
-			{() => <ProgramPage />}
+			{(courses) => <HomeView courses={courses} />}
 		</LoadQuery>
 	);
 }

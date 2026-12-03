@@ -44,7 +44,7 @@ import {
 	PackageIcon,
 } from "lucide-react";
 import type { API_Returns } from "@/lib/api";
-import { slotLabel, slotVariant } from "./slot-status";
+import { slotLabel, slotVariant } from "../../../_components/slot-status";
 
 type ProgramData = NonNullable<API_Returns["student"]["getProgram"]>;
 type LessonRecord = API_Returns["student"]["getLessons"][number];
