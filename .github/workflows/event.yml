@@ -29,6 +29,8 @@ jobs:
 
             - name: Checkout Code
               uses: actions/checkout@v4
+              with:
+                  submodules: recursive
 
             - name: Set up Bun.js
               uses: oven-sh/setup-bun@v2

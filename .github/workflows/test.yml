@@ -41,6 +41,8 @@ jobs:
 
             - name: Checkout
               uses: actions/checkout@v7
+              with:
+                  submodules: recursive
 
             - name: Load environment variables
               id: varlock_json
