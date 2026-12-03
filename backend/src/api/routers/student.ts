@@ -508,6 +508,36 @@ export const studentRouter = {
 						})
 						.onConflictDoNothing(),
 				);
+
+				const modules = await getAPI(
+					"db-student-course-modules-for-completion",
+					db.query.module.findMany({
+						where: { course: video.course },
+						columns: { id: true },
+					}),
+					[],
+				);
+				const completedModules = await getAPI(
+					"db-student-course-module-completions",
+					db.query.studentModuleProgress.findMany({
+						where: {
+							studentId: context.user.id,
+							moduleId: { in: modules.map((module) => module.id) },
+						},
+						columns: { moduleId: true },
+					}),
+					[],
+				);
+
+				if (modules.length > 0 && completedModules.length >= modules.length) {
+					await tryAPI(
+						"db-student-mark-course-complete",
+						db
+							.update(schema.studentCourse)
+							.set({ completed: true })
+							.where(eq(schema.studentCourse.id, enrollment.id)),
+					);
+				}
 			}
 
 			return { success: true, moduleCompleted };

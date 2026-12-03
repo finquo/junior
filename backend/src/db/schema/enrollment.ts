@@ -1,4 +1,5 @@
 import {
+	boolean,
 	char,
 	integer,
 	jsonb,
@@ -43,6 +44,7 @@ export const studentCourse = pgTable(
 
 		enrolledAt: createdAt("enrolled_at"),
 		expiresAt: getTime(),
+		completed: boolean().notNull().default(false),
 
 		amount: integer().notNull().default(0),
 		remaining: integer().notNull().default(0),
