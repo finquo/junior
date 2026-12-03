@@ -18,9 +18,15 @@ const socialLinks: EventTicketSocialLink[] = [
 ];
 
 export async function GET(request: Request) {
-	const logo = await fetch(new URL(LOGO_SRC, request.url)).then((res) =>
-		res.arrayBuffer(),
-	);
+	// Fetch through the public CloudFront domain: the Function URL never serves
+	// static assets, so request.url would 404. Each environment reads its own.
+	const { protocol } = new URL(request.url);
+	const logoUrl = new URL(LOGO_SRC, `${protocol}//${socials.domain}`);
+	const logoRes = await fetch(logoUrl);
+	if (!logoRes.ok) {
+		throw new Error(`Failed to load ${LOGO_SRC}: ${logoRes.status}`);
+	}
+	const logo = await logoRes.arrayBuffer();
 
 	return await getPDF(
 		<EventTicketDocument
