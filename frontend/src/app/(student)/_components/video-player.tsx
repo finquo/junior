@@ -1,6 +1,6 @@
 "use client";
 
-import { HlsJsVideo } from "@videojs/react/media/hlsjs-video";
+import { HlsJsVideo, type HlsSource } from "@videojs/react/media/hlsjs-video";
 import {
 	Video,
 	VideoPlayer as VideoPlayerPrimitive,
@@ -13,10 +13,11 @@ import {
 	EmptyTitle,
 } from "design/ui/empty";
 import { CircleAlertIcon } from "lucide-react";
-import { useRef } from "react";
+import { useMemo, useRef } from "react";
 import { VideoSkin } from "@/components/videojs/video/skin";
 import { getServerBaseUrl } from "@/hooks/url";
 import { LoadQuery } from "./load-query";
+import { useLowData } from "./low-data";
 
 /** Neo copy of `@/components/custom/video-player` for the student area. */
 
@@ -64,8 +65,16 @@ export function VideoPlayer({
 	onEnded?: () => void;
 	onProgress?: (progress: number) => void;
 }) {
+	const lowData = useLowData((state) => state.lowData);
 	const manifestFullUrl = getServerBaseUrl(manifestUrl);
 	const sourceFullUrl = getServerBaseUrl(sourceUrl);
+	const hlsSource = useMemo<HlsSource>(
+		() => ({
+			src: manifestFullUrl,
+			maxAutoResolution: lowData ? "360p" : undefined,
+		}),
+		[manifestFullUrl, lowData],
+	);
 	const resumeProgress =
 		initialProgress > 0 && initialProgress < 100 ? initialProgress : 0;
 	const lastStep = useRef(resumeProgress);
@@ -110,23 +119,33 @@ export function VideoPlayer({
 			}}
 		>
 			{(hasHls) => {
-				const Media = hasHls ? HlsJsVideo : Video;
-				const src = hasHls ? manifestFullUrl : sourceFullUrl;
 				const crossOrigin = hasHls ? "anonymous" : undefined;
 
 				return (
 					<VideoPlayerPrimitive>
 						<VideoSkin className="aspect-video w-full overflow-hidden rounded-3xl border-2 border-border after:border-0">
-							<Media
-								src={src}
-								autoPlay={autoPlay}
-								playsInline
-								preload="metadata"
-								crossOrigin={crossOrigin}
-								onLoadedMetadata={handleLoadedMetadata}
-								onTimeUpdate={handleTimeUpdate}
-								onEnded={onEnded}
-							/>
+							{hasHls ? (
+								<HlsJsVideo
+									source={hlsSource}
+									autoPlay={autoPlay}
+									playsInline
+									preload="metadata"
+									crossOrigin={crossOrigin}
+									onLoadedMetadata={handleLoadedMetadata}
+									onTimeUpdate={handleTimeUpdate}
+									onEnded={onEnded}
+								/>
+							) : (
+								<Video
+									src={sourceFullUrl}
+									autoPlay={autoPlay}
+									playsInline
+									preload="metadata"
+									onLoadedMetadata={handleLoadedMetadata}
+									onTimeUpdate={handleTimeUpdate}
+									onEnded={onEnded}
+								/>
+							)}
 						</VideoSkin>
 					</VideoPlayerPrimitive>
 				);

@@ -13,12 +13,14 @@ import {
 import { Checkbox } from "design/ui/checkbox";
 import {
 	Field,
+	FieldContent,
 	FieldDescription,
 	FieldGroup,
 	FieldLabel,
 	FieldLegend,
 	FieldSet,
 } from "design/ui/field";
+import { Switch } from "design/ui/switch";
 import { toast } from "design/ui/toast";
 import { ToggleGroup, ToggleGroupItem } from "design/ui/toggle-group";
 import { MonitorIcon, MoonIcon, SunIcon } from "lucide-react";
@@ -28,6 +30,7 @@ import type { z } from "zod";
 import { api, refetchAPIs } from "@/hooks/api";
 import type { API_Returns } from "@/lib/api";
 import type { GetFormZod } from "@/lib/utils";
+import { useLowData } from "../../_components/low-data";
 
 type StudentData = NonNullable<API_Returns["student"]["get"]>;
 
@@ -50,6 +53,7 @@ export function SettingsForm({
 }) {
 	const { theme, setTheme } = useTheme();
 	const themeValue = theme ? [theme] : [];
+	const { lowData, setLowData } = useLowData();
 
 	const { mutateAsync, isPending } = useMutation(
 		api.student.update.mutationOptions({
@@ -155,6 +159,23 @@ export function SettingsForm({
 							<FieldDescription>
 								Saved on this device right away.
 							</FieldDescription>
+						</Field>
+
+						<Field orientation="horizontal">
+							<Switch
+								id="onboarding-low-data"
+								checked={lowData}
+								onCheckedChange={setLowData}
+							/>
+							<FieldContent>
+								<FieldLabel htmlFor="onboarding-low-data">
+									Low Data Use
+								</FieldLabel>
+								<FieldDescription>
+									Play videos at the lowest quality to save data. Saved on this
+									device.
+								</FieldDescription>
+							</FieldContent>
 						</Field>
 					</FieldGroup>
 				</CardContent>

@@ -27,11 +27,14 @@ import {
 	MoonIcon,
 	RotateCcwIcon,
 	SunIcon,
+	WifiOffIcon,
+    WifiOffIcon,
 } from "lucide-react";
 import { useTheme } from "next-themes";
 import { api, refetchAPIs } from "@/hooks/api";
 import { authClient, useAuth } from "@/hooks/auth";
 import { FeedbackDialog } from "../../../_components/feedback-dialog";
+import { useLowData } from "../../../_components/low-data";
 
 async function stopImpersonating() {
 	await authClient.admin.stopImpersonating(
@@ -99,6 +102,7 @@ function ResetOnboardingItem() {
 export function SettingsCard() {
 	const { impersonation } = useAuth();
 	const { resolvedTheme, setTheme } = useTheme();
+	const { lowData, setLowData } = useLowData();
 
 	const isDark = resolvedTheme === "dark";
 	const ThemeIcon = isDark ? MoonIcon : SunIcon;
@@ -131,6 +135,24 @@ export function SettingsCard() {
 									setTheme(checked ? "dark" : "light")
 								}
 								aria-label="Dark theme"
+							/>
+						</ItemActions>
+					</Item>
+					<Item>
+						<ItemMedia variant="icon">
+							<WifiOffIcon />
+						</ItemMedia>
+						<ItemContent>
+							<ItemTitle>Low Data Use</ItemTitle>
+							<ItemDescription>
+								Play videos at the lowest quality. Saved on this device.
+							</ItemDescription>
+						</ItemContent>
+						<ItemActions>
+							<Switch
+								checked={lowData}
+								onCheckedChange={setLowData}
+								aria-label="Low data use"
 							/>
 						</ItemActions>
 					</Item>
