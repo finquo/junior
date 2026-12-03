@@ -64,6 +64,8 @@ export const video = pgTable(
 
 		name: text().notNull(),
 		description: text(),
+		tryAt: integer(),
+		quizId: text(),
 
 		createdAt: createdAt(),
 		updatedAt: updatedAt(),

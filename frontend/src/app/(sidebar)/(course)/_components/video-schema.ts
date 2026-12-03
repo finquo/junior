@@ -4,6 +4,8 @@ import { z } from "zod";
 const videoFormSchema = InsertVideoSchema.pick({
 	name: true,
 	description: true,
+	tryAt: true,
+	quizId: true,
 });
 
 export const videoCreateFormSchema = videoFormSchema.partial().extend({

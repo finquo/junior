@@ -120,6 +120,8 @@ export const videoRouter = {
 				module: video.module,
 				name: video.name,
 				description: video.description,
+				tryAt: video.tryAt,
+				quizId: video.quizId,
 				createdAt: video.createdAt,
 				updatedAt: video.updatedAt,
 				courseName: video.courseInfo?.name ?? "Unknown course",
@@ -152,6 +154,15 @@ export const videoRouter = {
 							"Video module must belong to this course",
 						);
 					}
+					if (
+						input.quizId &&
+						!module.quiz?.some((quiz) => quiz.id === input.quizId)
+					) {
+						throw getError(
+							"INPUT_VALIDATION_FAILED",
+							"Video quiz must belong to this module",
+						);
+					}
 
 					const [created] = await tx
 						.insert(schema.video)
@@ -174,11 +185,38 @@ export const videoRouter = {
 		.handler(async ({ input }) => {
 			return await tryAPI(
 				"db-core-update-video",
-				db
-					.update(schema.video)
-					.set(input)
-					.where(eq(schema.video.id, input.id))
-					.returning(),
+				db.transaction(async (tx) => {
+					const video = await tx.query.video.findFirst({
+						where: { id: input.id },
+					});
+					if (!video) throw getError("NOT_FOUND", "Video not found");
+
+					if (input.quizId) {
+						const moduleId = input.module ?? video.module;
+						if (!moduleId) {
+							throw getError(
+								"INPUT_VALIDATION_FAILED",
+								"Video module is required for a quiz",
+							);
+						}
+
+						const module = await tx.query.module.findFirst({
+							where: { id: moduleId },
+						});
+						if (!module?.quiz?.some((quiz) => quiz.id === input.quizId)) {
+							throw getError(
+								"INPUT_VALIDATION_FAILED",
+								"Video quiz must belong to this module",
+							);
+						}
+					}
+
+					return tx
+						.update(schema.video)
+						.set(input)
+						.where(eq(schema.video.id, input.id))
+						.returning();
+				}),
 			);
 		}),
 	delete: getRolesProcedure([...writeRoles])

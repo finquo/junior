@@ -1,7 +1,9 @@
 "use client";
 
 import { HlsJsVideo } from "@videojs/react/media/hlsjs-video";
+import { XIcon } from "lucide-react";
 import { useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
 import {
 	Field,
 	FieldContent,
@@ -12,6 +14,11 @@ import { Slider } from "@/components/ui/slider";
 
 const formatSeconds = (seconds: number) =>
 	new Date(seconds * 1000).toISOString().slice(11, 19);
+
+const thumbnailHelper = (value: number | undefined) =>
+	value === undefined
+		? "Optional. Drag the slider to pick a frame for the thumbnail."
+		: `Frame at ${formatSeconds(value)} will be captured on save.`;
 
 /**
  * Preview a video and pick a whole-second timestamp. The backend captures that
@@ -26,6 +33,10 @@ export function VideoFramePicker({
 	disabled,
 	ignored,
 	hls = false,
+	id = "video-frame",
+	label = "Thumbnail Frame",
+	description,
+	onClear,
 }: {
 	src: string;
 	value: number | undefined;
@@ -33,6 +44,10 @@ export function VideoFramePicker({
 	disabled: boolean;
 	ignored: boolean;
 	hls?: boolean;
+	id?: string;
+	label?: string;
+	description?: string;
+	onClear?: () => void;
 }) {
 	const videoRef = useRef<HTMLVideoElement>(null);
 	const [duration, setDuration] = useState(0);
@@ -41,15 +56,9 @@ export function VideoFramePicker({
 	const max = Math.max(0, Math.floor(duration) - 1);
 	const selected = value ?? 0;
 
-	let description =
-		"Optional. Drag the slider to pick a frame for the thumbnail.";
-	if (value !== undefined) {
-		description = `Frame at ${formatSeconds(value)} will be captured on save.`;
-	}
-	if (ignored) {
-		description =
-			"A thumbnail image is selected, so the picked frame is ignored.";
-	}
+	const helper = ignored
+		? "A thumbnail image is selected, so the picked frame is ignored."
+		: (description ?? thumbnailHelper(value));
 
 	const handleLoadedMetadata = (
 		event: React.SyntheticEvent<HTMLVideoElement>,
@@ -63,8 +72,8 @@ export function VideoFramePicker({
 	return (
 		<Field>
 			<FieldContent>
-				<FieldLabel htmlFor="video-frame">Thumbnail Frame</FieldLabel>
-				<FieldDescription>{description}</FieldDescription>
+				<FieldLabel htmlFor={id}>{label}</FieldLabel>
+				<FieldDescription>{helper}</FieldDescription>
 			</FieldContent>
 			<Media
 				ref={videoRef}
@@ -76,7 +85,7 @@ export function VideoFramePicker({
 				onLoadedMetadata={handleLoadedMetadata}
 			/>
 			<Slider
-				id="video-frame"
+				id={id}
 				min={0}
 				max={max}
 				step={1}
@@ -91,6 +100,18 @@ export function VideoFramePicker({
 			<FieldDescription>
 				{formatSeconds(selected)} / {formatSeconds(Math.floor(duration))}
 			</FieldDescription>
+			{onClear && value !== undefined && (
+				<Button
+					type="button"
+					variant="outline"
+					size="sm"
+					disabled={disabled}
+					onClick={onClear}
+				>
+					<XIcon />
+					Clear
+				</Button>
+			)}
 		</Field>
 	);
 }

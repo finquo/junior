@@ -147,9 +147,16 @@ export const UpdateModuleSchema = createUpdateSchema(schema.module).safeExtend({
 	videos: z.string().array().optional(),
 });
 
-export const SelectVideoSchema = createSelectSchema(schema.video);
-export const InsertVideoSchema = createInsertSchema(schema.video);
-export const UpdateVideoSchema = createUpdateSchema(schema.video);
+const videoTryAtZod = z.number().int().min(0);
+export const SelectVideoSchema = createSelectSchema(schema.video).safeExtend({
+	tryAt: videoTryAtZod.nullable(),
+});
+export const InsertVideoSchema = createInsertSchema(schema.video).safeExtend({
+	tryAt: videoTryAtZod.nullable().optional(),
+});
+export const UpdateVideoSchema = createUpdateSchema(schema.video).safeExtend({
+	tryAt: videoTryAtZod.nullable().optional(),
+});
 
 export const SelectStudentCourseSchema = createSelectSchema(
 	schema.studentCourse,

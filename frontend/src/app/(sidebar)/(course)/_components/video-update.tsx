@@ -29,17 +29,17 @@ import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { api, refetchAPIs } from "@/hooks/api";
-import { LoadQuery } from "@/hooks/load";
-import { getServerBaseUrl } from "@/hooks/url";
 import type { API_Returns } from "@/lib/api";
 import type { GetFormZod } from "@/lib/utils";
 import { VideoFramePicker } from "./video-frame-picker";
+import { VideoQuizSelect } from "./video-quiz-select";
 import { videoUpdateFormSchema } from "./video-schema";
 import {
 	getThumbnailContentType,
 	uploadThumbnail,
 	VideoThumbnailUpload,
 } from "./video-thumbnail-upload";
+import { VideoUpdateSource } from "./video-update-source";
 
 type VideoRecord = API_Returns["core"]["video"]["list"][number];
 
@@ -105,6 +105,8 @@ export function VideoUpdateForm({
 		defaultValues: {
 			name: video.name,
 			description: video.description ?? undefined,
+			tryAt: video.tryAt ?? undefined,
+			quizId: video.quizId ?? undefined,
 		} as z.infer<typeof videoUpdateFormSchema>,
 		validators: {
 			onSubmit: videoUpdateFormSchema as GetFormZod<
@@ -148,6 +150,8 @@ export function VideoUpdateForm({
 				id: video.id,
 				name: value.name.trim(),
 				description: value.description?.trim() || null,
+				tryAt: value.tryAt ?? null,
+				quizId: value.quizId ?? null,
 			});
 		},
 	});
@@ -225,52 +229,52 @@ export function VideoUpdateForm({
 								)}
 							/>
 
-							<LoadQuery
-								label="Video source"
-								api={api.stream.playUrl.queryOptions({
-									input: { videoId: video.id },
-								})}
+							{video.module ? (
+								<form.Field
+									name="quizId"
+									children={(field) => (
+										<VideoQuizSelect
+											moduleId={video.module}
+											value={field.state.value ?? undefined}
+											disabled={isPending}
+											onValueChange={field.handleChange}
+										/>
+									)}
+								/>
+							) : (
+								<Field>
+									<FieldLabel>Quiz</FieldLabel>
+									<FieldDescription>No module assigned.</FieldDescription>
+								</Field>
+							)}
+
+							<VideoUpdateSource
+								videoId={video.id}
+								thumbnailSelected={thumbnail !== null}
+								thumbnailAt={thumbnailAt}
+								onThumbnailAtChange={setThumbnailAt}
+								disabled={isPending}
 							>
-								{(playback) => {
-									const previewUrl = getServerBaseUrl(
-										playback.previewUrl ?? undefined,
-									);
-									return (
-										<LoadQuery
-											label="Video preview"
-											api={{
-												queryKey: ["course-video-preview", previewUrl] as const,
-												queryFn: async () => {
-													const response = await fetch(previewUrl, {
-														method: "HEAD",
-													});
-													return response.ok;
-												},
-												staleTime: Number.POSITIVE_INFINITY,
-												refetchOnWindowFocus: false,
-											}}
-										>
-											{(hasPreview) => {
-												// Fall back to the source MP4 only until HLS exists.
-												const hls = hasPreview === true;
-												const src = hls
-													? previewUrl
-													: getServerBaseUrl(playback.sourceUrl ?? undefined);
-												return (
-													<VideoFramePicker
-														src={src}
-														hls={hls}
-														value={thumbnailAt}
-														onValueChange={setThumbnailAt}
-														disabled={isPending}
-														ignored={thumbnail !== null}
-													/>
-												);
-											}}
-										</LoadQuery>
-									);
-								}}
-							</LoadQuery>
+								{({ src, hls }) => (
+									<form.Field
+										name="tryAt"
+										children={(field) => (
+											<VideoFramePicker
+												src={src}
+												hls={hls}
+												id="video-try-at"
+												label="Try At"
+												description="Optional. The video pauses at this point to show the selected quiz."
+												value={field.state.value ?? undefined}
+												onValueChange={field.handleChange}
+												onClear={() => field.handleChange(undefined)}
+												disabled={isPending}
+												ignored={false}
+											/>
+										)}
+									/>
+								)}
+							</VideoUpdateSource>
 
 							<VideoThumbnailUpload
 								file={thumbnail}

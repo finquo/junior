@@ -27,6 +27,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { api, refetchAPIs } from "@/hooks/api";
 import type { GetFormZod } from "@/lib/utils";
 import { VideoFramePicker } from "../../_components/video-frame-picker";
+import { VideoQuizSelect } from "../../_components/video-quiz-select";
 import { videoCreateFormSchema } from "../../_components/video-schema";
 import {
 	getThumbnailContentType,
@@ -46,6 +47,7 @@ export function VideoCreateForm() {
 	const initialModuleId = searchParams.get("module") ?? undefined;
 
 	const [courseId, setCourseId] = useState(initialCourseId);
+	const [moduleId, setModuleId] = useState(initialModuleId);
 	const [file, setFile] = useState<File | null>(null);
 	const [fileUrl, setFileUrl] = useState<string>();
 	const [thumbnail, setThumbnail] = useState<File | null>(null);
@@ -85,6 +87,8 @@ export function VideoCreateForm() {
 			module: initialModuleId,
 			name: undefined,
 			description: undefined,
+			tryAt: undefined,
+			quizId: undefined,
 		} as z.infer<typeof videoCreateFormSchema>,
 		validators: {
 			onSubmit: videoCreateFormSchema as GetFormZod<
@@ -109,6 +113,8 @@ export function VideoCreateForm() {
 					module: value.module,
 					name: value.name.trim(),
 					description: value.description?.trim() || null,
+					tryAt: value.tryAt ?? null,
+					quizId: value.quizId ?? null,
 				});
 				const id = created?.id;
 				if (!id) throw new Error("Video was created without an id");
@@ -169,6 +175,7 @@ export function VideoCreateForm() {
 		setFile(nextFile);
 		setFileUrl(nextFile ? URL.createObjectURL(nextFile) : undefined);
 		setThumbnailAt(undefined);
+		form.setFieldValue("tryAt", undefined);
 		setProgress(0);
 		setUploadError(null);
 	};
@@ -193,7 +200,9 @@ export function VideoCreateForm() {
 							onValueChange={(val) => {
 								field.handleChange(val);
 								form.setFieldValue("module", undefined);
+								form.setFieldValue("quizId", undefined);
 								setCourseId(val);
+								setModuleId(undefined);
 							}}
 						/>
 					)}
@@ -208,7 +217,11 @@ export function VideoCreateForm() {
 								id={field.name}
 								value={field.state.value}
 								disabled={isPending}
-								onValueChange={field.handleChange}
+								onValueChange={(val) => {
+									field.handleChange(val);
+									form.setFieldValue("quizId", undefined);
+									setModuleId(val);
+								}}
 							/>
 						) : (
 							<Field>
@@ -218,6 +231,25 @@ export function VideoCreateForm() {
 						)
 					}
 				/>
+
+				{moduleId ? (
+					<form.Field
+						name="quizId"
+						children={(field) => (
+							<VideoQuizSelect
+								moduleId={moduleId}
+								value={field.state.value ?? undefined}
+								disabled={isPending}
+								onValueChange={field.handleChange}
+							/>
+						)}
+					/>
+				) : (
+					<Field>
+						<FieldLabel>Quiz</FieldLabel>
+						<FieldDescription>Select a module first.</FieldDescription>
+					</Field>
+				)}
 
 				<form.Field
 					name="name"
@@ -277,6 +309,25 @@ export function VideoCreateForm() {
 					progress={progress}
 					isUploading={isUploading}
 				/>
+
+				{fileUrl && (
+					<form.Field
+						name="tryAt"
+						children={(field) => (
+							<VideoFramePicker
+								src={fileUrl}
+								id="video-try-at"
+								label="Try At"
+								description="Optional. The video pauses at this point to show the selected quiz."
+								value={field.state.value ?? undefined}
+								onValueChange={field.handleChange}
+								onClear={() => field.handleChange(undefined)}
+								disabled={isPending}
+								ignored={false}
+							/>
+						)}
+					/>
+				)}
 
 				<div className="grid items-start gap-4 lg:has-[>:nth-child(2)]:grid-cols-2">
 					{fileUrl && (
