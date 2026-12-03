@@ -387,6 +387,7 @@ export const studentRouter = {
 				canWatch: true as const,
 				reason: null,
 				progress: watch?.progress ?? 0,
+				tryAt: video.tryAt,
 				sourceUrl: getCourseVideoFileUrl(
 					input.videoId,
 					COURSE_VIDEO_SOURCE_PATH,

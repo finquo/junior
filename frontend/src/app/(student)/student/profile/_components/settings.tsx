@@ -28,7 +28,6 @@ import {
 	RotateCcwIcon,
 	SunIcon,
 	WifiOffIcon,
-    WifiOffIcon,
 } from "lucide-react";
 import { useTheme } from "next-themes";
 import { api, refetchAPIs } from "@/hooks/api";

@@ -21,6 +21,9 @@ import { useLowData } from "./low-data";
 
 /** Neo copy of `@/components/custom/video-player` for the student area. */
 
+/** Seconds after `tryAt` during which pausing still shows the prompt. */
+const TRY_WINDOW_SECONDS = 10;
+
 function getPlaybackMessage(reason: string) {
 	switch (reason) {
 		case "expired":
@@ -55,6 +58,8 @@ export function VideoPlayer({
 	manifestUrl,
 	initialProgress = 0,
 	autoPlay = false,
+	tryAt,
+	onPauseAtTry,
 	onEnded,
 	onProgress,
 }: {
@@ -62,6 +67,8 @@ export function VideoPlayer({
 	manifestUrl: string;
 	initialProgress?: number;
 	autoPlay?: boolean;
+	tryAt?: number | null;
+	onPauseAtTry?: (isFullscreen: boolean) => void;
 	onEnded?: () => void;
 	onProgress?: (progress: number) => void;
 }) {
@@ -105,6 +112,35 @@ export function VideoPlayer({
 		onProgress(step);
 	};
 
+	const handlePause = (event: React.SyntheticEvent<HTMLMediaElement>) => {
+		if (tryAt == null || !onPauseAtTry) return;
+
+		const media = event.currentTarget;
+		if (media.ended) return;
+		if (
+			media.currentTime < tryAt ||
+			media.currentTime > tryAt + TRY_WINDOW_SECONDS
+		) {
+			return;
+		}
+
+		const safariMedia = media as HTMLVideoElement & {
+			isFullscreen?: boolean;
+			webkitPresentationMode?: string;
+		};
+		const isFullscreen =
+			document.fullscreenElement != null ||
+			(
+				document as Document & {
+					webkitFullscreenElement?: Element | null;
+				}
+			).webkitFullscreenElement != null ||
+			safariMedia.isFullscreen === true ||
+			safariMedia.webkitPresentationMode === "fullscreen";
+
+		onPauseAtTry(isFullscreen);
+	};
+
 	return (
 		<LoadQuery
 			label="Course video"
@@ -133,6 +169,7 @@ export function VideoPlayer({
 									crossOrigin={crossOrigin}
 									onLoadedMetadata={handleLoadedMetadata}
 									onTimeUpdate={handleTimeUpdate}
+									onPause={handlePause}
 									onEnded={onEnded}
 								/>
 							) : (
@@ -143,6 +180,7 @@ export function VideoPlayer({
 									preload="metadata"
 									onLoadedMetadata={handleLoadedMetadata}
 									onTimeUpdate={handleTimeUpdate}
+									onPause={handlePause}
 									onEnded={onEnded}
 								/>
 							)}
