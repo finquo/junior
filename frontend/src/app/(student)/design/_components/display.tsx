@@ -23,9 +23,28 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "design/ui/tabs";
 import { RocketIcon } from "lucide-react";
 import { Row, Section } from "./section";
 
+const cardVariantNames = [
+	"default",
+	"main",
+	"amber",
+	"violet",
+	"orange",
+	"teal",
+] as const;
+
 export function Display() {
 	return (
 		<Section title="Display">
+			<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+				{cardVariantNames.map((variant) => (
+					<Card key={variant} variant={variant} size="sm">
+						<CardHeader>
+							<CardTitle className="capitalize">{variant}</CardTitle>
+							<CardDescription>{`<Card variant="${variant}">`}</CardDescription>
+						</CardHeader>
+					</Card>
+				))}
+			</div>
 			<div className="grid gap-4 md:grid-cols-2">
 				<Card>
 					<CardHeader>
