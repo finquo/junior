@@ -2,8 +2,16 @@ import { eq } from "drizzle-orm";
 import { Countries, Currencies, Languages, PhoneNumberZod } from "utils";
 import z from "zod";
 import { schema } from "@/db";
+import { createProfileImageUploadURL, hasProfileImage } from "@/profile/bucket";
+import { ProfileImageContentTypeZod } from "@/profile/config";
+import { getProfileImageUrl } from "@/profile/paths";
 import { db } from "@/services";
-import { protectedProcedure, publicProcedure, tryAPI } from "../procedure";
+import {
+	getError,
+	protectedProcedure,
+	publicProcedure,
+	tryAPI,
+} from "../procedure";
 
 export const commonRouter = {
 	getMe: protectedProcedure.handler(async ({ context }) => {
@@ -121,6 +129,38 @@ export const commonRouter = {
 					.returning(),
 			);
 		}),
+	/** Presigned PUT for the caller's own `profile/<userId>` image. */
+	profileImageUploadUrl: protectedProcedure
+		.input(z.object({ contentType: ProfileImageContentTypeZod }))
+		.handler(async ({ input, context }) => ({
+			url: await tryAPI(
+				"aws-s3-presign-profile-image-upload",
+				createProfileImageUploadURL({
+					userId: context.user.id,
+					contentType: input.contentType,
+				}),
+			),
+		})),
+	/** Point `user.image` at the uploaded picture once the PUT has finished. */
+	saveProfileImage: protectedProcedure.handler(async ({ context }) => {
+		const uploaded = await tryAPI(
+			"aws-s3-head-profile-image",
+			hasProfileImage(context.user.id),
+		);
+		if (!uploaded)
+			throw getError("NOT_FOUND", "Profile image not uploaded yet");
+
+		const image = getProfileImageUrl(context.user.id, Date.now());
+		await tryAPI(
+			"db-common-save-profile-image",
+			db
+				.update(schema.user)
+				.set({ image })
+				.where(eq(schema.user.id, context.user.id)),
+		);
+
+		return { image };
+	}),
 	getLanguages: publicProcedure.handler(() => Languages),
 	getCountries: publicProcedure.handler(() => Countries),
 	getCurrencies: publicProcedure.handler(() => Currencies),

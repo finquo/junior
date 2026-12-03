@@ -1,5 +1,6 @@
 "use client";
 
+import { useMutation } from "@tanstack/react-query";
 import { Button } from "design/ui/button";
 import {
 	Card,
@@ -17,15 +18,18 @@ import {
 	ItemMedia,
 	ItemTitle,
 } from "design/ui/item";
+import { Spinner } from "design/ui/spinner";
 import { Switch } from "design/ui/switch";
 import { toast } from "design/ui/toast";
 import {
 	LogOutIcon,
 	MessageSquarePlusIcon,
 	MoonIcon,
+	RotateCcwIcon,
 	SunIcon,
 } from "lucide-react";
 import { useTheme } from "next-themes";
+import { api, refetchAPIs } from "@/hooks/api";
 import { authClient, useAuth } from "@/hooks/auth";
 import { FeedbackDialog } from "../../../_components/feedback-dialog";
 
@@ -53,6 +57,45 @@ async function signOut() {
 	);
 }
 
+/** Dev only: turns onboarding back off; `OnboardingGate` then redirects to it. */
+function ResetOnboardingItem() {
+	const { mutate, isPending } = useMutation(
+		api.student.resetOnboarding.mutationOptions({
+			onSuccess: () => refetchAPIs([api.student.get.queryKey()]),
+			onError: (error) => {
+				toast.add({
+					title: error.message || "Couldn't reset onboarding",
+					type: "error",
+				});
+			},
+		}),
+	);
+
+	if (process.env.NODE_ENV !== "development") return null;
+
+	return (
+		<Item>
+			<ItemMedia variant="icon">
+				<RotateCcwIcon />
+			</ItemMedia>
+			<ItemContent>
+				<ItemTitle>Reset Onboarding</ItemTitle>
+				<ItemDescription>Dev only. Show the onboarding again.</ItemDescription>
+			</ItemContent>
+			<ItemActions>
+				<Button
+					size="sm"
+					variant="amber"
+					disabled={isPending}
+					onClick={() => mutate()}
+				>
+					{isPending && <Spinner />}
+					Reset
+				</Button>
+			</ItemActions>
+		</Item>
+	);
+}
 export function SettingsCard() {
 	const { impersonation } = useAuth();
 	const { resolvedTheme, setTheme } = useTheme();
@@ -109,6 +152,7 @@ export function SettingsCard() {
 							</FeedbackDialog>
 						</ItemActions>
 					</Item>
+					<ResetOnboardingItem />
 					<Item>
 						<ItemMedia variant="icon">
 							<LogOutIcon />

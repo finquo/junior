@@ -1,3 +1,4 @@
+export * from "@/profile/config";
 export * from "@/stream/config";
 export * from "./course";
 export * from "./payment";

@@ -1,5 +1,6 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import { Button } from "design/ui/button";
 import {
 	Card,
@@ -9,9 +10,9 @@ import {
 	CardTitle,
 } from "design/ui/card";
 import { SidebarInset, SidebarProvider } from "design/ui/sidebar";
-import { Toaster } from "design/ui/toast";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { redirect, usePathname } from "next/navigation";
+import { api } from "@/hooks/api";
 import { useAuth } from "@/hooks/auth";
 import { Container } from "../_components/container";
 import { Loader } from "../_components/loader";
@@ -53,6 +54,19 @@ function AuthError({
 	);
 }
 
+/**
+ * First-time students go to `/onboarding` until `student.onboarded` is set.
+ * If `student.get` fails, the pages show their own error states.
+ */
+function OnboardingGate({ children }: { children: React.ReactNode }) {
+	const { data: student, isPending } = useQuery(api.student.get.queryOptions());
+
+	if (isPending) return <Loader />;
+	if (student && !student.onboarded) redirect("/onboarding");
+
+	return children;
+}
+
 export default function Layout({
 	children,
 }: Readonly<{
@@ -83,7 +97,7 @@ export default function Layout({
 		);
 
 	return (
-		<Toaster>
+		<OnboardingGate>
 			<SidebarProvider>
 				<StudentSidebar />
 				<SidebarInset className="min-w-0 bg-background font-base">
@@ -92,6 +106,6 @@ export default function Layout({
 					<StudentBottomNav />
 				</SidebarInset>
 			</SidebarProvider>
-		</Toaster>
+		</OnboardingGate>
 	);
 }

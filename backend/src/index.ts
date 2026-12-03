@@ -13,6 +13,7 @@ import { appRouter } from "@/api";
 import { createContext } from "./api/context";
 import { getOrigin } from "./auth/origin";
 import { bot } from "./chat/whatsapp";
+import { getProfileImageDownloadURL, hasProfileImage } from "./profile/bucket";
 import { auth } from "./services";
 import { courseVideoHlsFileKey, courseVideoSourceKey } from "./stream/paths";
 import {
@@ -109,6 +110,29 @@ app.get("/stream/:token/:videoId", async (c) => {
 	} catch (error) {
 		console.error(error);
 		return c.text("Failed to sign video link", 500);
+	}
+});
+
+// Profile pictures are private. `user.image` holds `/api/profile/<userId>?v=..`,
+// which redirects signed-in users to a short-lived presigned S3 link.
+app.get("/profile/:userId", async (c) => {
+	const userId = c.req.param("userId");
+	if (!userId || !/^[A-Za-z0-9_-]+$/.test(userId)) {
+		return c.text("Invalid user id", 400);
+	}
+
+	const session = await auth.api.getSession({ headers: c.req.raw.headers });
+	if (!session?.user) return c.text("Not signed in", 401);
+
+	try {
+		if (!(await hasProfileImage(userId))) return c.notFound();
+
+		const expiresIn = 3600;
+		c.header("Cache-Control", `private, max-age=${expiresIn - 60}`);
+		return c.redirect(await getProfileImageDownloadURL(userId, expiresIn), 302);
+	} catch (error) {
+		console.error(error);
+		return c.text("Failed to sign profile image link", 500);
 	}
 });
 

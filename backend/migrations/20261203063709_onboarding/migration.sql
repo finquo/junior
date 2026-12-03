@@ -1,0 +1,1 @@
+ALTER TABLE "student" ADD COLUMN "onboarded" boolean DEFAULT false NOT NULL;

@@ -27,12 +27,16 @@ import { z } from "zod";
 import { api } from "@/hooks/api";
 import { authClient, useAuth } from "@/hooks/auth";
 import type { GetFormZod } from "@/lib/utils";
-import { AvatarUpload } from "../../../_components/avatar-upload";
+import {
+	AvatarUpload,
+	uploadProfileImage,
+} from "../../../_components/avatar-upload";
 
 const aboutSchema = z.object({
 	name: z.string().trim().min(1, "Name cannot be empty"),
 	phoneNumber: PhoneNumberZod.optional(),
-	avatar: z.string().nullable(),
+	/** `undefined` keeps the picture, a `File` replaces it, `null` removes it. */
+	avatar: z.instanceof(File).nullable().optional(),
 });
 
 type AboutValues = z.infer<typeof aboutSchema>;
@@ -57,9 +61,11 @@ export function AboutForm() {
 	const { mutateAsync: updateUser, isPending } = useMutation({
 		mutationKey: ["update-profile"],
 		mutationFn: async (value: AboutValues) => {
+			if (value.avatar) await uploadProfileImage(value.avatar);
+
 			const { error } = await authClient.updateUser({
 				name: value.name.trim(),
-				image: value.avatar === null ? null : value.avatar || undefined,
+				image: value.avatar === null ? null : undefined,
 			});
 			if (error) throw error;
 
@@ -83,14 +89,15 @@ export function AboutForm() {
 		defaultValues: {
 			name: user.name,
 			phoneNumber: user.phoneNumber ?? undefined,
-			avatar: user.image ?? null,
+			avatar: undefined,
 		} as AboutValues,
 		validators: {
 			onChange: aboutSchema as GetFormZod<typeof aboutSchema>,
 		},
 		onSubmit: async ({ value }) => {
 			await updateUser(value);
-			form.reset(value);
+			form.reset({ ...value, avatar: undefined });
+			setResetKey((key) => key + 1);
 		},
 	});
 
@@ -116,7 +123,7 @@ export function AboutForm() {
 									<AvatarUpload
 										key={resetKey}
 										defaultAvatar={user.image ?? undefined}
-										onFileChange={(url) => field.handleChange(url)}
+										onFileChange={(_, file) => field.handleChange(file)}
 									/>
 								</Field>
 							)}

@@ -48,6 +48,7 @@ export const student = pgTable(
 		currency: char({ length: 3 })
 			.$type<CurrencyCodes>()
 			.$default(() => "INR"),
+		onboarded: boolean().notNull().default(false),
 		paid: boolean().notNull(),
 		amount: integer().notNull(),
 		remaining: integer()

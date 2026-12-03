@@ -1,22 +1,49 @@
 "use client";
 
+import {
+	PROFILE_IMAGE_CONTENT_TYPES,
+	PROFILE_IMAGE_MAX_SIZE,
+	ProfileImageContentTypeZod,
+} from "backend/config";
 import { cn } from "cn";
 import { Alert, AlertDescription, AlertTitle } from "design/ui/alert";
 import { Button } from "design/ui/button";
 import { CircleAlertIcon, UserIcon, XIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { formatBytes, useFileUpload } from "@/hooks/use-file-upload";
+import { orpc } from "@/lib/api";
+
+/**
+ * Upload a picked picture: presigned PUT to `profile/<userId>`, then point
+ * `user.image` at it. Never save the blob preview URL instead.
+ */
+export async function uploadProfileImage(file: File) {
+	const contentType = ProfileImageContentTypeZod.parse(file.type);
+	const { url } = await orpc.common.profileImageUploadUrl({ contentType });
+	if (!url) throw new Error("Couldn't start the picture upload");
+
+	const res = await fetch(url, {
+		method: "PUT",
+		headers: { "Content-Type": contentType },
+		body: file,
+	});
+	if (!res.ok) throw new Error(`Picture upload failed (${res.status})`);
+
+	await orpc.common.saveProfileImage();
+}
 
 /** Neo copy of `@/components/avatar-upload` for the student area. */
 export function AvatarUpload({
-	maxSize = 2 * 1024 * 1024,
+	maxSize = PROFILE_IMAGE_MAX_SIZE,
 	className,
 	onFileChange,
 	defaultAvatar,
+	accept = PROFILE_IMAGE_CONTENT_TYPES.join(","),
 }: {
 	maxSize?: number;
 	className?: string;
-	onFileChange?: (url: string | null) => void;
+	onFileChange?: (url: string | null, file: File | null) => void;
+	accept?: string;
 	defaultAvatar?: string;
 }) {
 	const [isDefaultRemoved, setIsDefaultRemoved] = useState(false);
@@ -35,7 +62,7 @@ export function AvatarUpload({
 	] = useFileUpload({
 		maxFiles: 1,
 		maxSize,
-		accept: "image/*",
+		accept,
 		multiple: false,
 	});
 
@@ -62,9 +89,12 @@ export function AvatarUpload({
 
 		if (currentFile?.preview) {
 			setIsDefaultRemoved(false);
-			onFileChangeRef.current?.(currentFile.preview);
+			onFileChangeRef.current?.(
+				currentFile.preview,
+				currentFile.file instanceof File ? currentFile.file : null,
+			);
 		} else if (isDefaultRemoved) {
-			onFileChangeRef.current?.(null);
+			onFileChangeRef.current?.(null, null);
 		}
 	}, [currentFile, isDefaultRemoved]);
 
@@ -74,7 +104,7 @@ export function AvatarUpload({
 			removeFile(currentFile.id);
 		}
 		setIsDefaultRemoved(true);
-		onFileChangeRef.current?.(null);
+		onFileChangeRef.current?.(null, null);
 	};
 
 	const status = currentFile
@@ -133,7 +163,7 @@ export function AvatarUpload({
 			<div className="space-y-0.5 text-center">
 				<p className="font-heading text-sm">{status}</p>
 				<p className="font-base text-foreground/70 text-xs">
-					PNG, JPG up to {formatBytes(maxSize)}
+					JPG, PNG or WebP up to {formatBytes(maxSize)}
 				</p>
 			</div>
 

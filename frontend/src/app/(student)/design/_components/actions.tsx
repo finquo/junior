@@ -7,7 +7,15 @@ import { Kbd, KbdGroup } from "design/ui/kbd";
 import { Spinner } from "design/ui/spinner";
 import { Toggle } from "design/ui/toggle";
 import { ToggleGroup, ToggleGroupItem } from "design/ui/toggle-group";
-import { BoldIcon, ItalicIcon, StarIcon, UnderlineIcon } from "lucide-react";
+import {
+	BoldIcon,
+	ItalicIcon,
+	MonitorIcon,
+	MoonIcon,
+	StarIcon,
+	SunIcon,
+	UnderlineIcon,
+} from "lucide-react";
 import { Row, Section } from "./section";
 
 export function Actions() {
@@ -55,6 +63,32 @@ export function Actions() {
 					<ToggleGroupItem value="underline" aria-label="Underline">
 						<UnderlineIcon />
 					</ToggleGroupItem>
+				</ToggleGroup>
+			</Row>
+			<Row>
+				<ToggleGroup defaultValue={["light"]}>
+					<ToggleGroupItem value="light">
+						<SunIcon />
+						Light
+					</ToggleGroupItem>
+					<ToggleGroupItem value="dark">
+						<MoonIcon />
+						Dark
+					</ToggleGroupItem>
+					<ToggleGroupItem value="system">
+						<MonitorIcon />
+						System
+					</ToggleGroupItem>
+				</ToggleGroup>
+				<ToggleGroup defaultValue={["week"]} spacing={0}>
+					<ToggleGroupItem value="day">Day</ToggleGroupItem>
+					<ToggleGroupItem value="week">Week</ToggleGroupItem>
+					<ToggleGroupItem value="month">Month</ToggleGroupItem>
+				</ToggleGroup>
+				<ToggleGroup defaultValue={["md"]} size="sm">
+					<ToggleGroupItem value="sm">Small</ToggleGroupItem>
+					<ToggleGroupItem value="md">Medium</ToggleGroupItem>
+					<ToggleGroupItem value="lg">Large</ToggleGroupItem>
 				</ToggleGroup>
 			</Row>
 			<Row>

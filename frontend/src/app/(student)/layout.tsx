@@ -1,13 +1,19 @@
 import "design/globals.css";
+import { Toaster } from "design/ui/toast";
+import { TooltipProvider } from "design/ui/tooltip";
 
 /**
- * Loads the neo kit for every (student) route. The student auth gate and
- * shell live in `student/layout.tsx`, so `/login` sits outside them.
+ * CSS plus the neo providers for every `(student)` route. The auth gate and
+ * shell live in `student/layout.tsx`.
  */
 export default function Layout({
 	children,
 }: Readonly<{
 	children: React.ReactNode;
 }>) {
-	return children;
+	return (
+		<Toaster>
+			<TooltipProvider>{children}</TooltipProvider>
+		</Toaster>
+	);
 }

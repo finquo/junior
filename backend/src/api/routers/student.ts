@@ -511,6 +511,31 @@ export const studentRouter = {
 
 			return { success: true, moduleCompleted };
 		}),
+	/** Dev helper: turn onboarding back off so it can be tested again. */
+	resetOnboarding: studentProcedure.handler(async ({ context }) => {
+		if (process.env.ENVIRONMENT === "production")
+			throw getError("FORBIDDEN", "Not available in production");
+
+		return await tryAPI(
+			"db-student-reset-onboarding",
+			db
+				.update(schema.student)
+				.set({ onboarded: false })
+				.where(eq(schema.student.id, context.user.id))
+				.returning(),
+		);
+	}),
+	/** Called by the last onboarding step; `student/layout` redirects until it is set. */
+	completeOnboarding: studentProcedure.handler(async ({ context }) => {
+		return await tryAPI(
+			"db-student-complete-onboarding",
+			db
+				.update(schema.student)
+				.set({ onboarded: true })
+				.where(eq(schema.student.id, context.user.id))
+				.returning(),
+		);
+	}),
 	update: studentProcedure
 		.input(
 			UpdateStudentSchema.pick({
@@ -520,6 +545,7 @@ export const studentRouter = {
 				country: true,
 				grade: true,
 				schooling: true,
+				languages: true,
 			}),
 		)
 		.handler(async ({ context, input }) => {
