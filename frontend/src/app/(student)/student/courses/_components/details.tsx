@@ -1,15 +1,10 @@
-import { langFlag, langName } from "language-emoji";
-import { GraduationCapIcon, VideoIcon } from "lucide-react";
-import { getRelateTime } from "utils";
-import { BadgeGroup } from "@/components/custom/badge-group";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "design/ui/badge";
 import {
-	Card,
 	CardContent,
 	CardDescription,
 	CardHeader,
 	CardTitle,
-} from "@/components/ui/card";
+} from "design/ui/card";
 import {
 	Item,
 	ItemActions,
@@ -17,10 +12,21 @@ import {
 	ItemGroup,
 	ItemMedia,
 	ItemTitle,
-} from "@/components/ui/item";
+} from "design/ui/item";
+import { langFlag, langName } from "language-emoji";
+import { GraduationCapIcon, VideoIcon } from "lucide-react";
+import { getRelateTime } from "utils";
 import type { API_Returns } from "@/lib/api";
+import { BadgeGroup } from "../../../_components/badge-group";
 
 type Course = NonNullable<API_Returns["student"]["getCourseMeta"]>;
+
+function getAccessLabel(course: Course) {
+	if (course.isExpired) return "Expired";
+	if (course.expiresAt)
+		return `Accessible for next ${getRelateTime(course.expiresAt, true)}`;
+	return "Lifetime access";
+}
 
 export function Details({
 	course,
@@ -30,6 +36,8 @@ export function Details({
 	children?: React.ReactNode;
 }) {
 	const language = `${langFlag(course.language)} ${langName(course.language)}`;
+	const accessLabel = getAccessLabel(course);
+	const accessVariant = course.isExpired ? "orange" : "teal";
 
 	return (
 		<>
@@ -39,19 +47,13 @@ export function Details({
 					<CardDescription>{course.description}</CardDescription>
 				)}
 				<BadgeGroup>
-					<Badge variant="secondary">{language}</Badge>
-					<Badge variant={course.isExpired ? "destructive" : "success"}>
-						{course.isExpired
-							? "Expired"
-							: course.expiresAt
-								? `Accessible for next ${getRelateTime(course.expiresAt, true)}`
-								: "Lifetime access"}
-					</Badge>
+					<Badge variant="violet">{language}</Badge>
+					<Badge variant={accessVariant}>{accessLabel}</Badge>
 				</BadgeGroup>
 			</CardHeader>
-			<CardContent>
+			<CardContent className="flex flex-col gap-4">
 				<ItemGroup className="flex-row">
-					<Item variant="muted">
+					<Item>
 						<ItemMedia variant="icon">
 							<GraduationCapIcon />
 						</ItemMedia>
@@ -59,10 +61,10 @@ export function Details({
 							<ItemTitle>Total Modules</ItemTitle>
 						</ItemContent>
 						<ItemActions>
-							<Badge>{course.moduleCount}</Badge>
+							<Badge variant="amber">{course.moduleCount}</Badge>
 						</ItemActions>
 					</Item>
-					<Item variant="muted">
+					<Item>
 						<ItemMedia variant="icon">
 							<VideoIcon />
 						</ItemMedia>
@@ -70,7 +72,7 @@ export function Details({
 							<ItemTitle>Total Videos</ItemTitle>
 						</ItemContent>
 						<ItemActions>
-							<Badge>{course.videoCount}</Badge>
+							<Badge variant="main">{course.videoCount}</Badge>
 						</ItemActions>
 					</Item>
 				</ItemGroup>

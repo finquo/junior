@@ -2,24 +2,17 @@
 
 import { type Availability, dayKeys } from "backend/config";
 import { format } from "date-fns";
-import { langFlag, langName } from "language-emoji";
-import {
-	BriefcaseBusinessIcon,
-	CalendarDaysIcon,
-	PhoneIcon,
-} from "lucide-react";
-import { BadgeGroup } from "@/components/custom/badge-group";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { ButtonGroup } from "@/components/ui/button-group";
+import { Avatar, AvatarFallback, AvatarImage } from "design/ui/avatar";
+import { Badge } from "design/ui/badge";
+import { Button } from "design/ui/button";
+import { ButtonGroup } from "design/ui/button-group";
 import {
 	Card,
 	CardContent,
 	CardDescription,
 	CardHeader,
 	CardTitle,
-} from "@/components/ui/card";
+} from "design/ui/card";
 import {
 	Dialog,
 	DialogClose,
@@ -29,13 +22,13 @@ import {
 	DialogHeader,
 	DialogTitle,
 	DialogTrigger,
-} from "@/components/ui/dialog";
+} from "design/ui/dialog";
 import {
 	Empty,
 	EmptyDescription,
 	EmptyHeader,
 	EmptyTitle,
-} from "@/components/ui/empty";
+} from "design/ui/empty";
 import {
 	Item,
 	ItemActions,
@@ -44,10 +37,17 @@ import {
 	ItemGroup,
 	ItemMedia,
 	ItemTitle,
-} from "@/components/ui/item";
+} from "design/ui/item";
+import { langFlag, langName } from "language-emoji";
+import {
+	BriefcaseBusinessIcon,
+	CalendarDaysIcon,
+	PhoneIcon,
+} from "lucide-react";
 import { api } from "@/hooks/api";
-import { LoadQuery } from "@/hooks/load";
 import type { API_Returns } from "@/lib/api";
+import { BadgeGroup } from "../../../_components/badge-group";
+import { LoadQuery } from "../../../_components/load-query";
 import {
 	StudentErrorCard,
 	StudentStateCard,
@@ -63,10 +63,8 @@ function MentorDetailsDialog({ mentor }: { mentor: MentorData }) {
 
 	return (
 		<Dialog>
-			<DialogTrigger asChild>
-				<Button size="sm" variant="outline">
-					More
-				</Button>
+			<DialogTrigger render={<Button size="sm" variant="violet" />}>
+				More
 			</DialogTrigger>
 			<DialogContent>
 				<DialogHeader>
@@ -78,7 +76,7 @@ function MentorDetailsDialog({ mentor }: { mentor: MentorData }) {
 				{availableDays.length > 0 ? (
 					<ItemGroup>
 						{availableDays.map((day) => (
-							<Item key={day} variant="muted" size="sm">
+							<Item key={day} size="sm" className="bg-secondary-background">
 								<ItemMedia variant="icon">
 									<CalendarDaysIcon />
 								</ItemMedia>
@@ -108,10 +106,7 @@ function MentorDetailsDialog({ mentor }: { mentor: MentorData }) {
 				{experiences.length > 0 ? (
 					<ItemGroup>
 						{experiences.map((experience) => (
-							<Item
-								key={`${experience.title}-${experience.startedAt}`}
-								variant="outline"
-							>
+							<Item key={`${experience.title}-${experience.startedAt}`}>
 								<ItemMedia variant="icon">
 									<BriefcaseBusinessIcon />
 								</ItemMedia>
@@ -133,9 +128,7 @@ function MentorDetailsDialog({ mentor }: { mentor: MentorData }) {
 					</ItemGroup>
 				) : null}
 				<DialogFooter>
-					<DialogClose asChild>
-						<Button variant="outline">Close</Button>
-					</DialogClose>
+					<DialogClose render={<Button variant="neutral" />}>Close</DialogClose>
 				</DialogFooter>
 			</DialogContent>
 		</Dialog>
@@ -155,10 +148,10 @@ function MentorView({ mentor }: { mentor: MentorData }) {
 				</CardDescription>
 			</CardHeader>
 			<CardContent>
-				<Item variant="outline">
+				<Item>
 					<ItemMedia>
 						<Avatar size="lg">
-							<AvatarImage src={mentor.image} alt={mentor.name} />
+							<AvatarImage src={mentor.image ?? undefined} alt={mentor.name} />
 							<AvatarFallback>{mentorFallback}</AvatarFallback>
 						</Avatar>
 					</ItemMedia>
@@ -167,7 +160,7 @@ function MentorView({ mentor }: { mentor: MentorData }) {
 						{languages.length > 0 ? (
 							<BadgeGroup>
 								{languages.map((language) => (
-									<Badge key={language} variant="secondary">
+									<Badge key={language} variant="violet">
 										{langFlag(language)} {langName(language)}
 									</Badge>
 								))}
@@ -177,11 +170,14 @@ function MentorView({ mentor }: { mentor: MentorData }) {
 					<ItemActions>
 						<ButtonGroup>
 							{mentor.phoneNumber ? (
-								<Button asChild size="sm">
-									<a href={`tel:${mentor.phoneNumber}`}>
-										<PhoneIcon />
-										Call
-									</a>
+								<Button
+									variant="teal"
+									size="sm"
+									nativeButton={false}
+									render={<a href={`tel:${mentor.phoneNumber}`} />}
+								>
+									<PhoneIcon />
+									Call
 								</Button>
 							) : null}
 							<MentorDetailsDialog mentor={mentor} />

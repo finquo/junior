@@ -1,16 +1,14 @@
 "use client";
 
-import { BookOpenIcon, GraduationCapIcon, SparklesIcon } from "lucide-react";
-import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Badge } from "design/ui/badge";
+import { Button } from "design/ui/button";
 import {
 	Card,
 	CardContent,
 	CardDescription,
 	CardHeader,
 	CardTitle,
-} from "@/components/ui/card";
+} from "design/ui/card";
 import {
 	Item,
 	ItemActions,
@@ -19,10 +17,12 @@ import {
 	ItemGroup,
 	ItemMedia,
 	ItemTitle,
-} from "@/components/ui/item";
+} from "design/ui/item";
+import { BookOpenIcon, GraduationCapIcon, SparklesIcon } from "lucide-react";
+import Link from "next/link";
 import { api } from "@/hooks/api";
-import { LoadQuery } from "@/hooks/load";
 import type { API_Returns } from "@/lib/api";
+import { LoadQuery } from "../_components/load-query";
 import { StudentErrorCard } from "../_components/state-card";
 import ProgramPage from "./program/page";
 
@@ -40,7 +40,7 @@ function CoursesCard({ courses }: { courses: Course[] }) {
 			<CardContent>
 				<ItemGroup>
 					{courses.map((course) => (
-						<Item key={course.courseId} variant="outline">
+						<Item key={course.courseId}>
 							<ItemMedia variant="icon">
 								<BookOpenIcon />
 							</ItemMedia>
@@ -54,15 +54,20 @@ function CoursesCard({ courses }: { courses: Course[] }) {
 								</ItemDescription>
 							</ItemContent>
 							<ItemActions>
-								{course.isExpired && (
-									<Badge variant="destructive">Expired</Badge>
-								)}
-								<Button asChild size="sm">
-									<Link
-										href={`/student/courses?courseId=${course.courseId}` as "/"}
-									>
-										Open
-									</Link>
+								{course.isExpired && <Badge variant="orange">Expired</Badge>}
+								<Button
+									variant="teal"
+									size="sm"
+									nativeButton={false}
+									render={
+										<Link
+											href={
+												`/student/courses?courseId=${course.courseId}` as "/"
+											}
+										/>
+									}
+								>
+									Open
 								</Button>
 							</ItemActions>
 						</Item>
@@ -85,7 +90,7 @@ function WelcomeCard() {
 			</CardHeader>
 			<CardContent>
 				<ItemGroup>
-					<Item variant="muted">
+					<Item className="bg-secondary-background">
 						<ItemMedia variant="icon">
 							<GraduationCapIcon />
 						</ItemMedia>
@@ -97,7 +102,7 @@ function WelcomeCard() {
 							</ItemDescription>
 						</ItemContent>
 					</Item>
-					<Item variant="muted">
+					<Item className="bg-secondary-background">
 						<ItemMedia variant="icon">
 							<SparklesIcon />
 						</ItemMedia>

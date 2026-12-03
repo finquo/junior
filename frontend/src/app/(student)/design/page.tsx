@@ -1,12 +1,17 @@
-import { Button } from "design/ui/button";
+import { Actions } from "./_components/actions";
+import { Data } from "./_components/data";
+import { Display } from "./_components/display";
+import { Forms } from "./_components/forms";
+import { Overlays } from "./_components/overlays";
 
 export default function Page() {
 	return (
-		<div className="flex flex-wrap items-center gap-4">
-			<Button>Default</Button>
-			<Button variant="neutral">Neutral</Button>
-			<Button variant="reverse">Reverse</Button>
-			<Button variant="noShadow">No shadow</Button>
-		</div>
+		<>
+			<Actions />
+			<Forms />
+			<Overlays />
+			<Display />
+			<Data />
+		</>
 	);
 }

@@ -1,0 +1,77 @@
+"use client";
+
+import { Badge } from "design/ui/badge";
+import { Button } from "design/ui/button";
+import { ButtonGroup } from "design/ui/button-group";
+import { Kbd, KbdGroup } from "design/ui/kbd";
+import { Spinner } from "design/ui/spinner";
+import { Toggle } from "design/ui/toggle";
+import { ToggleGroup, ToggleGroupItem } from "design/ui/toggle-group";
+import { BoldIcon, ItalicIcon, StarIcon, UnderlineIcon } from "lucide-react";
+import { Row, Section } from "./section";
+
+export function Actions() {
+	return (
+		<Section title="Actions">
+			<Row>
+				<Button>Default</Button>
+				<Button variant="neutral">Neutral</Button>
+				<Button variant="amber">Amber</Button>
+				<Button variant="violet">Violet</Button>
+				<Button variant="orange">Orange</Button>
+				<Button variant="teal">Teal</Button>
+				<Button variant="reverse">Reverse</Button>
+				<Button variant="noShadow">No shadow</Button>
+				<Button disabled>Disabled</Button>
+			</Row>
+			<Row>
+				<Button size="xs">Extra small</Button>
+				<Button size="sm">Small</Button>
+				<Button size="lg">Large</Button>
+				<Button size="icon" aria-label="Star">
+					<StarIcon />
+				</Button>
+				<Button>
+					<Spinner />
+					Loading
+				</Button>
+			</Row>
+			<Row>
+				<ButtonGroup>
+					<Button variant="neutral">Day</Button>
+					<Button variant="neutral">Week</Button>
+					<Button variant="neutral">Month</Button>
+				</ButtonGroup>
+				<Toggle aria-label="Favourite">
+					<StarIcon />
+				</Toggle>
+				<ToggleGroup multiple>
+					<ToggleGroupItem value="bold" aria-label="Bold">
+						<BoldIcon />
+					</ToggleGroupItem>
+					<ToggleGroupItem value="italic" aria-label="Italic">
+						<ItalicIcon />
+					</ToggleGroupItem>
+					<ToggleGroupItem value="underline" aria-label="Underline">
+						<UnderlineIcon />
+					</ToggleGroupItem>
+				</ToggleGroup>
+			</Row>
+			<Row>
+				<Badge>Default</Badge>
+				<Badge variant="neutral">Neutral</Badge>
+				<Badge variant="main">Main</Badge>
+				<Badge variant="amber">Amber</Badge>
+				<Badge variant="violet">Violet</Badge>
+				<Badge variant="orange">Orange</Badge>
+				<Badge variant="teal">Teal</Badge>
+				<Badge className="bg-chart-3">Violet</Badge>
+				<Badge className="bg-chart-4">Orange</Badge>
+				<KbdGroup>
+					<Kbd>⌘</Kbd>
+					<Kbd>K</Kbd>
+				</KbdGroup>
+			</Row>
+		</Section>
+	);
+}

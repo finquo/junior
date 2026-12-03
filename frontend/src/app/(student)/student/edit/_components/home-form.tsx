@@ -4,10 +4,7 @@ import { useForm } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
 import { type Address, addressZod } from "backend/config";
 import { SelectStudentSchema } from "backend/db";
-import { sileo as toast } from "sileo";
-import { Countries, type CountryCodes } from "utils";
-import type { z } from "zod";
-import { Button } from "@/components/ui/button";
+import { Button } from "design/ui/button";
 import {
 	Card,
 	CardContent,
@@ -15,9 +12,9 @@ import {
 	CardFooter,
 	CardHeader,
 	CardTitle,
-} from "@/components/ui/card";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+} from "design/ui/card";
+import { Field, FieldGroup, FieldLabel } from "design/ui/field";
+import { Input } from "design/ui/input";
 import {
 	Select,
 	SelectContent,
@@ -25,8 +22,11 @@ import {
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@/components/ui/select";
-import { Spinner } from "@/components/ui/spinner";
+} from "design/ui/select";
+import { Spinner } from "design/ui/spinner";
+import { toast } from "design/ui/toast";
+import { Countries, type CountryCodes } from "utils";
+import type { z } from "zod";
 import { api, refetchAPIs } from "@/hooks/api";
 import type { API_Returns } from "@/lib/api";
 import type { GetFormZod } from "@/lib/utils";
@@ -101,10 +101,13 @@ export function HomeForm({ student }: { student: StudentData }) {
 					api.student.get.queryKey(),
 					api.core.self.student.queryKey(),
 				]);
-				toast.success({ title: "Saved!" });
+				toast.add({ title: "Saved!", type: "success" });
 			},
 			onError: (error) => {
-				toast.error({ title: error.message || "Couldn't save that" });
+				toast.add({
+					title: error.message || "Couldn't save that",
+					type: "error",
+				});
 			},
 		}),
 	);
@@ -120,7 +123,10 @@ export function HomeForm({ student }: { student: StudentData }) {
 		onSubmit: async ({ value }) => {
 			const address = toServerAddress(value.address);
 			if (address === undefined) {
-				toast.error({ title: "Finish the address or clear all of it" });
+				toast.add({
+					title: "Finish the address or clear all of it",
+					type: "error",
+				});
 				return;
 			}
 
@@ -153,7 +159,8 @@ export function HomeForm({ student }: { student: StudentData }) {
 										Country you live in
 									</FieldLabel>
 									<Select
-										value={field.state.value ?? ""}
+										items={countryOptions}
+										value={field.state.value ?? null}
 										disabled={isPending}
 										onValueChange={(val) =>
 											field.handleChange((val as CountryCodes) || null)
@@ -204,10 +211,10 @@ export function HomeForm({ student }: { student: StudentData }) {
 				<form.Subscribe
 					selector={(state) => [state.canSubmit, state.isDirty]}
 					children={([canSubmit, isDirty]) => (
-						<CardFooter className="justify-end">
+						<CardFooter className="justify-end gap-2">
 							<Button
 								type="button"
-								variant="outline"
+								variant="amber"
 								onClick={() => form.reset()}
 								disabled={!isDirty || isPending}
 							>

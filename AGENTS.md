@@ -27,6 +27,7 @@ This root guide covers monorepo-wide rules. Each workspace also has its own guid
 - `backend/AGENTS.md` - backend workspace only: the Hono + oRPC v2 + Better Auth + Drizzle stack, backend commands (including DB/migration rules), request flow and router tree (top-level role routers vs nested `core.*`), procedure builders and authorization, Drizzle schema/Zod conventions, and backend boundaries.
 - `frontend/AGENTS.md` - frontend workspace only: Next.js App Router architecture, oRPC/TanStack Query data patterns, route/layout and component layout, frontend code style tips, the mandatory design-system rules, and the form and table conventions.
 - `packages/AGENTS.md` - shared workspace packages (`utils`, `example`): raw-TypeScript exports, runtime constraints, and how consumers import them.
+- `design/AGENTS.md` - the `design` workspace (git submodule): the neobrutalism component kit for the student area. How components are installed from the `@neo` registry, animated with Animate UI, imported by the frontend as `design/*`, the `#/*` internal alias, the CSS token conflicts with the frontend and how to fix them, and the visual language to keep consistent.
 - `infra/AGENTS.md` - the OpenTofu roots (`app`, `state`), environments, deploy flows, and HCL conventions.
 
 Workspace guides refine this root guide; where they are more specific, follow the workspace guide. The deeper frontend references live in `frontend/skills/{ui,form,table}.md`.

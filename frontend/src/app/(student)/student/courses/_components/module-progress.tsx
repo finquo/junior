@@ -1,9 +1,8 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { RefreshCwIcon, TrophyIcon } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Badge } from "design/ui/badge";
+import { Button } from "design/ui/button";
 import {
 	Item,
 	ItemActions,
@@ -11,9 +10,10 @@ import {
 	ItemDescription,
 	ItemMedia,
 	ItemTitle,
-} from "@/components/ui/item";
-import { Progress } from "@/components/ui/progress";
-import { Spinner } from "@/components/ui/spinner";
+} from "design/ui/item";
+import { Progress } from "design/ui/progress";
+import { Spinner } from "design/ui/spinner";
+import { RefreshCwIcon, TrophyIcon } from "lucide-react";
 import { api } from "@/hooks/api";
 import type { API_Returns } from "@/lib/api";
 
@@ -40,17 +40,16 @@ export function ModuleProgress({ module }: { module: Group }) {
 			: done === 0 && percent === 0
 				? `${count} videos to watch`
 				: `${done} of ${count} videos done`;
+	const badgeVariant = percent >= 100 ? "teal" : "amber";
 
 	return (
-		<Item variant="muted" size="xs">
+		<Item size="xs">
 			<ItemContent>
 				<ItemDescription>{label}</ItemDescription>
 				<Progress aria-label="Module progress" value={percent} />
 			</ItemContent>
 			<ItemActions>
-				<Badge variant={percent >= 100 ? "success" : "secondary"}>
-					{percent}%
-				</Badge>
+				<Badge variant={badgeVariant}>{percent}%</Badge>
 			</ItemActions>
 		</Item>
 	);
@@ -63,9 +62,10 @@ export function CourseProgress({ modules }: { modules: Group[] }) {
 		videos.length > 0 ? Math.round((watched / videos.length) * 100) : 0;
 	const title =
 		percent >= 100 ? "You watched every video!" : "Your course progress";
+	const badgeVariant = percent >= 100 ? "teal" : "amber";
 
 	return (
-		<Item variant="outline">
+		<Item>
 			<ItemMedia variant="icon">
 				<TrophyIcon />
 			</ItemMedia>
@@ -77,9 +77,7 @@ export function CourseProgress({ modules }: { modules: Group[] }) {
 				<Progress aria-label="Course progress" value={percent} />
 			</ItemContent>
 			<ItemActions>
-				<Badge variant={percent >= 100 ? "success" : "secondary"}>
-					{percent}%
-				</Badge>
+				<Badge variant={badgeVariant}>{percent}%</Badge>
 			</ItemActions>
 		</Item>
 	);
@@ -94,7 +92,7 @@ export function RefreshModules({ courseId }: { courseId: string }) {
 
 	return (
 		<Button
-			variant="outline"
+			variant="violet"
 			size="sm"
 			disabled={isFetching}
 			onClick={() => refetch()}

@@ -1,0 +1,136 @@
+"use client";
+
+import { HlsJsVideo } from "@videojs/react/media/hlsjs-video";
+import {
+	Video,
+	VideoPlayer as VideoPlayerPrimitive,
+} from "@videojs/react/video";
+import {
+	Empty,
+	EmptyDescription,
+	EmptyHeader,
+	EmptyMedia,
+	EmptyTitle,
+} from "design/ui/empty";
+import { CircleAlertIcon } from "lucide-react";
+import { useRef } from "react";
+import { VideoSkin } from "@/components/videojs/video/skin";
+import { getServerBaseUrl } from "@/hooks/url";
+import { LoadQuery } from "./load-query";
+
+/** Neo copy of `@/components/custom/video-player` for the student area. */
+
+function getPlaybackMessage(reason: string) {
+	switch (reason) {
+		case "expired":
+			return "Your access to this course has expired. You can still view the course details.";
+		case "locked":
+			return "This module is locked. Watch the previous module and wait for its unlock gap.";
+		case "not_enrolled":
+			return "This course is not assigned to your account.";
+		case "not_found":
+			return "This video could not be found.";
+		default:
+			return "This playback link is not available.";
+	}
+}
+
+export function PlaybackNotice({ reason }: { reason: string }) {
+	return (
+		<Empty>
+			<EmptyHeader>
+				<EmptyMedia variant="icon">
+					<CircleAlertIcon />
+				</EmptyMedia>
+				<EmptyTitle>Playback unavailable</EmptyTitle>
+				<EmptyDescription>{getPlaybackMessage(reason)}</EmptyDescription>
+			</EmptyHeader>
+		</Empty>
+	);
+}
+
+export function VideoPlayer({
+	sourceUrl,
+	manifestUrl,
+	initialProgress = 0,
+	autoPlay = false,
+	onEnded,
+	onProgress,
+}: {
+	sourceUrl: string;
+	manifestUrl: string;
+	initialProgress?: number;
+	autoPlay?: boolean;
+	onEnded?: () => void;
+	onProgress?: (progress: number) => void;
+}) {
+	const manifestFullUrl = getServerBaseUrl(manifestUrl);
+	const sourceFullUrl = getServerBaseUrl(sourceUrl);
+	const resumeProgress =
+		initialProgress > 0 && initialProgress < 100 ? initialProgress : 0;
+	const lastStep = useRef(resumeProgress);
+
+	const handleLoadedMetadata = (
+		event: React.SyntheticEvent<HTMLMediaElement>,
+	) => {
+		const media = event.currentTarget;
+		if (resumeProgress <= 0) return;
+		if (!Number.isFinite(media.duration) || media.duration <= 0) return;
+
+		media.currentTime = (media.duration * resumeProgress) / 100;
+	};
+
+	const handleTimeUpdate = (event: React.SyntheticEvent<HTMLMediaElement>) => {
+		if (!onProgress) return;
+
+		const media = event.currentTarget;
+		if (!Number.isFinite(media.duration) || media.duration <= 0) return;
+
+		const step = Math.min(
+			100,
+			Math.floor((media.currentTime / media.duration) * 10) * 10,
+		);
+		if (step <= lastStep.current) return;
+
+		lastStep.current = step;
+		onProgress(step);
+	};
+
+	return (
+		<LoadQuery
+			label="Course video"
+			api={{
+				queryKey: ["course-video-hls", manifestFullUrl] as const,
+				queryFn: async () => {
+					const response = await fetch(manifestFullUrl, { method: "HEAD" });
+					return response.ok;
+				},
+				staleTime: Number.POSITIVE_INFINITY,
+				refetchOnWindowFocus: false,
+			}}
+		>
+			{(hasHls) => {
+				const Media = hasHls ? HlsJsVideo : Video;
+				const src = hasHls ? manifestFullUrl : sourceFullUrl;
+				const crossOrigin = hasHls ? "anonymous" : undefined;
+
+				return (
+					<VideoPlayerPrimitive>
+						<VideoSkin className="aspect-video w-full overflow-hidden rounded-3xl border-2 border-border after:border-0">
+							<Media
+								src={src}
+								autoPlay={autoPlay}
+								playsInline
+								preload="metadata"
+								crossOrigin={crossOrigin}
+								onLoadedMetadata={handleLoadedMetadata}
+								onTimeUpdate={handleTimeUpdate}
+								onEnded={onEnded}
+							/>
+						</VideoSkin>
+					</VideoPlayerPrimitive>
+				);
+			}}
+		</LoadQuery>
+	);
+}

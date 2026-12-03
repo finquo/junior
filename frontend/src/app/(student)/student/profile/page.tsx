@@ -1,6 +1,27 @@
 "use client";
 
 import { format } from "date-fns";
+import { Avatar, AvatarFallback, AvatarImage } from "design/ui/avatar";
+import { Badge } from "design/ui/badge";
+import { Button } from "design/ui/button";
+import {
+	Card,
+	CardAction,
+	CardContent,
+	CardDescription,
+	CardHeader,
+	CardTitle,
+} from "design/ui/card";
+import {
+	Item,
+	ItemActions,
+	ItemContent,
+	ItemDescription,
+	ItemGroup,
+	ItemMedia,
+	ItemTitle,
+} from "design/ui/item";
+import { Skeleton } from "design/ui/skeleton";
 import { langFlag, langName } from "language-emoji";
 import {
 	CalendarIcon,
@@ -11,37 +32,16 @@ import {
 	UserRoundIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { BadgeGroup } from "@/components/custom/badge-group";
-import Loader from "@/components/loader";
-import { PhoneNumberBadge } from "@/components/phone-badge";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import {
-	Card,
-	CardAction,
-	CardContent,
-	CardDescription,
-	CardHeader,
-	CardTitle,
-} from "@/components/ui/card";
-import {
-	Item,
-	ItemActions,
-	ItemContent,
-	ItemDescription,
-	ItemGroup,
-	ItemMedia,
-	ItemTitle,
-} from "@/components/ui/item";
-import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/hooks/api";
 import { useAuth } from "@/hooks/auth";
-import { LoadQuery } from "@/hooks/load";
 import { FetchUser } from "@/hooks/user";
 import type { API_Returns } from "@/lib/api";
 import type { USER } from "@/lib/auth";
 import { snakeToTitleCase } from "@/lib/utils";
+import { BadgeGroup } from "../../_components/badge-group";
+import { LoadQuery } from "../../_components/load-query";
+import { Loader } from "../../_components/loader";
+import { PhoneNumberBadge } from "../../_components/phone-badge";
 import {
 	StudentErrorCard,
 	StudentStateCard,
@@ -62,18 +62,20 @@ function ProfileView({
 	const userFallback = user.name.trim().charAt(0).toUpperCase() || "U";
 
 	return (
-		<div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+		<div className="flex flex-col gap-4">
 			<div className="flex flex-col gap-4">
 				<Card>
 					<CardHeader>
 						<CardTitle>Profile</CardTitle>
 						<CardDescription>What your student record holds</CardDescription>
 						<CardAction>
-							<Button asChild size="sm">
-								<Link href="/student/edit">
-									<UserPenIcon />
-									Edit Profile
-								</Link>
+							<Button
+								size="sm"
+								nativeButton={false}
+								render={<Link href="/student/edit" />}
+							>
+								<UserPenIcon />
+								Edit Profile
 							</Button>
 						</CardAction>
 					</CardHeader>
@@ -81,7 +83,7 @@ function ProfileView({
 						<Item>
 							<ItemMedia>
 								<Avatar size="lg">
-									<AvatarImage src={user.image} alt={user.name} />
+									<AvatarImage src={user.image ?? undefined} alt={user.name} />
 									<AvatarFallback>{userFallback}</AvatarFallback>
 								</Avatar>
 							</ItemMedia>
@@ -95,8 +97,8 @@ function ProfileView({
 
 				<Card>
 					<CardContent>
-						<ItemGroup className="lg:grid lg:grid-cols-2">
-							<Item variant="muted">
+						<ItemGroup>
+							<Item className="bg-secondary-background">
 								<ItemMedia variant="icon">
 									<UserRoundIcon />
 								</ItemMedia>
@@ -116,12 +118,14 @@ function ProfileView({
 												<ItemDescription>{mentor.name}</ItemDescription>
 											</ItemContent>
 											<ItemActions>
-												<PhoneNumberBadge
-													phoneNumber={mentor.phoneNumber}
-													variant={"default"}
-												/>
-												<Button asChild size="sm">
-													<Link href="/student/program">View</Link>
+												<PhoneNumberBadge phoneNumber={mentor.phoneNumber} />
+												<Button
+													variant="violet"
+													size="sm"
+													nativeButton={false}
+													render={<Link href="/student/program" />}
+												>
+													View
 												</Button>
 											</ItemActions>
 										</>
@@ -129,7 +133,7 @@ function ProfileView({
 								</FetchUser>
 							</Item>
 
-							<Item variant="outline">
+							<Item>
 								<ItemMedia variant="icon">
 									<UserRoundIcon />
 								</ItemMedia>
@@ -147,7 +151,6 @@ function ProfileView({
 											<ItemActions>
 												<PhoneNumberBadge
 													phoneNumber={supervisor.phoneNumber}
-													variant={"default"}
 												/>
 											</ItemActions>
 										</>
@@ -156,7 +159,7 @@ function ProfileView({
 							</Item>
 
 							{student.schooling ? (
-								<Item variant="outline">
+								<Item>
 									<ItemMedia variant="icon">
 										<GraduationCapIcon />
 									</ItemMedia>
@@ -170,7 +173,7 @@ function ProfileView({
 							) : null}
 
 							{languages.length > 0 ? (
-								<Item variant="outline">
+								<Item>
 									<ItemMedia variant="icon">
 										<LanguagesIcon />
 									</ItemMedia>
@@ -180,7 +183,7 @@ function ProfileView({
 									<ItemActions>
 										<BadgeGroup>
 											{languages.map((language) => (
-												<Badge key={language} variant="secondary">
+												<Badge key={language} variant="violet">
 													{langFlag(language)} {langName(language)}
 												</Badge>
 											))}
@@ -190,7 +193,7 @@ function ProfileView({
 							) : null}
 
 							{address ? (
-								<Item variant="outline">
+								<Item>
 									<ItemMedia variant="icon">
 										<MapPinIcon />
 									</ItemMedia>
@@ -212,7 +215,7 @@ function ProfileView({
 								</Item>
 							) : null}
 
-							<Item variant="outline">
+							<Item>
 								<ItemMedia variant="icon">
 									<CalendarIcon />
 								</ItemMedia>

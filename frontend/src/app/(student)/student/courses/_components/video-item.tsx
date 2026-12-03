@@ -1,7 +1,5 @@
 "use client";
 
-import { CheckIcon, CirclePlayIcon, LockIcon } from "lucide-react";
-import { useQueryState } from "nuqs";
 import {
 	Attachment,
 	AttachmentAction,
@@ -11,9 +9,11 @@ import {
 	AttachmentMedia,
 	AttachmentTitle,
 	AttachmentTrigger,
-} from "@/components/ui/attachment";
-import { Badge } from "@/components/ui/badge";
-import { Progress } from "@/components/ui/progress";
+} from "design/ui/attachment";
+import { Badge } from "design/ui/badge";
+import { Progress } from "design/ui/progress";
+import { CheckIcon, LockIcon } from "lucide-react";
+import { useQueryState } from "nuqs";
 import type { API_Returns } from "@/lib/api";
 
 type Video =
@@ -29,11 +29,7 @@ export function ModuleLockedItem({
 		: "Finish the module before to open this.";
 
 	return (
-		<Attachment
-			size={"lg"}
-			className="w-full border-2 border-dashed"
-			orientation={"horizontal"}
-		>
+		<Attachment className="w-full border-dashed" orientation="horizontal">
 			<AttachmentMedia>
 				<LockIcon />
 			</AttachmentMedia>
@@ -53,17 +49,16 @@ export function VideoItem({ video }: { video: Video }) {
 	if (video.progress > 0) progressLabel = `${video.progress}% watched`;
 	if (isWatched) progressLabel = "Finished";
 	const thumbnailSrc = video.thumbnailUrl ?? "/banner-blobs.png";
+	const className = isWatched ? "bg-chart-4" : "bg-secondary-background";
 
 	return (
-		<Attachment
-			size={"lg"}
-			className={isWatched ? "border-2 border-primary" : "border-2 bg-muted"}
-			orientation={"thumbnail"}
-		>
-			<AttachmentMedia variant={"thumbnail"}>
+		<Attachment className={className} orientation="horizontal">
+			<AttachmentMedia variant="image" className="aspect-video w-40">
 				<img src={thumbnailSrc} alt={video.name} />
 				{isPlaying && (
-					<Badge className="absolute top-1 left-1">Now playing</Badge>
+					<Badge variant="amber" className="absolute top-1 left-1">
+						Now playing
+					</Badge>
 				)}
 			</AttachmentMedia>
 			<AttachmentContent className="flex flex-col">

@@ -1,12 +1,9 @@
 "use client";
 
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { ClapperboardIcon, SkipForwardIcon } from "lucide-react";
-import { useQueryState } from "nuqs";
-import { PlaybackNotice, VideoPlayer } from "@/components/custom/video-player";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Button } from "design/ui/button";
+import { Card, CardContent } from "design/ui/card";
+import { Field, FieldLabel } from "design/ui/field";
 import {
 	Item,
 	ItemActions,
@@ -14,10 +11,13 @@ import {
 	ItemDescription,
 	ItemMedia,
 	ItemTitle,
-} from "@/components/ui/item";
-import { Switch } from "@/components/ui/switch";
+} from "design/ui/item";
+import { Switch } from "design/ui/switch";
+import { ClapperboardIcon, RotateCcwIcon, SkipForwardIcon } from "lucide-react";
+import { useQueryState } from "nuqs";
 import { api, refetchAPIs } from "@/hooks/api";
-import { LoadQuery } from "@/hooks/load";
+import { LoadQuery } from "../../../_components/load-query";
+import { PlaybackNotice, VideoPlayer } from "../../../_components/video-player";
 import { useAutoPlay } from "./autoplay";
 
 export function StudentCourseVideoPlayer({
@@ -39,12 +39,18 @@ export function StudentCourseVideoPlayer({
 	const nextVideo = videos
 		.slice(index + 1)
 		.find((v) => index >= 0 && v.canWatch);
+	// Same rule as the timeline's auto-resume: first started-but-unfinished video.
+	const continueVideo = videos.find(
+		(v) => v.id !== videoId && v.canWatch && v.progress > 0 && v.progress < 100,
+	);
 
-	// Clear the picked module so the timeline follows the next video's module.
-	const playNext = () => {
-		if (!nextVideo) return;
+	// Clear the picked module so the timeline follows the new video's module.
+	const play = (id: string) => {
 		setModuleId(null);
-		setVideoId(nextVideo.id);
+		setVideoId(id);
+	};
+	const playNext = () => {
+		if (nextVideo) play(nextVideo.id);
 	};
 	const updateProgress = useMutation(
 		api.student.updateVideoProgress.mutationOptions({
@@ -75,8 +81,8 @@ export function StudentCourseVideoPlayer({
 				refetchOnWindowFocus: false,
 			})}
 			wrapper={(c) => (
-				<Card size="xs">
-					<CardContent>{c}</CardContent>
+				<Card size="sm">
+					<CardContent className="flex flex-col gap-4">{c}</CardContent>
 				</Card>
 			)}
 		>
@@ -106,7 +112,7 @@ export function StudentCourseVideoPlayer({
 							}
 						/>
 						{video && (
-							<Item variant="outline">
+							<Item>
 								<ItemMedia variant="icon">
 									<ClapperboardIcon />
 								</ItemMedia>
@@ -122,6 +128,27 @@ export function StudentCourseVideoPlayer({
 										/>
 										<FieldLabel htmlFor="course-autoplay">Auto play</FieldLabel>
 									</Field>
+								</ItemActions>
+								{video.description && (
+									<ItemDescription className="line-clamp-none w-full whitespace-pre-line">
+										{video.description}
+									</ItemDescription>
+								)}
+							</Item>
+						)}
+						{(nextVideo || continueVideo) && (
+							<Item>
+								<ItemActions>
+									{continueVideo && (
+										<Button
+											size="sm"
+											variant="amber"
+											onClick={() => play(continueVideo.id)}
+										>
+											<RotateCcwIcon />
+											Continue learning
+										</Button>
+									)}
 									{nextVideo && (
 										<Button size="sm" onClick={playNext}>
 											Next video
@@ -129,11 +156,6 @@ export function StudentCourseVideoPlayer({
 										</Button>
 									)}
 								</ItemActions>
-								{video.description && (
-									<ItemDescription className="line-clamp-none w-full whitespace-pre-line">
-										{video.description}
-									</ItemDescription>
-								)}
 							</Item>
 						)}
 					</>

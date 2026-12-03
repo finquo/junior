@@ -1,4 +1,3 @@
-import type { QuizQuestion } from "@/components/custom/quiz";
 import {
 	Questionnaire,
 	QuestionnaireActions,
@@ -12,7 +11,8 @@ import {
 	QuestionnaireProgress,
 	QuestionnaireSubmit,
 	QuestionnaireTitle,
-} from "@/components/ui/questionnaire";
+} from "design/ui/questionnaire";
+import type { QuizQuestion } from "@/components/custom/quiz";
 import type { API_Params } from "@/lib/api";
 
 type QuizAnswer = API_Params["core"]["module"]["quizSubmit"]["answers"][number];

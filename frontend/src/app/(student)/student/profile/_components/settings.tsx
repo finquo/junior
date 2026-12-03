@@ -1,22 +1,13 @@
 "use client";
 
-import {
-	LogOutIcon,
-	MessageSquarePlusIcon,
-	MoonIcon,
-	SunIcon,
-} from "lucide-react";
-import { useTheme } from "next-themes";
-import { sileo as toast } from "sileo";
-import { FeedbackDialog } from "@/components/custom/feedback-dialog";
-import { Button } from "@/components/ui/button";
+import { Button } from "design/ui/button";
 import {
 	Card,
 	CardContent,
 	CardDescription,
 	CardHeader,
 	CardTitle,
-} from "@/components/ui/card";
+} from "design/ui/card";
 import {
 	Item,
 	ItemActions,
@@ -25,9 +16,18 @@ import {
 	ItemGroup,
 	ItemMedia,
 	ItemTitle,
-} from "@/components/ui/item";
-import { Switch } from "@/components/ui/switch";
+} from "design/ui/item";
+import { Switch } from "design/ui/switch";
+import { toast } from "design/ui/toast";
+import {
+	LogOutIcon,
+	MessageSquarePlusIcon,
+	MoonIcon,
+	SunIcon,
+} from "lucide-react";
+import { useTheme } from "next-themes";
 import { authClient, useAuth } from "@/hooks/auth";
+import { FeedbackDialog } from "../../../_components/feedback-dialog";
 
 async function stopImpersonating() {
 	await authClient.admin.stopImpersonating(
@@ -35,7 +35,7 @@ async function stopImpersonating() {
 		{
 			throw: true,
 			onSuccess: () => {
-				toast.success({ title: "You’re back to your role" });
+				toast.add({ title: "You’re back to your role", type: "success" });
 			},
 		},
 	);
@@ -47,7 +47,7 @@ async function signOut() {
 		{
 			throw: true,
 			onSuccess: () => {
-				toast.success({ title: "You’re signed out" });
+				toast.add({ title: "You’re signed out", type: "success" });
 			},
 		},
 	);
@@ -73,7 +73,7 @@ export function SettingsCard() {
 			</CardHeader>
 			<CardContent>
 				<ItemGroup>
-					<Item variant="outline">
+					<Item>
 						<ItemMedia variant="icon">
 							<ThemeIcon />
 						</ItemMedia>
@@ -91,7 +91,7 @@ export function SettingsCard() {
 							/>
 						</ItemActions>
 					</Item>
-					<Item variant="outline">
+					<Item>
 						<ItemMedia variant="icon">
 							<MessageSquarePlusIcon />
 						</ItemMedia>
@@ -103,13 +103,13 @@ export function SettingsCard() {
 						</ItemContent>
 						<ItemActions>
 							<FeedbackDialog type="dashboard">
-								<Button size="sm" variant="outline">
+								<Button size="sm" variant="violet">
 									Send
 								</Button>
 							</FeedbackDialog>
 						</ItemActions>
 					</Item>
-					<Item variant="outline">
+					<Item>
 						<ItemMedia variant="icon">
 							<LogOutIcon />
 						</ItemMedia>
@@ -120,7 +120,7 @@ export function SettingsCard() {
 						<ItemActions>
 							<Button
 								size="sm"
-								variant="destructive"
+								variant="orange"
 								onClick={() => void sessionAction()}
 							>
 								<LogOutIcon />

@@ -10,19 +10,14 @@ export const slotLabel: Record<SlotStatus, string> = {
 	attended: "Done",
 };
 
+/** Badge colour per slot status (design `Badge` variants). */
 export const slotVariant: Record<
 	SlotStatus,
-	| "default"
-	| "secondary"
-	| "destructive"
-	| "outline"
-	| "success"
-	| "warning"
-	| "info"
+	"main" | "violet" | "amber" | "teal"
 > = {
-	scheduled: "info",
-	request_reschedule: "warning",
-	rescheduled: "warning",
-	started: "success",
-	attended: "default",
+	scheduled: "violet",
+	request_reschedule: "amber",
+	rescheduled: "amber",
+	started: "teal",
+	attended: "main",
 };

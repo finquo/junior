@@ -2,12 +2,7 @@
 
 import { useForm } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
-import { useState } from "react";
-import { sileo as toast } from "sileo";
-import { PhoneNumberZod } from "utils";
-import { z } from "zod";
-import { AvatarUpload } from "@/components/avatar-upload";
-import { Button } from "@/components/ui/button";
+import { Button } from "design/ui/button";
 import {
 	Card,
 	CardContent,
@@ -15,19 +10,24 @@ import {
 	CardFooter,
 	CardHeader,
 	CardTitle,
-} from "@/components/ui/card";
+} from "design/ui/card";
 import {
 	Field,
 	FieldDescription,
 	FieldError,
 	FieldGroup,
 	FieldLabel,
-} from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { Spinner } from "@/components/ui/spinner";
+} from "design/ui/field";
+import { Input } from "design/ui/input";
+import { Spinner } from "design/ui/spinner";
+import { toast } from "design/ui/toast";
+import { useState } from "react";
+import { PhoneNumberZod } from "utils";
+import { z } from "zod";
 import { api } from "@/hooks/api";
 import { authClient, useAuth } from "@/hooks/auth";
 import type { GetFormZod } from "@/lib/utils";
+import { AvatarUpload } from "../../../_components/avatar-upload";
 
 const aboutSchema = z.object({
 	name: z.string().trim().min(1, "Name cannot be empty"),
@@ -69,10 +69,13 @@ export function AboutForm() {
 		},
 		onSuccess: () => {
 			refetch();
-			toast.success({ title: "Saved!" });
+			toast.add({ title: "Saved!", type: "success" });
 		},
 		onError: (error) => {
-			toast.error({ title: error.message || "Couldn't save that" });
+			toast.add({
+				title: error.message || "Couldn't save that",
+				type: "error",
+			});
 		},
 	});
 
@@ -194,10 +197,10 @@ export function AboutForm() {
 				<form.Subscribe
 					selector={(state) => [state.canSubmit, state.isDirty]}
 					children={([canSubmit, isDirty]) => (
-						<CardFooter className="justify-end">
+						<CardFooter className="justify-end gap-2">
 							<Button
 								type="button"
-								variant="outline"
+								variant="amber"
 								onClick={() => {
 									form.reset();
 									setResetKey((key) => key + 1);

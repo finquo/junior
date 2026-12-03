@@ -1,8 +1,18 @@
 "use client";
 
+import { cn } from "cn";
+import { Badge } from "design/ui/badge";
+import {
+	Empty,
+	EmptyDescription,
+	EmptyHeader,
+	EmptyMedia,
+	EmptyTitle,
+} from "design/ui/empty";
 import { CirclePlayIcon, ClapperboardIcon, VideoIcon } from "lucide-react";
 import { useQueryState } from "nuqs";
 import { useEffect } from "react";
+import type { API_Returns } from "@/lib/api";
 import {
 	TimelineAction,
 	TimelineContent,
@@ -12,16 +22,7 @@ import {
 	Timeline as TimelineRoot,
 	TimelineSeparator,
 	TimelineTitle,
-} from "@/components/reui/timeline";
-import { Badge } from "@/components/ui/badge";
-import {
-	Empty,
-	EmptyDescription,
-	EmptyHeader,
-	EmptyMedia,
-	EmptyTitle,
-} from "@/components/ui/empty";
-import type { API_Returns } from "@/lib/api";
+} from "../../../_components/timeline";
 import { ModuleLockBadge } from "./module-lock";
 import { ModuleProgress } from "./module-progress";
 import { ModuleQuizItem } from "./quiz-item";
@@ -76,6 +77,11 @@ export function Timeline({ modules }: { modules: Modules }) {
 					const isAttended = module.status === "attended";
 					const isSelected = module.id === selected?.id;
 					const isOpen = isSelected;
+					// Collapsed: stretch the title button over the whole item so a click anywhere opens it.
+					const titleClass = cn(
+						"cursor-pointer text-start",
+						!isOpen && "after:absolute after:inset-0 after:content-['']",
+					);
 					const isPlaying = module.videos.some((v) => v.id === videoId);
 					const emptyState =
 						module.videos.length === 0 ? (
@@ -97,20 +103,22 @@ export function Timeline({ modules }: { modules: Modules }) {
 							<TimelineIndicator />
 							<TimelineSeparator />
 							<TimelineHeader>
-								<TimelineTitle asChild>
-									<button
-										type="button"
-										className="cursor-pointer text-start"
-										aria-expanded={isOpen}
-										onClick={() => setModuleId(module.id)}
-									>
-										{`Module ${module.position}: ${module.name}`}
-									</button>
+								<TimelineTitle
+									render={
+										<button
+											type="button"
+											className={titleClass}
+											aria-expanded={isOpen}
+											onClick={() => setModuleId(module.id)}
+										/>
+									}
+								>
+									{`Module ${module.position}: ${module.name}`}
 								</TimelineTitle>
 								{(module.locked || isPlaying) && (
 									<TimelineAction>
 										{isPlaying && (
-											<Badge variant="info">
+											<Badge variant="amber">
 												<CirclePlayIcon />
 												Now playing
 											</Badge>

@@ -1,7 +1,7 @@
 "use client";
 
-import Loader from "@/components/loader";
 import { useAuth } from "@/hooks/auth";
+import { Loader } from "../../_components/loader";
 
 export default function Page() {
 	const { user } = useAuth();

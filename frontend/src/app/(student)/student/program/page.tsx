@@ -1,8 +1,8 @@
 "use client";
 
 import { api } from "@/hooks/api";
-import { LoadQuery } from "@/hooks/load";
 import type { API_Returns } from "@/lib/api";
+import { LoadQuery } from "../../_components/load-query";
 import {
 	StudentErrorCard,
 	StudentStateCard,
@@ -33,7 +33,7 @@ function ProgramView({
 		);
 
 	return (
-		<div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+		<div className="flex flex-col gap-4">
 			<div className="flex flex-col gap-4">
 				<NextClass slot={upcoming[0]} />
 				<MentorCard />

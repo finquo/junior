@@ -1,12 +1,12 @@
-import { CircleAlertIcon, InfoIcon } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent } from "design/ui/card";
 import {
 	Empty,
 	EmptyDescription,
 	EmptyHeader,
 	EmptyMedia,
 	EmptyTitle,
-} from "@/components/ui/empty";
+} from "design/ui/empty";
+import { CircleAlertIcon, InfoIcon } from "lucide-react";
 
 export function StudentStateCard({
 	tone = "info",
@@ -18,15 +18,13 @@ export function StudentStateCard({
 	description: string;
 }) {
 	const Icon = tone === "error" ? CircleAlertIcon : InfoIcon;
-	const iconClassName =
-		tone === "error" ? "bg-destructive/10 text-destructive" : undefined;
 
 	return (
 		<Card>
 			<CardContent>
 				<Empty>
 					<EmptyHeader>
-						<EmptyMedia variant="icon" className={iconClassName}>
+						<EmptyMedia variant="icon">
 							<Icon />
 						</EmptyMedia>
 						<EmptyTitle>{title}</EmptyTitle>

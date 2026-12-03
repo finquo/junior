@@ -1,7 +1,5 @@
 "use client";
 
-import { LandPlotIcon } from "lucide-react";
-import { useQueryState } from "nuqs";
 import {
 	Card,
 	CardAction,
@@ -9,7 +7,7 @@ import {
 	CardDescription,
 	CardHeader,
 	CardTitle,
-} from "@/components/ui/card";
+} from "design/ui/card";
 import {
 	Select,
 	SelectContent,
@@ -17,9 +15,11 @@ import {
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@/components/ui/select";
+} from "design/ui/select";
+import { LandPlotIcon } from "lucide-react";
+import { useQueryState } from "nuqs";
 import { api } from "@/hooks/api";
-import { LoadQuery } from "@/hooks/load";
+import { LoadQuery } from "../../_components/load-query";
 import {
 	StudentErrorCard,
 	StudentStateCard,
@@ -71,15 +71,23 @@ export default function Page() {
 					);
 				}
 
+				const courseItems = courses.map((course) => ({
+					value: course.courseId,
+					label: `${course.name}${course.isExpired ? " (Expired)" : ""}`,
+				}));
+
 				return (
-					<div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:w-5xl xl:w-7xl">
+					<div className="grid items-start gap-4 lg:grid-cols-2">
 						<div className="space-y-4">
 							<Select
 								disabled={courses.length < 2}
+								items={courseItems}
 								value={selectedId}
-								onValueChange={selectCourse}
+								onValueChange={(value) => {
+									if (value) selectCourse(value);
+								}}
 							>
-								<SelectTrigger className="!h-10 w-full justify-start border-muted bg-card">
+								<SelectTrigger className="justify-start">
 									<LandPlotIcon />
 									<div className="flex w-full justify-between">
 										<SelectValue placeholder="Select a course" />
@@ -87,10 +95,9 @@ export default function Page() {
 								</SelectTrigger>
 								<SelectContent>
 									<SelectGroup>
-										{courses.map((course) => (
-											<SelectItem key={course.courseId} value={course.courseId}>
-												{course.name}
-												{course.isExpired ? " (Expired)" : ""}
+										{courseItems.map((item) => (
+											<SelectItem key={item.value} value={item.value}>
+												{item.label}
 											</SelectItem>
 										))}
 									</SelectGroup>

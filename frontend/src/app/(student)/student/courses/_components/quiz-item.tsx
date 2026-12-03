@@ -1,9 +1,7 @@
 "use client";
 
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { CheckIcon, ListChecksIcon } from "lucide-react";
-import { sileo as toast } from "sileo";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Alert, AlertDescription, AlertTitle } from "design/ui/alert";
 import {
 	Attachment,
 	AttachmentAction,
@@ -13,8 +11,8 @@ import {
 	AttachmentMedia,
 	AttachmentTitle,
 	AttachmentTrigger,
-} from "@/components/ui/attachment";
-import { Badge } from "@/components/ui/badge";
+} from "design/ui/attachment";
+import { Badge } from "design/ui/badge";
 import {
 	Dialog,
 	DialogContent,
@@ -22,10 +20,12 @@ import {
 	DialogHeader,
 	DialogTitle,
 	DialogTrigger,
-} from "@/components/ui/dialog";
+} from "design/ui/dialog";
+import { toast } from "design/ui/toast";
+import { CheckIcon, ListChecksIcon } from "lucide-react";
 import { api, refetchAPIs } from "@/hooks/api";
-import { LoadQuery } from "@/hooks/load";
 import type { API_Returns } from "@/lib/api";
+import { LoadQuery } from "../../../_components/load-query";
 import { QuizAnswerForm } from "./quiz";
 
 type QuizQuestion =
@@ -44,12 +44,13 @@ function ModuleQuizForm({
 				void refetchAPIs([
 					api.core.module.quizAnswers.queryKey({ input: { moduleId } }),
 				]);
-				toast.success({ title: "Answers submitted" });
+				toast.add({ title: "Answers submitted", type: "success" });
 			},
 			onError: (error) =>
-				toast.error({
+				toast.add({
 					title: "Could not submit answers",
 					description: error.message,
+					type: "error",
 				}),
 		}),
 	);
@@ -73,7 +74,7 @@ function ModuleQuizDialog({
 }) {
 	return (
 		<Dialog>
-			<DialogTrigger asChild>{children}</DialogTrigger>
+			<DialogTrigger render={children} />
 			<DialogContent>
 				<DialogHeader>
 					<DialogTitle>Module Quiz</DialogTitle>
@@ -91,7 +92,7 @@ function ModuleQuizDialog({
 					{() => (
 						<Alert>
 							<AlertTitle>
-								Submitted <Badge variant="success">Saved</Badge>
+								Submitted <Badge variant="teal">Saved</Badge>
 							</AlertTitle>
 							<AlertDescription>
 								Mentor will check your anwsers soon
@@ -120,17 +121,10 @@ export function ModuleQuizItem({
 	const description = isDone
 		? "Your mentor will check your answers soon."
 		: `Answer ${quiz.length} questions to show what you learned.`;
+	const className = isDone ? "w-full bg-chart-4" : "w-full border-dashed";
 
 	return (
-		<Attachment
-			size={"lg"}
-			className={
-				isDone
-					? "w-full border-2 border-primary"
-					: "w-full border-2 border-dashed"
-			}
-			orientation={"horizontal"}
-		>
+		<Attachment className={className} orientation="horizontal">
 			<AttachmentMedia>
 				<ListChecksIcon />
 			</AttachmentMedia>

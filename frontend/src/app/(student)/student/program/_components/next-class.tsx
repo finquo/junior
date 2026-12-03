@@ -1,10 +1,8 @@
 "use client";
 
 import { format, formatDistanceToNow } from "date-fns";
-import { CalendarClockIcon, UserRoundIcon, VideoIcon } from "lucide-react";
-import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Badge } from "design/ui/badge";
+import { Button } from "design/ui/button";
 import {
 	Card,
 	CardAction,
@@ -13,14 +11,14 @@ import {
 	CardFooter,
 	CardHeader,
 	CardTitle,
-} from "@/components/ui/card";
+} from "design/ui/card";
 import {
 	Empty,
 	EmptyDescription,
 	EmptyHeader,
 	EmptyMedia,
 	EmptyTitle,
-} from "@/components/ui/empty";
+} from "design/ui/empty";
 import {
 	Item,
 	ItemContent,
@@ -28,8 +26,10 @@ import {
 	ItemGroup,
 	ItemMedia,
 	ItemTitle,
-} from "@/components/ui/item";
-import { Skeleton } from "@/components/ui/skeleton";
+} from "design/ui/item";
+import { Skeleton } from "design/ui/skeleton";
+import { CalendarClockIcon, UserRoundIcon, VideoIcon } from "lucide-react";
+import Link from "next/link";
 import { FetchLesson } from "@/hooks/lesson";
 import { FetchUser } from "@/hooks/user";
 import type { API_Returns } from "@/lib/api";
@@ -75,7 +75,7 @@ export function NextClass({ slot }: { slot: SlotRecord | undefined }) {
 			</CardHeader>
 			<CardContent>
 				<ItemGroup>
-					<Item variant="outline">
+					<Item>
 						<ItemMedia variant="icon">
 							<CalendarClockIcon />
 						</ItemMedia>
@@ -93,7 +93,7 @@ export function NextClass({ slot }: { slot: SlotRecord | undefined }) {
 							</ItemDescription>
 						</ItemContent>
 					</Item>
-					<Item variant="outline">
+					<Item>
 						<ItemMedia variant="icon">
 							<UserRoundIcon />
 						</ItemMedia>
@@ -111,15 +111,19 @@ export function NextClass({ slot }: { slot: SlotRecord | undefined }) {
 				</ItemGroup>
 			</CardContent>
 			<CardFooter className="justify-end">
-				<Button asChild>
-					<Link
-						href={`/call/${slot.id}` as "/"}
-						target="_blank"
-						rel="noopener noreferrer"
-					>
-						<VideoIcon />
-						Join Class
-					</Link>
+				<Button
+					variant="teal"
+					nativeButton={false}
+					render={
+						<Link
+							href={`/call/${slot.id}` as "/"}
+							target="_blank"
+							rel="noopener noreferrer"
+						/>
+					}
+				>
+					<VideoIcon />
+					Join Class
 				</Button>
 			</CardFooter>
 		</Card>

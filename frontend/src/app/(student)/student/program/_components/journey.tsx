@@ -1,15 +1,8 @@
 "use client";
 
 import { format } from "date-fns";
-import { langFlag, langName } from "language-emoji";
-import {
-	BookOpenIcon,
-	CalendarClockIcon,
-	CircleCheckBigIcon,
-	PackageIcon,
-} from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Badge } from "design/ui/badge";
+import { Button } from "design/ui/button";
 import {
 	Card,
 	CardAction,
@@ -17,7 +10,7 @@ import {
 	CardDescription,
 	CardHeader,
 	CardTitle,
-} from "@/components/ui/card";
+} from "design/ui/card";
 import {
 	Dialog,
 	DialogContent,
@@ -25,14 +18,14 @@ import {
 	DialogHeader,
 	DialogTitle,
 	DialogTrigger,
-} from "@/components/ui/dialog";
+} from "design/ui/dialog";
 import {
 	Empty,
 	EmptyDescription,
 	EmptyHeader,
 	EmptyMedia,
 	EmptyTitle,
-} from "@/components/ui/empty";
+} from "design/ui/empty";
 import {
 	Item,
 	ItemActions,
@@ -41,8 +34,15 @@ import {
 	ItemGroup,
 	ItemMedia,
 	ItemTitle,
-} from "@/components/ui/item";
-import { Progress } from "@/components/ui/progress";
+} from "design/ui/item";
+import { Progress } from "design/ui/progress";
+import { langFlag, langName } from "language-emoji";
+import {
+	BookOpenIcon,
+	CalendarClockIcon,
+	CircleCheckBigIcon,
+	PackageIcon,
+} from "lucide-react";
 import type { API_Returns } from "@/lib/api";
 import { slotLabel, slotVariant } from "./slot-status";
 
@@ -53,11 +53,9 @@ type SlotRecord = API_Returns["student"]["getSlots"][number];
 function MaterialsDialog({ program }: { program: ProgramData }) {
 	return (
 		<Dialog>
-			<DialogTrigger asChild>
-				<Button variant="outline">
-					<PackageIcon />
-					Materials
-				</Button>
+			<DialogTrigger render={<Button variant="amber" />}>
+				<PackageIcon />
+				Materials
 			</DialogTrigger>
 			<DialogContent>
 				<DialogHeader>
@@ -72,7 +70,7 @@ function MaterialsDialog({ program }: { program: ProgramData }) {
 							material.lessons.length === 1 ? "lesson" : "lessons";
 
 						return (
-							<Item key={material.id} variant="muted">
+							<Item key={material.id} className="bg-secondary-background">
 								<ItemMedia variant="icon">
 									<PackageIcon />
 								</ItemMedia>
@@ -80,7 +78,7 @@ function MaterialsDialog({ program }: { program: ProgramData }) {
 									<ItemTitle>{material.name}</ItemTitle>
 								</ItemContent>
 								<ItemActions>
-									<Badge>
+									<Badge variant="main">
 										{material.lessons.length} {lessonWord}
 									</Badge>
 								</ItemActions>
@@ -112,7 +110,7 @@ function LessonStep({
 		.join(" · ");
 
 	let icon = <BookOpenIcon />;
-	let badge = <Badge variant="outline">Not booked yet</Badge>;
+	let badge = <Badge variant="neutral">Not booked yet</Badge>;
 	if (slot) {
 		icon = <CalendarClockIcon />;
 		badge = (
@@ -121,11 +119,11 @@ function LessonStep({
 	}
 	if (lesson.attended) {
 		icon = <CircleCheckBigIcon />;
-		badge = <Badge variant="success">Done</Badge>;
+		badge = <Badge variant="teal">Done</Badge>;
 	}
 
 	return (
-		<Item variant="outline">
+		<Item>
 			<ItemMedia variant="icon">{icon}</ItemMedia>
 			<ItemContent>
 				<ItemTitle>{`Lesson ${lesson.position}: ${lesson.name}`}</ItemTitle>
@@ -162,7 +160,7 @@ export function Journey({
 			</CardHeader>
 			<CardContent>
 				<ItemGroup>
-					<Item variant="muted">
+					<Item className="bg-secondary-background">
 						<ItemContent>
 							<ItemTitle>Your journey</ItemTitle>
 							<ItemDescription>

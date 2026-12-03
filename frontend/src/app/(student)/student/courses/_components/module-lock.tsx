@@ -1,8 +1,8 @@
 "use client";
 
+import { Badge } from "design/ui/badge";
 import { LockIcon } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Badge } from "@/components/ui/badge";
 
 function formatRemaining(ms: number) {
 	const totalSeconds = Math.max(0, Math.floor(ms / 1000));
@@ -52,7 +52,7 @@ export function ModuleLockBadge({
 
 	if (!unlockAt) {
 		return (
-			<Badge variant="outline">
+			<Badge variant="orange">
 				<LockIcon />
 				Locked
 			</Badge>
@@ -60,13 +60,14 @@ export function ModuleLockBadge({
 	}
 
 	const isUnlocked = remaining !== null && remaining <= 0;
+	const label = isUnlocked
+		? "Unlocking now"
+		: `Unlocks in ${formatRemaining(remaining ?? 0)}`;
 
 	return (
-		<Badge variant="outline">
+		<Badge variant="amber">
 			<LockIcon />
-			{isUnlocked
-				? "Unlocking now"
-				: `Unlocks in ${formatRemaining(remaining ?? 0)}`}
+			{label}
 		</Badge>
 	);
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { api } from "@/hooks/api";
-import { LoadQuery } from "@/hooks/load";
+import { LoadQuery } from "../../_components/load-query";
 import { StudentErrorCard } from "../../_components/state-card";
 import { AboutForm } from "./_components/about-form";
 import { HomeForm } from "./_components/home-form";
@@ -21,7 +21,7 @@ export default function Page() {
 			)}
 		>
 			{(student) => (
-				<div className="grid gap-4 lg:w-5xl lg:grid-cols-2 lg:items-start xl:w-7xl">
+				<div className="flex flex-col gap-4">
 					<div className="flex flex-col gap-4">
 						<AboutForm />
 						<SchoolForm student={student} />

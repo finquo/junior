@@ -4,9 +4,7 @@ import { useForm } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
 import { type Schooling, schoolingZod } from "backend/config";
 import { SelectStudentSchema } from "backend/db";
-import { sileo as toast } from "sileo";
-import type { z } from "zod";
-import { Button } from "@/components/ui/button";
+import { Button } from "design/ui/button";
 import {
 	Card,
 	CardContent,
@@ -14,15 +12,15 @@ import {
 	CardFooter,
 	CardHeader,
 	CardTitle,
-} from "@/components/ui/card";
+} from "design/ui/card";
 import {
 	Field,
 	FieldDescription,
 	FieldError,
 	FieldGroup,
 	FieldLabel,
-} from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+} from "design/ui/field";
+import { Input } from "design/ui/input";
 import {
 	Select,
 	SelectContent,
@@ -30,8 +28,10 @@ import {
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@/components/ui/select";
-import { Spinner } from "@/components/ui/spinner";
+} from "design/ui/select";
+import { Spinner } from "design/ui/spinner";
+import { toast } from "design/ui/toast";
+import type { z } from "zod";
 import { api, refetchAPIs } from "@/hooks/api";
 import type { API_Returns } from "@/lib/api";
 import type { GetFormZod } from "@/lib/utils";
@@ -69,10 +69,13 @@ export function SchoolForm({ student }: { student: StudentData }) {
 					api.student.get.queryKey(),
 					api.core.self.student.queryKey(),
 				]);
-				toast.success({ title: "Saved!" });
+				toast.add({ title: "Saved!", type: "success" });
 			},
 			onError: (error) => {
-				toast.error({ title: error.message || "Couldn't save that" });
+				toast.add({
+					title: error.message || "Couldn't save that",
+					type: "error",
+				});
 			},
 		}),
 	);
@@ -183,7 +186,8 @@ export function SchoolForm({ student }: { student: StudentData }) {
 									<Field data-invalid={isInvalid}>
 										<FieldLabel htmlFor={field.name}>School Board</FieldLabel>
 										<Select
-											value={field.state.value ?? ""}
+											items={schoolingOptions}
+											value={field.state.value ?? null}
 											disabled={isPending}
 											onValueChange={(val) =>
 												field.handleChange((val as Schooling) || null)
@@ -217,10 +221,10 @@ export function SchoolForm({ student }: { student: StudentData }) {
 				<form.Subscribe
 					selector={(state) => [state.canSubmit, state.isDirty]}
 					children={([canSubmit, isDirty]) => (
-						<CardFooter className="justify-end">
+						<CardFooter className="justify-end gap-2">
 							<Button
 								type="button"
-								variant="outline"
+								variant="amber"
 								onClick={() => form.reset()}
 								disabled={!isDirty || isPending}
 							>

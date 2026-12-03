@@ -1,0 +1,102 @@
+"use client";
+
+import {
+	Accordion,
+	AccordionContent,
+	AccordionItem,
+	AccordionTrigger,
+} from "design/ui/accordion";
+import { Alert, AlertDescription, AlertTitle } from "design/ui/alert";
+import { Avatar, AvatarFallback, AvatarGroup } from "design/ui/avatar";
+import { Button } from "design/ui/button";
+import {
+	Card,
+	CardContent,
+	CardDescription,
+	CardFooter,
+	CardHeader,
+	CardTitle,
+} from "design/ui/card";
+import { Progress } from "design/ui/progress";
+import { Skeleton } from "design/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "design/ui/tabs";
+import { RocketIcon } from "lucide-react";
+import { Row, Section } from "./section";
+
+export function Display() {
+	return (
+		<Section title="Display">
+			<div className="grid gap-4 md:grid-cols-2">
+				<Card>
+					<CardHeader>
+						<CardTitle>Saving 101</CardTitle>
+						<CardDescription>Module 2 of 5</CardDescription>
+					</CardHeader>
+					<CardContent>
+						<Progress value={64} />
+					</CardContent>
+					<CardFooter>
+						<Button>Continue</Button>
+					</CardFooter>
+				</Card>
+				<div className="flex flex-col gap-4">
+					<Alert>
+						<RocketIcon />
+						<AlertTitle>New course unlocked</AlertTitle>
+						<AlertDescription>Budgeting basics is ready.</AlertDescription>
+					</Alert>
+					<Alert variant="destructive">
+						<AlertTitle>Session missed</AlertTitle>
+						<AlertDescription>
+							Book a new slot with your mentor.
+						</AlertDescription>
+					</Alert>
+				</div>
+			</div>
+			<Tabs defaultValue="videos">
+				<TabsList>
+					<TabsTrigger value="videos">Videos</TabsTrigger>
+					<TabsTrigger value="quizzes">Quizzes</TabsTrigger>
+					<TabsTrigger value="notes">Notes</TabsTrigger>
+				</TabsList>
+				<TabsContent value="videos">12 videos to watch.</TabsContent>
+				<TabsContent value="quizzes">3 quizzes waiting.</TabsContent>
+				<TabsContent value="notes">No notes yet.</TabsContent>
+			</Tabs>
+			<Accordion className="space-y-4">
+				<AccordionItem value="what">
+					<AccordionTrigger>What is a budget?</AccordionTrigger>
+					<AccordionContent>
+						A plan for how you spend your money.
+					</AccordionContent>
+				</AccordionItem>
+				<AccordionItem value="why">
+					<AccordionTrigger>Why should I save?</AccordionTrigger>
+					<AccordionContent>
+						So you can buy bigger things later.
+					</AccordionContent>
+				</AccordionItem>
+			</Accordion>
+			<Row>
+				<AvatarGroup>
+					<Avatar>
+						<AvatarFallback className="bg-chart-3">AS</AvatarFallback>
+					</Avatar>
+					<Avatar>
+						<AvatarFallback className="bg-chart-4">RK</AvatarFallback>
+					</Avatar>
+					<Avatar>
+						<AvatarFallback className="bg-chart-5">MJ</AvatarFallback>
+					</Avatar>
+				</AvatarGroup>
+				<div className="flex items-center gap-3">
+					<Skeleton className="size-10 rounded-full" />
+					<div className="flex flex-col gap-2">
+						<Skeleton className="h-4 w-40" />
+						<Skeleton className="h-4 w-24" />
+					</div>
+				</div>
+			</Row>
+		</Section>
+	);
+}

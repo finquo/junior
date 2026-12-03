@@ -63,7 +63,17 @@ Everything an agent needs to work in `frontend/`: architecture, API/data pattern
 - `(sidebar)/` - dashboard shell with the sidebar layout. Role areas: `admin/` (`users`, `users/new`, `programs`), `scheduler/` (+ `scheduler/edit`), `teacher/` (+ `edit`, `leave`, `availability`).
 - `(sidebar)/(common)/` - pages shared across roles: `students` (+ `[id]`, `[id]/lessons`), `teachers` (+ `[id]`, `[id]/students`), `schedulers` (+ `[id]`, `new`), `lessons` (+ `new`), `slots` (+ `new`, `[id]`), `calender`.
 - `(student)/student` - student area. `me/` - current user profile.
+- `(student)/design` - showcase of the `design` kit (`design/*` imports); add new design components here.
 - Root dashboard layout: `src/app/(sidebar)/layout.tsx`; sidebar components live in `src/app/(sidebar)/_components/`.
+
+### Student area uses the `design` kit
+
+- `(student)` is being rewritten with the neobrutalism kit from the `design` workspace. Read `design/AGENTS.md` before touching it.
+- Import from `design/ui/<file>` (never `@/components/ui/*`) in student screens, and never mix the two kits in one screen.
+- Design components are Base UI: inside `(student)` use the `render` prop (`<DialogTrigger render={<Button />}>`), which overrides the `asChild` rule in "Design system rules" for that area only.
+- Load the kit CSS with `import "design/globals.css"` in a `(student)` layout, not in `src/index.css`. See the CSS conflicts section of `design/AGENTS.md`.
+- Never run shadcn or the Animate UI CLI in `frontend` for design components; add and animate them in `design/`.
+- When you learn something new about using the kit (a gotcha, a provider, a CSS fix), update `design/AGENTS.md` in the same change.
 
 ### Page-level role restrictions
 
@@ -98,7 +108,7 @@ export default GetAuthLayout("admin");
 ### 1. Radix composition: `asChild`, never render props
 
 - Whenever a trigger, button, or primitive renders a custom element, anchor, or `Link`, pass `asChild` and nest the element directly.
-- Never use render props (`render={...}`) or Base UI attributes (`nativeButton`). They do not exist in this codebase.
+- Never use render props (`render={...}`) or Base UI attributes (`nativeButton`). They do not exist in this codebase. Exception: `(student)` screens built with the `design` kit (see "Student area uses the `design` kit").
 
 ```tsx
 <Button asChild variant="outline" size="sm">
