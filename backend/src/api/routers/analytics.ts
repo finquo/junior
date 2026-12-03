@@ -132,6 +132,45 @@ export const analyticsRouter = {
 				answers,
 			};
 		}),
+	courseCertificate: publicNextProcedure
+		.input(z.object({ id: z.string().min(1) }))
+		.handler(async ({ input }) => {
+			const enrollment = await tryAPI(
+				"db-analytics-course-certificate-enrollment",
+				db.query.studentCourse.findFirst({
+					where: { id: input.id },
+					with: {
+						student: { with: { user: { columns: { name: true } } } },
+						courseInfo: { columns: { name: true, modules: true } },
+					},
+				}),
+			);
+			if (!enrollment) throw getError("NOT_FOUND", "Enrollment not found");
+			if (!enrollment.completed)
+				throw getError("NOT_FOUND", "Course not completed");
+
+			const moduleIds = new Set(enrollment.courseInfo?.modules ?? []);
+			const completions = await getAPI(
+				"db-analytics-course-certificate-completions",
+				db.query.studentModuleProgress.findMany({
+					where: { studentId: enrollment.studentId },
+					columns: { moduleId: true, completedAt: true },
+				}),
+				[],
+			);
+			const completedAt = completions
+				.filter((completion) => moduleIds.has(completion.moduleId))
+				.map((completion) => completion.completedAt)
+				.sort((a, b) => b.getTime() - a.getTime())[0];
+
+			return {
+				enrollmentId: enrollment.id,
+				studentName: enrollment.student?.user?.name ?? "Student",
+				courseName: enrollment.courseInfo?.name ?? "Unknown course",
+				completedAt: completedAt?.toISOString() ?? null,
+				issuedAt: new Date().toISOString(),
+			};
+		}),
 	slotReport: publicNextProcedure
 		.input(z.object({ id: z.string().min(1) }))
 		.handler(async ({ input }) => {
