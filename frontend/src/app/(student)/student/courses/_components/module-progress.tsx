@@ -92,8 +92,8 @@ export function RefreshModules({ courseId }: { courseId: string }) {
 
 	return (
 		<Button
-			variant="violet"
-			size="sm"
+			variant="noShadow"
+			size="xs"
 			disabled={isFetching}
 			onClick={() => refetch()}
 		>

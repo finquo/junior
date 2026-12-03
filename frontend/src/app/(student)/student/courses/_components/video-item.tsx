@@ -2,8 +2,6 @@
 
 import {
 	Attachment,
-	AttachmentAction,
-	AttachmentActions,
 	AttachmentContent,
 	AttachmentDescription,
 	AttachmentMedia,
@@ -12,7 +10,7 @@ import {
 } from "design/ui/attachment";
 import { Badge } from "design/ui/badge";
 import { Progress } from "design/ui/progress";
-import { CheckIcon, LockIcon } from "lucide-react";
+import { LockIcon } from "lucide-react";
 import { useQueryState } from "nuqs";
 import type { API_Returns } from "@/lib/api";
 
@@ -49,41 +47,29 @@ export function VideoItem({ video }: { video: Video }) {
 	if (video.progress > 0) progressLabel = `${video.progress}% watched`;
 	if (isWatched) progressLabel = "Finished";
 	const thumbnailSrc = video.thumbnailUrl ?? "/banner-blobs.png";
-	const className = isWatched ? "bg-main text-main-foreground" : "bg-main/40";
+	const attachmentVariant = isWatched ? "main" : "main-muted";
+	const statusLabel = isPlaying ? "Now playing" : isWatched ? "Watched" : null;
+	const statusVariant = isPlaying ? "amber" : "teal";
 
 	return (
-		<Attachment orientation="horizontal">
-			<AttachmentMedia variant="image" className="aspect-video w-40">
+		<Attachment variant={attachmentVariant} orientation="thumbnail">
+			<AttachmentMedia variant="thumbnail">
 				<img src={thumbnailSrc} alt={video.name} />
-				{isPlaying && (
-					<Badge variant="amber" className="absolute top-1 left-1">
-						Now playing
-					</Badge>
-				)}
+				{statusLabel && <Badge variant={statusVariant}>{statusLabel}</Badge>}
 			</AttachmentMedia>
-			<AttachmentContent className="flex flex-col">
+			<AttachmentContent>
 				<AttachmentTitle>{video.name}</AttachmentTitle>
 				{video.description && (
-					<AttachmentDescription className="line-clamp-2 whitespace-normal">
-						{video.description}
-					</AttachmentDescription>
+					<AttachmentDescription>{video.description}</AttachmentDescription>
 				)}
 				<AttachmentDescription>{progressLabel}</AttachmentDescription>
 				{!isWatched && (
 					<Progress
-						className="mt-auto"
 						aria-label={`${video.name} progress`}
 						value={video.progress}
 					/>
 				)}
 			</AttachmentContent>
-			{isWatched && (
-				<AttachmentActions>
-					<AttachmentAction aria-label="Watched">
-						<CheckIcon />
-					</AttachmentAction>
-				</AttachmentActions>
-			)}
 			{video.canWatch && (
 				<AttachmentTrigger
 					aria-label={`Watch ${video.name}`}

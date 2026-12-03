@@ -1,10 +1,12 @@
 "use client";
 
 import { Badge } from "design/ui/badge";
+import { Button } from "design/ui/button";
 import {
 	Card,
 	CardContent,
 	CardDescription,
+	CardFooter,
 	CardHeader,
 	CardTitle,
 } from "design/ui/card";
@@ -15,6 +17,7 @@ import { api } from "@/hooks/api";
 import type { API_Returns } from "@/lib/api";
 import { BadgeGroup } from "../../_components/badge-group";
 import { LoadQuery } from "../../_components/load-query";
+import { CourseCertificateDialog } from "./_components/certificate-dialog";
 
 type Course = API_Returns["student"]["getCourses"][number];
 
@@ -26,38 +29,40 @@ function CourseCard({
 	onPick: () => void;
 }) {
 	return (
-		<button
-			type="button"
-			onClick={onPick}
-			className="rounded-base text-left transition-all hover:translate-x-boxShadowX hover:translate-y-boxShadowY [&>[data-slot=card]]:h-full hover:[&>[data-slot=card]]:shadow-none"
-		>
-			<Card>
-				<CardHeader>
-					<CardTitle>{course.name}</CardTitle>
-					{course.description && (
-						<CardDescription className="line-clamp-3">
-							{course.description}
-						</CardDescription>
-					)}
-				</CardHeader>
-				<CardContent>
-					<BadgeGroup>
-						<Badge variant="violet">
-							{langFlag(course.language)} {langName(course.language)}
-						</Badge>
-						<Badge variant="amber">
-							<GraduationCapIcon />
-							{course.moduleCount} modules
-						</Badge>
-						<Badge variant="main">
-							<VideoIcon />
-							{course.videoCount} videos
-						</Badge>
-						{course.isExpired && <Badge variant="orange">Expired</Badge>}
-					</BadgeGroup>
-				</CardContent>
-			</Card>
-		</button>
+		<Card>
+			<CardHeader>
+				<CardTitle>{course.name}</CardTitle>
+				{course.description && (
+					<CardDescription className="line-clamp-3">
+						{course.description}
+					</CardDescription>
+				)}
+			</CardHeader>
+			<CardContent>
+				<BadgeGroup>
+					<Badge variant="violet">
+						{langFlag(course.language)} {langName(course.language)}
+					</Badge>
+					<Badge variant="amber">
+						<GraduationCapIcon />
+						{course.moduleCount} modules
+					</Badge>
+					<Badge variant="main">
+						<VideoIcon />
+						{course.videoCount} videos
+					</Badge>
+					{course.isExpired && <Badge variant="orange">Expired</Badge>}
+				</BadgeGroup>
+			</CardContent>
+			<CardFooter>
+				<Button variant={"orange"} onClick={onPick}>
+					Choose course
+				</Button>
+				{course.completed && (
+					<CourseCertificateDialog enrollmentId={course.enrollmentId} />
+				)}
+			</CardFooter>
+		</Card>
 	);
 }
 

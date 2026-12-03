@@ -7,7 +7,15 @@ import {
 	AccordionTrigger,
 } from "design/ui/accordion";
 import { Alert, AlertDescription, AlertTitle } from "design/ui/alert";
+import {
+	Attachment,
+	AttachmentContent,
+	AttachmentDescription,
+	AttachmentMedia,
+	AttachmentTitle,
+} from "design/ui/attachment";
 import { Avatar, AvatarFallback, AvatarGroup } from "design/ui/avatar";
+import { Badge } from "design/ui/badge";
 import { Button } from "design/ui/button";
 import {
 	Card,
@@ -72,6 +80,24 @@ export function Display() {
 					</Alert>
 				</div>
 			</div>
+			<Row>
+				{(["main", "main-muted"] as const).map((variant) => (
+					<Attachment key={variant} variant={variant} orientation="thumbnail">
+						<AttachmentMedia variant="thumbnail">
+							<img src="/banner-blobs.png" alt="Course video thumbnail" />
+							<Badge variant="amber">
+								{variant === "main" ? "Watched" : "Ready"}
+							</Badge>
+						</AttachmentMedia>
+						<AttachmentContent>
+							<AttachmentTitle>Course video</AttachmentTitle>
+							<AttachmentDescription>
+								Video thumbnail layout
+							</AttachmentDescription>
+						</AttachmentContent>
+					</Attachment>
+				))}
+			</Row>
 			<Tabs defaultValue="videos">
 				<TabsList>
 					<TabsTrigger value="videos">Videos</TabsTrigger>

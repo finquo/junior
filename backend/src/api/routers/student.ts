@@ -133,6 +133,8 @@ export const studentRouter = {
 
 				return {
 					courseId: enrollment.courseId,
+					enrollmentId: enrollment.id,
+					completed: enrollment.completed,
 					name: enrollment.courseInfo?.name ?? "Unknown course",
 					description: enrollment.courseInfo?.description ?? null,
 					language: enrollment.courseInfo?.language ?? "en-IN",
@@ -181,6 +183,8 @@ export const studentRouter = {
 
 			return {
 				id: course.id,
+				enrollmentId: enrollment.id,
+				completed: enrollment.completed,
 				name: course.name,
 				description: course.description,
 				language: course.language,
