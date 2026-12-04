@@ -58,12 +58,16 @@ export function VideoItem({
 		`/student/videos/${video.id}?courseId=${encodeURIComponent(courseId)}` as "/";
 
 	return (
-		<Attachment variant={attachmentVariant} orientation="thumbnail">
+		<Attachment
+			className="max-sm:flex-wrap"
+			variant={attachmentVariant}
+			orientation="thumbnail"
+		>
 			<AttachmentMedia variant="thumbnail">
 				<img src={thumbnailSrc} alt={video.name} />
 				{isWatched && <Badge variant="teal">Watched</Badge>}
 			</AttachmentMedia>
-			<AttachmentContent>
+			<AttachmentContent className="max-sm:basis-full">
 				<AttachmentTitle>{video.name}</AttachmentTitle>
 				{video.description && (
 					<AttachmentDescription className="text-balance">

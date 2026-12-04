@@ -78,7 +78,7 @@ export function StudentSidebar() {
 	const items = useNavItems();
 
 	return (
-		<Sidebar collapsible="none" className="sticky top-0 h-svh shrink-0">
+		<Sidebar collapsible="none" className="hidden h-svh shrink-0 md:flex">
 			<SidebarHeader>
 				<Link
 					href="/student"
