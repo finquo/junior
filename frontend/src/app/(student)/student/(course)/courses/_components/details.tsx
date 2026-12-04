@@ -1,6 +1,5 @@
 import { Badge } from "design/ui/badge";
 import {
-	CardAction,
 	CardContent,
 	CardDescription,
 	CardFooter,
@@ -19,7 +18,7 @@ import { langFlag, langName } from "language-emoji";
 import { GraduationCapIcon, VideoIcon } from "lucide-react";
 import { getRelateTime } from "utils";
 import type { API_Returns } from "@/lib/api";
-import { BadgeGroup } from "../../../_components/badge-group";
+import { BadgeGroup } from "../../../../_components/badge-group";
 import { CourseCertificateDialog } from "./certificate-dialog";
 
 type Course = NonNullable<API_Returns["student"]["getCourseMeta"]>;

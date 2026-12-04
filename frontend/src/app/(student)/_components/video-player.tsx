@@ -159,7 +159,7 @@ export function VideoPlayer({
 
 				return (
 					<VideoPlayerPrimitive>
-						<VideoSkin className="aspect-video w-full overflow-hidden rounded-3xl border-2 border-border after:border-0">
+						<VideoSkin className="w-full overflow-hidden rounded-xl border-2 border-border after:border-0">
 							{hasHls ? (
 								<HlsJsVideo
 									source={hlsSource}

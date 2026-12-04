@@ -11,7 +11,7 @@ import {
 import { Badge } from "design/ui/badge";
 import { Progress } from "design/ui/progress";
 import { LockIcon } from "lucide-react";
-import { useQueryState } from "nuqs";
+import Link from "next/link";
 import type { API_Returns } from "@/lib/api";
 
 type Video =
@@ -39,28 +39,36 @@ export function ModuleLockedItem({
 	);
 }
 
-export function VideoItem({ video }: { video: Video }) {
-	const [videoId, setVideoId] = useQueryState("videoId");
+export function VideoItem({
+	video,
+	courseId,
+}: {
+	video: Video;
+	courseId: string;
+}) {
 	const isWatched = video.status === "watched";
-	const isPlaying = video.id === videoId;
-	let progressLabel = "Not started yet";
-	if (video.progress > 0) progressLabel = `${video.progress}% watched`;
-	if (isWatched) progressLabel = "Finished";
+	const progressLabel = isWatched
+		? "Finished"
+		: video.progress > 0
+			? `${video.progress}% watched`
+			: "Not started yet";
 	const thumbnailSrc = video.thumbnailUrl ?? "/banner-blobs.png";
 	const attachmentVariant = isWatched ? "main" : "main-muted";
-	const statusLabel = isPlaying ? "Now playing" : isWatched ? "Watched" : null;
-	const statusVariant = isPlaying ? "amber" : "teal";
+	const href =
+		`/student/videos/${video.id}?courseId=${encodeURIComponent(courseId)}` as "/";
 
 	return (
 		<Attachment variant={attachmentVariant} orientation="thumbnail">
 			<AttachmentMedia variant="thumbnail">
 				<img src={thumbnailSrc} alt={video.name} />
-				{statusLabel && <Badge variant={statusVariant}>{statusLabel}</Badge>}
+				{isWatched && <Badge variant="teal">Watched</Badge>}
 			</AttachmentMedia>
 			<AttachmentContent>
 				<AttachmentTitle>{video.name}</AttachmentTitle>
 				{video.description && (
-					<AttachmentDescription>{video.description}</AttachmentDescription>
+					<AttachmentDescription className="text-balance">
+						{video.description}
+					</AttachmentDescription>
 				)}
 				<AttachmentDescription>{progressLabel}</AttachmentDescription>
 				{!isWatched && (
@@ -70,12 +78,10 @@ export function VideoItem({ video }: { video: Video }) {
 					/>
 				)}
 			</AttachmentContent>
-			{video.canWatch && (
-				<AttachmentTrigger
-					aria-label={`Watch ${video.name}`}
-					onClick={() => setVideoId(video.id)}
-				/>
-			)}
+			<AttachmentTrigger
+				aria-label={`Watch ${video.name}`}
+				render={<Link href={href} />}
+			/>
 		</Attachment>
 	);
 }

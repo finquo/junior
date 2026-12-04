@@ -8,7 +8,6 @@ import {
 	CardAction,
 	CardContent,
 	CardDescription,
-	CardFooter,
 	CardHeader,
 	CardTitle,
 } from "design/ui/card";
@@ -93,13 +92,12 @@ export function ContinueLearningCard({ courses }: { courses: Course[] }) {
 	if (!selected) return null;
 
 	const href =
-		`/student/courses?courseId=${encodeURIComponent(selected.course.courseId)}&videoId=${encodeURIComponent(selected.video.id)}` as "/";
+		`/student/videos/${selected.video.id}?courseId=${encodeURIComponent(selected.course.courseId)}` as "/";
 	const thumbnailSrc = selected.video.thumbnailUrl ?? "/banner-blobs.png";
 	const progressLabel =
 		selected.video.progress > 0
 			? `${selected.video.progress}% watched`
 			: "Not started yet";
-	const badgeVariant = selected.video.progress > 0 ? "amber" : "neutral";
 
 	return (
 		<Card variant="main">
@@ -110,7 +108,9 @@ export function ContinueLearningCard({ courses }: { courses: Course[] }) {
 					{selected.module.name}
 				</CardDescription>
 				<CardAction>
-					<Badge variant={badgeVariant}>{progressLabel}</Badge>
+					<Badge variant={selected.video.progress > 0 ? "amber" : "neutral"}>
+						{progressLabel}
+					</Badge>
 				</CardAction>
 			</CardHeader>
 			<CardContent>
@@ -126,18 +126,17 @@ export function ContinueLearningCard({ courses }: { courses: Course[] }) {
 							videoId={selected.video.id}
 						/>
 					</div>
+					<Button
+						className="absolute inset-0 m-auto h-fit w-fit"
+						variant="neutral"
+						nativeButton={false}
+						render={<Link href={href} />}
+					>
+						<PlayIcon />
+						Continue
+					</Button>
 				</div>
 			</CardContent>
-			<CardFooter className="justify-end">
-				<Button
-					variant="neutral"
-					nativeButton={false}
-					render={<Link href={href} />}
-				>
-					<PlayIcon />
-					Continue
-				</Button>
-			</CardFooter>
 		</Card>
 	);
 }

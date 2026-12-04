@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { Button } from "design/ui/button";
 import {
 	Card,
@@ -21,56 +21,61 @@ import {
 import { Switch } from "design/ui/switch";
 import { toast } from "design/ui/toast";
 import { ClapperboardIcon, RotateCcwIcon, SkipForwardIcon } from "lucide-react";
-import { useQueryState } from "nuqs";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { api, refetchAPIs } from "@/hooks/api";
-import { LoadQuery } from "../../../_components/load-query";
-import { PlaybackNotice, VideoPlayer } from "../../../_components/video-player";
+import type { API_Returns } from "@/lib/api";
+import { LoadQuery } from "../../../../_components/load-query";
+import {
+	PlaybackNotice,
+	VideoPlayer,
+} from "../../../../_components/video-player";
 import { useAutoPlay } from "./autoplay";
 
+type Modules = API_Returns["student"]["getCourseVideoGroups"];
+type Video = Modules[number]["videos"][number];
+
 const TRY_TITLE = "Pause & Try";
-const TRY_DESCRIPTION = "Did u try what mentor told u in vide?";
+const TRY_DESCRIPTION = "Did you try what your mentor told you in the video?";
 
 export function StudentCourseVideoPlayer({
-	videoId,
+	video,
 	courseId,
+	modules,
 }: {
-	videoId: string;
+	video: Video;
 	courseId: string;
+	modules: Modules;
 }) {
-	const { data: modules = [] } = useQuery(
-		api.student.getCourseVideoGroups.queryOptions({ input: { courseId } }),
+	const router = useRouter();
+	const videoId = video.id;
+	const videos = modules.flatMap((module) => module.videos);
+	const index = videos.findIndex((item) => item.id === videoId);
+	const nextVideo = videos
+		.slice(index + 1)
+		.find((item) => index >= 0 && item.canWatch);
+	const continueVideo = videos.find(
+		(item) =>
+			item.id !== videoId &&
+			item.canWatch &&
+			item.progress > 0 &&
+			item.progress < 100,
 	);
-	const [, setVideoId] = useQueryState("videoId");
-	const [, setModuleId] = useQueryState("moduleId");
+	const videoHref = (id: string) =>
+		`/student/videos/${id}?courseId=${encodeURIComponent(courseId)}` as "/";
 	const { autoPlay, setAutoPlay } = useAutoPlay();
 	const [askTryFor, setAskTryFor] = useState<string | null>(null);
 	const tryDismissed = useRef<string | null>(null);
-	const videos = modules.flatMap((module) => module.videos);
-	const index = videos.findIndex((v) => v.id === videoId);
-	const video = videos[index];
-	const nextVideo = videos
-		.slice(index + 1)
-		.find((v) => index >= 0 && v.canWatch);
-	// Same rule as the timeline's auto-resume: first started-but-unfinished video.
-	const continueVideo = videos.find(
-		(v) => v.id !== videoId && v.canWatch && v.progress > 0 && v.progress < 100,
-	);
 
-	// Clear the picked module so the timeline follows the new video's module.
-	const play = (id: string) => {
-		setModuleId(null);
-		setVideoId(id);
-	};
+	const play = (id: string) => router.push(videoHref(id));
 	const playNext = () => {
 		if (nextVideo) play(nextVideo.id);
 	};
-
 	const dismissTry = () => {
 		tryDismissed.current = videoId;
 		setAskTryFor(null);
 	};
-
 	const handlePauseAtTry = (isFullscreen: boolean) => {
 		if (tryDismissed.current === videoId) return;
 
@@ -104,7 +109,6 @@ export function StudentCourseVideoPlayer({
 	);
 	const markWatched = useMutation(
 		api.student.markVideoWatched.mutationOptions({
-			// A finished video can unlock the next module.
 			onSuccess: () => {
 				void refetchAPIs([
 					api.student.getCourseVideoGroups.queryKey({ input: { courseId } }),
@@ -123,10 +127,8 @@ export function StudentCourseVideoPlayer({
 				input: { videoId },
 				refetchOnWindowFocus: false,
 			})}
-			wrapper={(c) => (
-				<Card size="sm">
-					<CardContent className="flex flex-col gap-4">{c}</CardContent>
-				</Card>
+			wrapper={(children) => (
+				<div className="grid grid-cols-1 gap-4 md:grid-cols-2">{children}</div>
 			)}
 		>
 			{(playback) => {
@@ -156,28 +158,48 @@ export function StudentCourseVideoPlayer({
 								updateProgress.mutate({ videoId, progress })
 							}
 						/>
-						{video && (
-							<Item>
-								<ItemMedia variant="icon">
-									<ClapperboardIcon />
-								</ItemMedia>
-								<ItemContent>
-									<ItemTitle>{video.name}</ItemTitle>
-								</ItemContent>
-								<ItemActions>
-									<Field orientation="horizontal">
-										<Switch
-											id="course-autoplay"
-											checked={autoPlay}
-											onCheckedChange={setAutoPlay}
-										/>
-										<FieldLabel htmlFor="course-autoplay">Auto play</FieldLabel>
-									</Field>
-								</ItemActions>
-								{video.description && (
-									<ItemDescription className="line-clamp-none w-full whitespace-pre-line">
-										{video.description}
-									</ItemDescription>
+						<Item variant={"main"}>
+							<ItemMedia>
+								<ClapperboardIcon />
+							</ItemMedia>
+							<ItemContent>
+								<ItemTitle>{video.name}</ItemTitle>
+							</ItemContent>
+							{video.description && (
+								<ItemDescription className="line-clamp-none w-full whitespace-pre-line">
+									{video.description}
+								</ItemDescription>
+							)}
+						</Item>
+						{(nextVideo || continueVideo) && (
+							<Item size={"sm"} variant={"main"} className="justify-between">
+								<Field className="w-fit" orientation="horizontal">
+									<FieldLabel htmlFor="course-autoplay">Auto play</FieldLabel>
+									<Switch
+										id="course-autoplay"
+										checked={autoPlay}
+										onCheckedChange={setAutoPlay}
+									/>
+								</Field>
+								{continueVideo && (
+									<Button
+										size="sm"
+										variant="neutral"
+										render={<Link href={videoHref(continueVideo.id)} />}
+									>
+										<RotateCcwIcon />
+										Continue learning
+									</Button>
+								)}
+								{nextVideo && (
+									<Button
+										size="sm"
+										variant="neutral"
+										render={<Link href={videoHref(nextVideo.id)} />}
+									>
+										Next video
+										<SkipForwardIcon />
+									</Button>
 								)}
 							</Item>
 						)}
@@ -193,28 +215,6 @@ export function StudentCourseVideoPlayer({
 									</Button>
 								</CardContent>
 							</Card>
-						)}
-						{(nextVideo || continueVideo) && (
-							<Item>
-								<ItemActions>
-									{continueVideo && (
-										<Button
-											size="sm"
-											variant="amber"
-											onClick={() => play(continueVideo.id)}
-										>
-											<RotateCcwIcon />
-											Continue learning
-										</Button>
-									)}
-									{nextVideo && (
-										<Button size="sm" onClick={playNext}>
-											Next video
-											<SkipForwardIcon />
-										</Button>
-									)}
-								</ItemActions>
-							</Item>
 						)}
 					</>
 				);

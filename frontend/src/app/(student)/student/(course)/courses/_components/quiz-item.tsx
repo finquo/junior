@@ -32,7 +32,7 @@ import { toast } from "design/ui/toast";
 import { ListChecksIcon } from "lucide-react";
 import { api, refetchAPIs } from "@/hooks/api";
 import type { API_Returns } from "@/lib/api";
-import { LoadQuery } from "../../../_components/load-query";
+import { LoadQuery } from "../../../../_components/load-query";
 import { QuizAnswerForm } from "./quiz";
 
 type QuizQuestion =
@@ -134,7 +134,7 @@ function ReadOnlyQuiz({
 					status === "partially_correct" ? "Partially correct" : status;
 
 				return (
-					<Item key={question.id}>
+					<Item variant={"main"} key={question.id}>
 						<ItemContent>
 							<ItemTitle>{question.question}</ItemTitle>
 							<ItemDescription>Your answer: {value}</ItemDescription>
@@ -236,14 +236,7 @@ export function ModuleQuizItem({
 		api.core.module.quizAnswers.queryOptions({ input: { moduleId } }),
 	);
 	const { status } = getQuizState(answers, quiz, canAttempt);
-	const statusVariant =
-		status === "Correct"
-			? "teal"
-			: status === "Retake" || status === "Locked"
-				? "orange"
-				: status === "Ready"
-					? "violet"
-					: "amber";
+
 	const title = status === "Retake" ? "Retake quiz" : "Module quiz";
 	const description =
 		status === "Locked"
@@ -263,10 +256,7 @@ export function ModuleQuizItem({
 			quiz={quiz}
 			videosAttended={videosAttended}
 		>
-			<Attachment
-				className="w-full bg-main text-main-foreground"
-				orientation="horizontal"
-			>
+			<Attachment variant={"main"} orientation="horizontal">
 				<AttachmentMedia>
 					<ListChecksIcon />
 				</AttachmentMedia>
@@ -275,7 +265,19 @@ export function ModuleQuizItem({
 					<AttachmentDescription>{description}</AttachmentDescription>
 				</AttachmentContent>
 				<AttachmentActions>
-					<Badge variant={statusVariant}>{status}</Badge>
+					<Badge
+						variant={
+							status === "Correct"
+								? "neutral"
+								: status === "Retake" || status === "Locked"
+									? "orange"
+									: status === "Ready"
+										? "violet"
+										: "amber"
+						}
+					>
+						{status}
+					</Badge>
 				</AttachmentActions>
 			</Attachment>
 		</ModuleQuizDialog>
