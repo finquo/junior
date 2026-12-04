@@ -11,6 +11,7 @@ import {
 	StudentStateCard,
 } from "../../../../_components/state-card";
 import { ContinueLearningCard } from "../../../_components/continue-learning-card";
+import { CourseCertificateDialog } from "../_components/certificate-dialog";
 import { Details } from "../_components/details";
 import { CourseProgress } from "../_components/module-progress";
 
@@ -74,7 +75,13 @@ export default function Page() {
 											{(modules) => <CourseProgress modules={modules} />}
 										</LoadQuery>
 									</Details>
-									<CardFooter className="justify-end">
+									<CardFooter className="justify-between">
+										{course?.completed && (
+											<CourseCertificateDialog
+												label="View Certificates"
+												enrollmentId={course.enrollmentId}
+											/>
+										)}
 										<Button
 											render={
 												<Link href={`/student/courses/${id}/modules` as "/"} />

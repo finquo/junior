@@ -18,17 +18,17 @@ export function CourseRouteHeader({
 	openLabel: string;
 }) {
 	return (
-		<Card size="sm">
+		<div>
 			<CardContent className="flex items-center justify-between gap-2">
 				<Button size="sm" variant="neutral" render={<Link href={backHref} />}>
 					<ArrowLeftIcon />
 					{backLabel}
 				</Button>
-				<Button size="sm" variant="teal" render={<Link href={openHref} />}>
+				<Button size="sm" render={<Link href={openHref} />}>
 					<ArrowUpRightIcon />
 					{openLabel}
 				</Button>
 			</CardContent>
-		</Card>
+		</div>
 	);
 }

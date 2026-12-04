@@ -14,14 +14,16 @@ import { ExternalLinkIcon } from "lucide-react";
 
 export function CourseCertificateDialog({
 	enrollmentId,
+	label = "Completed",
 }: {
 	enrollmentId: string;
+	label?: string;
 }) {
 	const certificateUrl = `/certificates/${enrollmentId}`;
 
 	return (
 		<Dialog>
-			<DialogTrigger render={<Button />}>Completed</DialogTrigger>
+			<DialogTrigger render={<Button />}>{label}</DialogTrigger>
 			<DialogContent className="sm:max-w-4xl">
 				<DialogHeader>
 					<DialogTitle>Certificate of Completion</DialogTitle>

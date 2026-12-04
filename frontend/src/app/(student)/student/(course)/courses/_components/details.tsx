@@ -2,7 +2,6 @@ import { Badge } from "design/ui/badge";
 import {
 	CardContent,
 	CardDescription,
-	CardFooter,
 	CardHeader,
 	CardTitle,
 } from "design/ui/card";
@@ -19,7 +18,6 @@ import { GraduationCapIcon, VideoIcon } from "lucide-react";
 import { getRelateTime } from "utils";
 import type { API_Returns } from "@/lib/api";
 import { BadgeGroup } from "../../../../_components/badge-group";
-import { CourseCertificateDialog } from "./certificate-dialog";
 
 type Course = NonNullable<API_Returns["student"]["getCourseMeta"]>;
 
@@ -80,11 +78,6 @@ export function Details({
 				</ItemGroup>
 				{children}
 			</CardContent>
-			{course.completed && (
-				<CardFooter>
-					<CourseCertificateDialog enrollmentId={course.enrollmentId} />
-				</CardFooter>
-			)}
 		</>
 	);
 }
