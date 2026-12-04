@@ -2,22 +2,14 @@ import { call } from "@orpc/server";
 import { analyticsRouter } from "backend/api";
 import { getPDF } from "@/components/pdf";
 import {
-	EventTicketDocument,
-	TICKET_PAGE_OPTIONS,
-} from "@/components/pdf/blocks/event-ticket/event-ticket";
-import type { EventTicketSocialLink } from "@/components/pdf/blocks/event-ticket/event-ticket.types";
+	CERTIFICATE_IMAGE_SRC,
+	CERTIFICATE_PAGE_OPTIONS,
+	CertificateDocument,
+	formatCertificateId,
+} from "@/components/pdf/blocks/certificate/certificate";
 import { socials } from "@/lib/social";
 
 export const dynamic = "force-dynamic";
-
-const LOGO_SRC = "/logo.jpg";
-
-const socialLinks: EventTicketSocialLink[] = [
-	{ platform: "Website", url: socials.website },
-	{ platform: "Instagram", url: socials.instagram },
-	{ platform: "YouTube", url: socials.youtube },
-	{ platform: "Email", url: socials.email },
-];
 
 export async function GET(
 	request: Request,
@@ -27,12 +19,17 @@ export async function GET(
 	// Fetch through the public CloudFront domain: the Function URL never serves
 	// static assets, so request.url would 404. Each environment reads its own.
 	const { protocol } = new URL(request.url);
-	const logoUrl = new URL(LOGO_SRC, `${protocol}//${socials.domain}`);
-	const [data, logo] = await Promise.all([
+	const certificateImageUrl = new URL(
+		CERTIFICATE_IMAGE_SRC,
+		`${protocol}//${socials.domain}`,
+	);
+	const [data, certificateImage] = await Promise.all([
 		call(analyticsRouter.courseCertificate, { id }, {}),
-		fetch(logoUrl).then((res) => {
+		fetch(certificateImageUrl).then((res) => {
 			if (!res.ok) {
-				throw new Error(`Failed to load ${LOGO_SRC}: ${res.status}`);
+				throw new Error(
+					`Failed to load ${CERTIFICATE_IMAGE_SRC}: ${res.status}`,
+				);
 			}
 			return res.arrayBuffer();
 		}),
@@ -40,23 +37,16 @@ export async function GET(
 	const completedAt = data.completedAt ?? data.issuedAt;
 
 	return await getPDF(
-		<EventTicketDocument
-			data={{
-				eventDate: new Date(completedAt).toLocaleDateString("en-IN", {
-					dateStyle: "long",
-				}),
-				eventName: data.courseName,
-				logoUrl: LOGO_SRC,
-				organizer: socials.name,
-				socialLinks,
-				studentName: data.studentName,
-				ticketNumber: data.enrollmentId,
-				ticketType: "Certificate of Completion",
-			}}
+		<CertificateDocument
+			completionDate={new Date(completedAt).toLocaleDateString("en-IN", {
+				dateStyle: "long",
+			})}
+			enrollmentId={formatCertificateId(data.enrollmentId)}
+			studentName={data.studentName}
 		/>,
 		{
-			...TICKET_PAGE_OPTIONS,
-			images: [{ src: LOGO_SRC, data: logo }],
+			...CERTIFICATE_PAGE_OPTIONS,
+			images: [{ src: CERTIFICATE_IMAGE_SRC, data: certificateImage }],
 		},
 	);
 }
