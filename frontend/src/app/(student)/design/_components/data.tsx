@@ -1,5 +1,15 @@
 "use client";
 
+import { getUtcDay } from "backend/config";
+import { format, parseISO } from "date-fns";
+import {
+	CalendarHeatmap,
+	CalendarHeatmapBlock,
+	CalendarHeatmapBody,
+	CalendarHeatmapFooter,
+	CalendarHeatmapLegend,
+	CalendarHeatmapStat,
+} from "design/heatmap/calendar-heatmap";
 import {
 	Breadcrumb,
 	BreadcrumbItem,
@@ -39,15 +49,6 @@ import {
 	TableHeader,
 	TableRow,
 } from "design/ui/table";
-import { formatISO, subDays } from "date-fns";
-import {
-	CalendarHeatmap,
-	CalendarHeatmapBlock,
-	CalendarHeatmapBody,
-	CalendarHeatmapFooter,
-	CalendarHeatmapLegend,
-	CalendarHeatmapStat,
-} from "design/heatmap/calendar-heatmap";
 import { BookOpenIcon, InboxIcon } from "lucide-react";
 import { Section } from "./section";
 
@@ -57,12 +58,25 @@ const SCORES = [
 	{ name: "Spending smart", score: "10/10", stars: 3 },
 ];
 
-const HEATMAP_DATA = Array.from({ length: 365 }, (_, index) => ({
-	date: formatISO(subDays(new Date(2026, 11, 5), 364 - index), {
-		representation: "date",
-	}),
-	value: (index * 7) % 6,
-}));
+const today = new Date();
+today.setUTCHours(0, 0, 0, 0);
+const start = new Date(
+	Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - 2, 1),
+);
+const end = new Date(
+	Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + 1, 0),
+);
+const HEATMAP_DATA = Array.from(
+	{ length: Math.floor((end.getTime() - start.getTime()) / 86_400_000) + 1 },
+	(_, index) => {
+		const date = new Date(start);
+		date.setUTCDate(start.getUTCDate() + index);
+		return {
+			date: getUtcDay(date),
+			value: date > today ? 0 : (index * 7) % 6,
+		};
+	},
+);
 
 const ITEM_VARIANTS = [
 	"default",
@@ -163,11 +177,13 @@ export function Data() {
 					<Calendar mode="single" className="w-fit" />
 				</div>
 			</Section>
-			<Section title="Heatmap">
+			<Section title="Weekday heatmap · 3 months">
 				<CalendarHeatmap
 					data={HEATMAP_DATA}
+					blockSize={24}
+					blockMargin={4}
 					colors={{ scale: "var(--color-chart-5)" }}
-					labels={{ cellLabel: "{{date}}: {{value}} min" }}
+					labels={{ cellLabel: "{{date}}: {{value}} min watched" }}
 				>
 					<CalendarHeatmapBody>
 						{({ activity, dayIndex, weekIndex }) => (
@@ -175,14 +191,23 @@ export function Data() {
 								activity={activity}
 								dayIndex={dayIndex}
 								weekIndex={weekIndex}
-								tooltip={(day) => `${day.date}: ${day.value} min`}
+								tooltip={(day) => (
+									<>
+										<p className="font-heading">
+											{format(parseISO(day.date), "PPP")}
+										</p>
+										<p className="text-foreground/70">
+											{day.value} min watched
+										</p>
+									</>
+								)}
 							/>
 						)}
 					</CalendarHeatmapBody>
 					<CalendarHeatmapFooter>
 						<CalendarHeatmapStat>
-							{() =>
-								`${HEATMAP_DATA.filter((day) => day.value > 0).length} active days`
+							{({ data }) =>
+								`${data.filter((day) => day.value > 0).length} active days`
 							}
 						</CalendarHeatmapStat>
 						<CalendarHeatmapLegend />

@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "design/ui/button";
 import {
 	Empty,
 	EmptyDescription,
@@ -11,6 +12,7 @@ import { ClapperboardIcon } from "lucide-react";
 import Link from "next/link";
 import type { API_Returns } from "@/lib/api";
 import {
+	TimelineAction,
 	TimelineContent,
 	TimelineHeader,
 	TimelineIndicator,
@@ -21,7 +23,6 @@ import {
 } from "../../../../_components/timeline";
 import { ModuleLockBadge } from "./module-lock";
 import { ModuleProgress } from "./module-progress";
-import { VideoItem } from "./video-item";
 
 type Modules = API_Returns["student"]["getCourseVideoGroups"];
 
@@ -57,6 +58,12 @@ export function Timeline({
 			{modules.map((module) => {
 				const href =
 					`/student/modules/${module.id}?courseId=${encodeURIComponent(courseId)}` as "/";
+				const hasQuiz = module.quiz.length > 0;
+				const quizStep = module.videos.length + 1;
+				const completeStep = hasQuiz ? quizStep + 1 : quizStep;
+				const activeItemStep =
+					module.videos.find((video) => video.status !== "watched")?.position ??
+					(hasQuiz && module.status !== "attended" ? quizStep : completeStep);
 
 				return (
 					<TimelineItem key={module.id} step={module.position}>
@@ -71,21 +78,64 @@ export function Timeline({
 									{`Module ${module.position}: ${module.name}`}
 								</Link>
 							</TimelineTitle>
-							{module.locked && (
-								<ModuleLockBadge
-									locked={module.locked}
-									unlockAt={module.unlockAt}
-								/>
-							)}
+							<TimelineAction>
+								{module.locked && (
+									<ModuleLockBadge
+										locked={module.locked}
+										unlockAt={module.unlockAt}
+									/>
+								)}
+							</TimelineAction>
 						</TimelineHeader>
-						<TimelineContent className="pt-2">
+						<TimelineContent className="flex flex-row items-center gap-4">
 							<ModuleProgress module={module} />
+							<Button size="xs" render={<Link href={href} />}>
+								View module
+							</Button>
 						</TimelineContent>
-						<TimelineContent className="flex flex-row flex-wrap gap-3 pt-2">
-							{module.videos.map((video) => (
-								<VideoItem key={video.id} video={video} courseId={courseId} />
-							))}
-						</TimelineContent>
+						{(module.videos.length > 0 || hasQuiz) && (
+							<TimelineContent className="pt-2">
+								<TimelineRoot className="p-0" value={activeItemStep}>
+									{module.videos.map((video) => {
+										const videoHref =
+											`/student/videos/${video.id}?courseId=${encodeURIComponent(courseId)}` as "/";
+
+										return (
+											<TimelineItem key={video.id} step={video.position}>
+												<TimelineIndicator />
+												<TimelineSeparator />
+												<TimelineHeader>
+													<TimelineTitle>
+														<Link
+															href={videoHref}
+															className="block rounded-base focus-visible:outline-2"
+														>
+															{video.name}
+														</Link>
+													</TimelineTitle>
+												</TimelineHeader>
+											</TimelineItem>
+										);
+									})}
+									{hasQuiz && (
+										<TimelineItem key="quiz" step={quizStep}>
+											<TimelineIndicator />
+											<TimelineSeparator />
+											<TimelineHeader>
+												<TimelineTitle>
+													<Link
+														href={href}
+														className="block rounded-base focus-visible:outline-2"
+													>
+														Quiz
+													</Link>
+												</TimelineTitle>
+											</TimelineHeader>
+										</TimelineItem>
+									)}
+								</TimelineRoot>
+							</TimelineContent>
+						)}
 					</TimelineItem>
 				);
 			})}

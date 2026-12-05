@@ -7,6 +7,7 @@ import {
 	StudentErrorCard,
 	StudentStateCard,
 } from "../../../../_components/state-card";
+import { CourseStepper } from "../../../_components/course-stepper";
 import { StudentCourseVideoPlayer } from "../../courses/_components/video-player";
 
 export default function Page() {
@@ -55,11 +56,14 @@ export default function Page() {
 				}
 
 				return (
-					<StudentCourseVideoPlayer
-						video={video}
-						courseId={courseId}
-						modules={modules}
-					/>
+					<>
+						<CourseStepper courseId={courseId} videoId={id} />
+						<StudentCourseVideoPlayer
+							video={video}
+							courseId={courseId}
+							modules={modules}
+						/>
+					</>
 				);
 			}}
 		</LoadQuery>

@@ -12,6 +12,7 @@ import {
 } from "../../../../_components/state-card";
 import { ContinueLearningCard } from "../../../_components/continue-learning-card";
 import { CourseCertificateDialog } from "../_components/certificate-dialog";
+import { CourseStepper } from "../../../_components/course-stepper";
 import { Details } from "../_components/details";
 import { CourseProgress } from "../_components/module-progress";
 
@@ -48,6 +49,7 @@ export default function Page() {
 
 				return (
 					<div className="flex flex-col gap-4">
+						<CourseStepper courseId={id} />
 						<ContinueLearningCard courses={[selectedCourse]} />
 						<LoadQuery
 							label="Course details"

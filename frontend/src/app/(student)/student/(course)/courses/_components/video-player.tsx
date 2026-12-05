@@ -192,19 +192,21 @@ export function StudentCourseVideoPlayer({
 								recordWatchTime.mutate({ videoId, seconds })
 							}
 						/>
-						<Item variant={"main"}>
-							<ItemMedia>
-								<ClapperboardIcon />
-							</ItemMedia>
-							<ItemContent>
-								<ItemTitle>{video.name}</ItemTitle>
-							</ItemContent>
-							{video.description && (
-								<ItemDescription className="line-clamp-none w-full whitespace-pre-line">
-									{video.description}
-								</ItemDescription>
-							)}
-						</Item>
+						<div>
+							<Item orientation={"vertical"} variant={"main"}>
+								<ItemMedia>
+									<ClapperboardIcon />
+								</ItemMedia>
+								<ItemContent>
+									<ItemTitle>{video.name}</ItemTitle>
+								</ItemContent>
+								{video.description && (
+									<ItemDescription className="line-clamp-none w-full whitespace-pre-line">
+										{video.description}
+									</ItemDescription>
+								)}
+							</Item>
+						</div>
 						{(nextVideo || continueVideo) && (
 							<Item size={"sm"} variant={"main"} className="justify-between">
 								<Field className="w-fit" orientation="horizontal">

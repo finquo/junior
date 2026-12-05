@@ -25,14 +25,23 @@ const toMinutes = (seconds: number) => Math.round(seconds / 60);
 
 export function ActivityHeatmap({ activity }: { activity: ActivityRow[] }) {
 	const byDay = new Map(activity.map((row) => [row.day, row.watchSeconds]));
-	const end = new Date();
-	end.setUTCHours(0, 0, 0, 0);
-	const data = Array.from({ length: 365 }, (_, index) => {
-		const date = new Date(end);
-		date.setUTCDate(end.getUTCDate() - (364 - index));
-		const day = getUtcDay(date);
-		return { date: day, value: byDay.get(day) ?? 0 };
-	});
+	const today = new Date();
+	today.setUTCHours(0, 0, 0, 0);
+	const start = new Date(
+		Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - 2, 1),
+	);
+	const end = new Date(
+		Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + 1, 0),
+	);
+	const data = Array.from(
+		{ length: Math.floor((end.getTime() - start.getTime()) / 86_400_000) + 1 },
+		(_, index) => {
+			const date = new Date(start);
+			date.setUTCDate(start.getUTCDate() + index);
+			const day = getUtcDay(date);
+			return { date: day, value: date > today ? 0 : (byDay.get(day) ?? 0) };
+		},
+	);
 	const activeDays = data.filter((cell) => cell.value > 0).length;
 
 	return (
@@ -40,12 +49,14 @@ export function ActivityHeatmap({ activity }: { activity: ActivityRow[] }) {
 			<CardHeader>
 				<CardTitle>Activity heatmap</CardTitle>
 				<CardDescription>
-					Your watch time for every day of the last year.
+					Your daily watch time for the last three calendar months.
 				</CardDescription>
 			</CardHeader>
 			<CardContent>
 				<CalendarHeatmap
 					data={data}
+					blockSize={24}
+					blockMargin={4}
 					colors={{ scale: "var(--color-chart-5)" }}
 					labels={{ cellLabel: "{{date}}: {{value}} seconds watched" }}
 					className="p-0"
@@ -71,7 +82,7 @@ export function ActivityHeatmap({ activity }: { activity: ActivityRow[] }) {
 					</CalendarHeatmapBody>
 					<CalendarHeatmapFooter>
 						<CalendarHeatmapStat>
-							{() => `${activeDays} active days this year`}
+							{() => `${activeDays} active days in the last three months`}
 						</CalendarHeatmapStat>
 						<CalendarHeatmapLegend />
 					</CalendarHeatmapFooter>

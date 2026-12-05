@@ -14,10 +14,10 @@ type ActivityRow = API_Returns["student"]["getActivity"][number];
 
 function ActivitySection({ activity }: { activity: ActivityRow[] }) {
 	return (
-		<>
+		<div className="grid grid-cols-1 gap-4 md:grid-cols-2">
 			<WatchTimeChart activity={activity} />
 			<ActivityHeatmap activity={activity} />
-		</>
+		</div>
 	);
 }
 
