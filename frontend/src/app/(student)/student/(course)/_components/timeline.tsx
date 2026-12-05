@@ -24,10 +24,10 @@ import {
 	Timeline as TimelineRoot,
 	TimelineSeparator,
 	TimelineTitle,
-} from "../../../../_components/timeline";
-import { ModuleTimeline } from "../../_components/module-timeline";
-import { ModuleLockBadge } from "./module-lock";
-import { ModuleProgress } from "./module-progress";
+} from "../../../_components/timeline";
+import { ModuleLockBadge } from "../courses/_components/module-lock";
+import { ModuleProgress } from "../courses/_components/module-progress";
+import { ModuleTimeline } from "./module-timeline";
 
 type Modules = API_Returns["student"]["getCourseVideoGroups"];
 

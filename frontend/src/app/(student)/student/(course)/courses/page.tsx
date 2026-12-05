@@ -57,8 +57,6 @@ export default function Page() {
 }
 
 function CourseCard({ course }: { course: Course }) {
-	const href = `/student/courses/${course.courseId}` as "/";
-
 	return (
 		<Card>
 			<CardHeader>
@@ -72,7 +70,7 @@ function CourseCard({ course }: { course: Course }) {
 			<CardContent>
 				<BadgeGroup>
 					<Badge variant="violet">
-						{langFlag(course.language)} {langName(course.language)}
+						{langFlag(course.language) ?? ""} {langName(course.language) ?? ""}
 					</Badge>
 					<Badge variant="amber">
 						<GraduationCapIcon />
@@ -86,7 +84,9 @@ function CourseCard({ course }: { course: Course }) {
 				</BadgeGroup>
 			</CardContent>
 			<CardFooter>
-				<Button render={<Link href={href} />}>Open course</Button>
+				<Button render={<Link href={`/student/courses/${course.courseId}`} />}>
+					Open course
+				</Button>
 			</CardFooter>
 		</Card>
 	);

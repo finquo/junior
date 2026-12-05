@@ -207,6 +207,27 @@ export const studentRouter = {
 		.handler(({ context, input }) =>
 			getCourseVideoGroupsFor(context.user.id, input.courseId),
 		),
+	getModulePage: studentProcedure
+		.input(z.object({ moduleId: z.string() }))
+		.handler(async ({ context, input }) => {
+			const module = await tryAPI(
+				"db-student-module-page",
+				db.query.module.findFirst({
+					where: { id: input.moduleId },
+					columns: { course: true },
+				}),
+			);
+			if (!module) return null;
+
+			const modules = await getCourseVideoGroupsFor(
+				context.user.id,
+				module.course,
+			);
+			return {
+				courseId: module.course,
+				modules,
+			};
+		}),
 	getVideoPage: studentProcedure
 		.input(z.object({ videoId: z.string() }))
 		.handler(async ({ context, input }) => {
@@ -288,6 +309,49 @@ export const studentRouter = {
 			quizDone: answers.length > 0,
 		};
 	}),
+	getCourseContext: studentProcedure
+		.input(
+			z.union([
+				z.strictObject({ courseId: z.string() }),
+				z.strictObject({ moduleId: z.string() }),
+				z.strictObject({ videoId: z.string() }),
+			]),
+		)
+		.handler(async ({ input }) => {
+			if ("courseId" in input) {
+				return {
+					courseId: input.courseId,
+					moduleId: null,
+					videoId: null,
+				};
+			}
+			if ("moduleId" in input) {
+				const module = await tryAPI(
+					"db-student-context-module",
+					db.query.module.findFirst({
+						where: { id: input.moduleId },
+						columns: { course: true },
+					}),
+				);
+				return {
+					courseId: module?.course ?? null,
+					moduleId: input.moduleId,
+					videoId: null,
+				};
+			}
+			const video = await tryAPI(
+				"db-student-context-video",
+				db.query.video.findFirst({
+					where: { id: input.videoId },
+					columns: { course: true, module: true },
+				}),
+			);
+			return {
+				courseId: video?.course ?? null,
+				moduleId: video?.module ?? null,
+				videoId: input.videoId,
+			};
+		}),
 	getCourseStepper: studentProcedure
 		.input(
 			z.union([

@@ -8,7 +8,7 @@ import {
 	CardHeader,
 	CardTitle,
 } from "design/ui/card";
-import { useParams, useSearchParams } from "next/navigation";
+import { useParams } from "next/navigation";
 import { api } from "@/hooks/api";
 import { LoadQuery } from "../../../../_components/load-query";
 import {
@@ -24,22 +24,12 @@ import {
 
 export default function Page() {
 	const id = useParams<{ id: string }>().id;
-	const courseId = useSearchParams().get("courseId");
-
-	if (!courseId) {
-		return (
-			<StudentErrorCard
-				title="We couldn't load this module"
-				description="Open this module from its course timeline and try again."
-			/>
-		);
-	}
 
 	return (
 		<LoadQuery
 			label="Module"
-			api={api.student.getCourseVideoGroups.queryOptions({
-				input: { courseId },
+			api={api.student.getModulePage.queryOptions({
+				input: { moduleId: id },
 			})}
 			empty={() => (
 				<StudentStateCard
@@ -54,8 +44,8 @@ export default function Page() {
 				/>
 			)}
 		>
-			{(modules) => {
-				const module = modules.find((item) => item.id === id);
+			{(page) => {
+				const module = page.modules.find((item) => item.id === id);
 				if (!module) {
 					return (
 						<StudentStateCard
@@ -82,7 +72,7 @@ export default function Page() {
 								<ModuleProgress module={module} />
 								{module.quiz.length > 0 && (
 									<ModuleQuizItem
-										courseId={courseId}
+										courseId={page.courseId}
 										moduleId={module.id}
 										quiz={module.quiz}
 										moduleUnlocked={!module.locked}
@@ -111,7 +101,7 @@ export default function Page() {
 								{module.quiz.length > 0 && (
 									<div className="ps-2">
 										<ModuleQuizItem
-											courseId={courseId}
+											courseId={page.courseId}
 											moduleId={module.id}
 											quiz={module.quiz}
 											moduleUnlocked={!module.locked}

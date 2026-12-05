@@ -29,6 +29,7 @@ type LoadQueryProps<
 	api: UseQueryOptions<TQueryFnData, TError, TData, TQueryKey>;
 	children: (data: NonNullable<TData>) => React.ReactElement;
 	wrapper?: (children: React.ReactElement) => React.ReactElement;
+	errorWrapper?: (children: React.ReactElement) => React.ReactElement;
 	pending?: React.ReactElement;
 	empty?: (type: EmptyType) => React.ReactElement;
 	error?: (error: TError) => React.ReactElement;
@@ -86,25 +87,30 @@ function LoadQueryInner<
 	label,
 	api,
 	children,
+	errorWrapper = (c) => c,
 	pending = <Loader />,
 	empty,
 	error,
 }: LoadQueryProps<TQueryFnData, TData, TError, TQueryKey>) {
 	const { isPending, isError, error: queryError, data } = useQuery(api);
 
-	if (isPending) return pending;
+	if (isPending) return errorWrapper(pending);
 
 	if (isError) {
-		return error ? error(queryError) : <DefaultError label={label} />;
+		return errorWrapper(
+			error ? error(queryError) : <DefaultError label={label} />,
+		);
 	}
 
 	const emptyType = getEmptyType(data);
 
 	if (emptyType) {
-		return empty ? (
-			empty(emptyType)
-		) : (
-			<DefaultEmpty label={label} type={emptyType} />
+		return errorWrapper(
+			empty ? (
+				empty(emptyType)
+			) : (
+				<DefaultEmpty label={label} type={emptyType} />
+			),
 		);
 	}
 
@@ -117,7 +123,13 @@ export function LoadQuery<
 	TError = DefaultError,
 	TQueryKey extends QueryKey = readonly unknown[],
 >(props: LoadQueryProps<TQueryFnData, TData, TError, TQueryKey>) {
-	const { label, api, wrapper = (c) => c, error } = props;
+	const {
+		label,
+		api,
+		wrapper = (c) => c,
+		errorWrapper = (c) => c,
+		error,
+	} = props;
 
 	if (!api) {
 		const invalidQueryError = {
@@ -125,23 +137,25 @@ export function LoadQuery<
 		} as TError;
 
 		return wrapper(
-			error ? (
-				error(invalidQueryError)
-			) : (
-				<Empty>
-					<EmptyHeader>
-						<EmptyMedia
-							variant="icon"
-							className="bg-destructive/10 text-destructive"
-						>
-							<CircleAlertIcon />
-						</EmptyMedia>
-						<EmptyTitle>Invalid {label}</EmptyTitle>
-						<EmptyDescription>
-							No valid {label} identifier was found.
-						</EmptyDescription>
-					</EmptyHeader>
-				</Empty>
+			errorWrapper(
+				error ? (
+					error(invalidQueryError)
+				) : (
+					<Empty>
+						<EmptyHeader>
+							<EmptyMedia
+								variant="icon"
+								className="bg-destructive/10 text-destructive"
+							>
+								<CircleAlertIcon />
+							</EmptyMedia>
+							<EmptyTitle>Invalid {label}</EmptyTitle>
+							<EmptyDescription>
+								No valid {label} identifier was found.
+							</EmptyDescription>
+						</EmptyHeader>
+					</Empty>
+				),
 			),
 		);
 	}

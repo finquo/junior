@@ -36,7 +36,9 @@ export default function Page() {
 					description="Please try again in a moment."
 				/>
 			)}
-			wrapper={(c) => <div className="flex flex-col gap-4">{c}</div>}
+			wrapper={(c) => (
+				<div className="grid grid-cols-1 gap-4 md:grid-cols-2">{c}</div>
+			)}
 		>
 			{(course) => (
 				<>
@@ -55,14 +57,17 @@ export default function Page() {
 								{(modules) => <CourseProgress modules={modules} />}
 							</LoadQuery>
 						</Details>
-						<CardFooter className="justify-between">
+						<CardFooter className="!flex-wrap justify-between">
 							{course.completed && (
 								<CourseCertificateDialog
 									label="View Certificates"
 									enrollmentId={course.enrollmentId}
 								/>
 							)}
-							<Button render={<Link href={`/student/courses/${id}/modules`} />}>
+							<Button
+								nativeButton={false}
+								render={<Link href={`/student/courses/${id}/modules`} />}
+							>
 								Explore modules
 							</Button>
 						</CardFooter>

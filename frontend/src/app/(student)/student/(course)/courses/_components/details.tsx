@@ -61,7 +61,7 @@ export function Details({
 							<ItemTitle>Total Modules</ItemTitle>
 						</ItemContent>
 						<ItemActions>
-							<Badge variant="amber">{course.moduleCount}</Badge>
+							<Badge variant="main">{course.moduleCount}</Badge>
 						</ItemActions>
 					</Item>
 					<Item>

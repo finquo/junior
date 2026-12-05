@@ -36,9 +36,12 @@ export function ModuleTimeline({
 	const hasQuiz = module.quiz.length > 0;
 	const quizStep = module.videos.length + 1;
 	const completeStep = hasQuiz ? quizStep + 1 : quizStep;
+	const isModuleComplete =
+		module.videos.every((video) => video.status === "watched") &&
+		(!hasQuiz || module.status === "attended");
 	const activeStep =
 		module.videos.find((video) => video.status !== "watched")?.position ??
-		(hasQuiz && module.status !== "attended" ? quizStep : completeStep);
+		(hasQuiz && module.status !== "attended" ? quizStep : completeStep + 1);
 	const moduleHref =
 		`/student/modules/${module.id}?courseId=${encodeURIComponent(courseId)}` as "/";
 
@@ -70,6 +73,24 @@ export function ModuleTimeline({
 					</TimelineHeader>
 				</TimelineItem>
 			)}
+			<TimelineItem key="complete" step={completeStep}>
+				<TimelineIndicator className="rounded-sm" />
+				<TimelineSeparator />
+				<Collapsible>
+					<CollapsibleTrigger>
+						<TimelineHeader>
+							<TimelineTitle>Module complete</TimelineTitle>
+						</TimelineHeader>
+					</CollapsibleTrigger>
+					<CollapsibleContent className="p-2 ps-1">
+						{isModuleComplete && (
+							<Badge variant="main" className="mt-2">
+								Completed
+							</Badge>
+						)}
+					</CollapsibleContent>
+				</Collapsible>
+			</TimelineItem>
 		</TimelineRoot>
 	);
 }

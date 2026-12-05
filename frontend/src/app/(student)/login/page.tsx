@@ -76,8 +76,14 @@ export default function Page() {
 				api={{
 					mutationKey: ["login-with-password"],
 					mutationFn: async () => {
+						// Accept a bare username by appending the internal domain.
+						const input = email.trim();
+						const signInEmail = input.includes("@")
+							? input
+							: `${input.toLowerCase()}@finquo.ai`;
+
 						const { data, error } = await authClient.signIn.email({
-							email,
+							email: signInEmail,
 							password,
 							callbackURL,
 						});
@@ -89,6 +95,7 @@ export default function Page() {
 				wrapper={(children, mutate) => (
 					<form
 						className="w-full max-w-md"
+						noValidate
 						onSubmit={(e) => {
 							e.preventDefault();
 							mutate();
@@ -125,7 +132,7 @@ export default function Page() {
 				}
 				isSuccess={
 					<CardFooter className="justify-end">
-						<Button variant="teal" disabled>
+						<Button disabled>
 							<Spinner />
 							Redirecting...
 						</Button>

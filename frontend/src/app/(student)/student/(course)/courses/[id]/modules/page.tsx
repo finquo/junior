@@ -16,9 +16,9 @@ import {
 	StudentErrorCard,
 	StudentStateCard,
 } from "../../../../../_components/state-card";
+import { Timeline } from "../../../_components/timeline";
 import { CertificateItemCard } from "../../../courses/_components/certificate-item";
 import { RefreshModules } from "../../../courses/_components/module-progress";
-import { Timeline } from "../../../courses/_components/timeline";
 
 export default function Page() {
 	const id = useParams<{ id: string }>().id;

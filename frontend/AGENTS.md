@@ -56,6 +56,18 @@ Everything an agent needs to work in `frontend/`: architecture, API/data pattern
   </LoadQuery>
   ```
 
+  Use `errorWrapper` instead when the data children need no container but the pending/error/empty states do. It wraps only those states, never the children:
+
+  ```tsx
+  <LoadQuery
+    label="Module"
+    api={...}
+    errorWrapper={(children) => <div className="flex flex-col gap-4">{children}</div>}
+  >
+    {(module) => <ModuleProfile data={module} />}
+  </LoadQuery>
+  ```
+
 ## Routes and layouts
 
 - `src/app/page.tsx` - landing page with live backend connection status.

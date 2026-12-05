@@ -61,7 +61,6 @@ export function CourseProgress({ modules }: { modules: Group[] }) {
 		videos.length > 0 ? Math.round((watched / videos.length) * 100) : 0;
 	const title =
 		percent >= 100 ? "You watched every video!" : "Your course progress";
-	const badgeVariant = percent >= 100 ? "teal" : "amber";
 
 	return (
 		<Item>
@@ -70,14 +69,11 @@ export function CourseProgress({ modules }: { modules: Group[] }) {
 			</ItemMedia>
 			<ItemContent>
 				<ItemTitle>{title}</ItemTitle>
-				<ItemDescription>
-					{`${watched} of ${videos.length} videos watched`}
-				</ItemDescription>
-				<Progress aria-label="Course progress" value={percent} />
 			</ItemContent>
-			<ItemActions>
-				<Badge variant={badgeVariant}>{percent}%</Badge>
-			</ItemActions>
+			<Progress aria-label="Course progress" value={percent}>
+				<ProgressLabel>{`${watched} out of ${videos.length}`}</ProgressLabel>
+				<ProgressValue />
+			</Progress>
 		</Item>
 	);
 }

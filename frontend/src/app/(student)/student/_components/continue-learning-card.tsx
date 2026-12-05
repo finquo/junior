@@ -1,6 +1,6 @@
 "use client";
 
-import { useQueries, useQuery } from "@tanstack/react-query";
+import { useQueries } from "@tanstack/react-query";
 import { Badge } from "design/ui/badge";
 import { Button } from "design/ui/button";
 import {
@@ -13,9 +13,7 @@ import {
 } from "design/ui/card";
 import { PlayIcon } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
 import { api } from "@/hooks/api";
-import { getServerBaseUrl } from "@/hooks/url";
 import type { API_Returns } from "@/lib/api";
 
 type Course = Pick<
@@ -30,40 +28,6 @@ type Candidate = {
 	module: Group;
 	video: Video;
 };
-
-function VideoDurationBadge({ videoId }: { videoId: string }) {
-	const { data } = useQuery(
-		api.student.getPlayback.queryOptions({
-			input: { videoId },
-			refetchOnWindowFocus: false,
-		}),
-	);
-	const [seconds, setSeconds] = useState<number | null>(null);
-	const sourceUrl =
-		data?.canWatch && data.sourceUrl
-			? getServerBaseUrl(data.sourceUrl)
-			: undefined;
-	const minutes =
-		seconds === null ? null : Math.max(1, Math.round(seconds / 60));
-	const label = minutes === null ? null : `${minutes} min`;
-
-	return (
-		<>
-			{sourceUrl && (
-				// biome-ignore lint/a11y/useMediaCaption: Hidden metadata probe; this element never plays media.
-				<video
-					src={sourceUrl}
-					preload="metadata"
-					aria-hidden
-					tabIndex={-1}
-					className="hidden"
-					onLoadedMetadata={(event) => setSeconds(event.currentTarget.duration)}
-				/>
-			)}
-			{label && <Badge variant="neutral">{label}</Badge>}
-		</>
-	);
-}
 
 export function ContinueLearningCard({ courses }: { courses: Course[] }) {
 	const groupQueries = useQueries({
@@ -121,12 +85,6 @@ export function ContinueLearningCard({ courses }: { courses: Course[] }) {
 						alt={selected.video.name}
 						className="aspect-video w-full object-cover"
 					/>
-					<div className="absolute right-2 bottom-2">
-						<VideoDurationBadge
-							key={selected.video.id}
-							videoId={selected.video.id}
-						/>
-					</div>
 					<Button
 						className="absolute inset-0 m-auto h-fit w-fit"
 						variant="neutral"

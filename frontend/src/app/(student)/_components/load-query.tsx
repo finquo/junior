@@ -28,6 +28,7 @@ type LoadQueryProps<
 	api: UseQueryOptions<TQueryFnData, TError, TData, TQueryKey>;
 	children: (data: NonNullable<TData>) => React.ReactElement | null;
 	wrapper?: (children: React.ReactElement) => React.ReactElement;
+	errorWrapper?: (children: React.ReactElement) => React.ReactElement;
 	pending?: React.ReactElement;
 	empty?: (type: EmptyType) => React.ReactElement;
 	error?: (error: TError) => React.ReactElement;
@@ -72,34 +73,37 @@ function LoadQueryInner<
 	label,
 	api,
 	children,
+	errorWrapper = (c) => c,
 	pending = <Loader />,
 	empty,
 	error,
 }: LoadQueryProps<TQueryFnData, TData, TError, TQueryKey>) {
 	const { isPending, isError, error: queryError, data } = useQuery(api);
 
-	if (isPending) return pending;
+	if (isPending) return errorWrapper(pending);
 
 	if (isError) {
-		if (error) return error(queryError);
-		return (
+		if (error) return errorWrapper(error(queryError));
+		return errorWrapper(
 			<Notice
 				error
 				title={`Could not load ${label}`}
 				description={`The requested ${label} could not be loaded.`}
-			/>
+			/>,
 		);
 	}
 
 	const emptyType = getEmptyType(data);
 
 	if (emptyType) {
-		if (empty) return empty(emptyType);
+		if (empty) return errorWrapper(empty(emptyType));
 		const description =
 			emptyType === "array-empty"
 				? `No ${label} records were found.`
 				: `The requested ${label} does not exist.`;
-		return <Notice title={`${label} not found`} description={description} />;
+		return errorWrapper(
+			<Notice title={`${label} not found`} description={description} />,
+		);
 	}
 
 	return children(data as NonNullable<TData>);
@@ -112,21 +116,31 @@ export function LoadQuery<
 	TError = DefaultError,
 	TQueryKey extends QueryKey = readonly unknown[],
 >(props: LoadQueryProps<TQueryFnData, TData, TError, TQueryKey>) {
-	const { label, api, wrapper = (c) => c, error } = props;
+	const {
+		label,
+		api,
+		wrapper = (c) => c,
+		errorWrapper = (c) => c,
+		error,
+	} = props;
 
 	if (!api) {
 		const invalidQueryError = {
 			message: `No valid ${label} identifier was found.`,
 		} as TError;
 
-		if (error) return wrapper(error(invalidQueryError));
+		if (error) {
+			return wrapper(errorWrapper(error(invalidQueryError)));
+		}
 
 		return wrapper(
-			<Notice
-				error
-				title={`Invalid ${label}`}
-				description={`No valid ${label} identifier was found.`}
-			/>,
+			errorWrapper(
+				<Notice
+					error
+					title={`Invalid ${label}`}
+					description={`No valid ${label} identifier was found.`}
+				/>,
+			),
 		);
 	}
 

@@ -34,6 +34,8 @@ export function Actions() {
 				<Button variant="violet">Violet</Button>
 				<Button variant="orange">Orange</Button>
 				<Button variant="teal">Teal</Button>
+				<Button variant="red">Red</Button>
+				<Button variant="green">Green</Button>
 				<Button variant="reverse">Reverse</Button>
 				<Button variant="noShadow">No shadow</Button>
 				<Button disabled>Disabled</Button>
@@ -113,6 +115,8 @@ export function Actions() {
 				<Badge variant="violet">Violet</Badge>
 				<Badge variant="orange">Orange</Badge>
 				<Badge variant="teal">Teal</Badge>
+				<Badge variant="red">Red</Badge>
+				<Badge variant="green">Green</Badge>
 				<Badge className="bg-chart-3">Violet</Badge>
 				<Badge className="bg-chart-4">Orange</Badge>
 				<KbdGroup>
