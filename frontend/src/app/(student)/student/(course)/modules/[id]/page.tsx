@@ -109,6 +109,17 @@ export default function Page() {
 								{module.videos.length === 0 && (
 									<Badge variant="neutral">Videos coming soon</Badge>
 								)}
+								{module.quiz.length > 0 && (
+									<div className="ps-2">
+										<ModuleQuizItem
+											courseId={courseId}
+											moduleId={module.id}
+											quiz={module.quiz}
+											moduleUnlocked={!module.locked}
+											videosAttended={videosAttended}
+										/>
+									</div>
+								)}
 							</CardContent>
 						</Card>
 					</div>

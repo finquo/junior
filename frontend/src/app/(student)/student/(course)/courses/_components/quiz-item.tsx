@@ -209,9 +209,9 @@ function ModuleQuizDialog({
 						}}
 					</LoadQuery>
 				)}
-				<DialogFooter>
+				{/*<DialogFooter>
 					<DialogClose render={<Button variant="neutral" />}>Close</DialogClose>
-				</DialogFooter>
+				</DialogFooter>*/}
 			</DialogContent>
 		</Dialog>
 	);

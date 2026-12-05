@@ -1,7 +1,8 @@
 "use client";
 
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { Button } from "design/ui/button";
+import { ButtonGroup } from "design/ui/button-group";
 import {
 	Card,
 	CardContent,
@@ -14,12 +15,18 @@ import {
 	Item,
 	ItemContent,
 	ItemDescription,
+	ItemGroup,
 	ItemMedia,
 	ItemTitle,
 } from "design/ui/item";
 import { Switch } from "design/ui/switch";
 import { toast } from "design/ui/toast";
-import { ClapperboardIcon, RotateCcwIcon, SkipForwardIcon } from "lucide-react";
+import {
+	ClapperboardIcon,
+	RotateCcwIcon,
+	SkipBackIcon,
+	SkipForwardIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
@@ -30,6 +37,8 @@ import {
 	PlaybackNotice,
 	VideoPlayer,
 } from "../../../../_components/video-player";
+import { StudentStatsCard } from "../../../_components/student-stats-card";
+import { TodayGoalCard } from "../../../_components/today-goal-card";
 import { ModuleTimeline } from "../../_components/module-timeline";
 import { useAutoPlay } from "./autoplay";
 
@@ -51,9 +60,14 @@ export function StudentCourseVideoPlayer({
 	modules: Modules;
 }) {
 	const router = useRouter();
+	const { data: courses } = useQuery(api.student.getCourses.queryOptions());
 	const videoId = video.id;
 	const videos = modules.flatMap((module) => module.videos);
 	const index = videos.findIndex((item) => item.id === videoId);
+	const previousVideo = videos
+		.slice(0, index)
+		.reverse()
+		.find((item) => item.canWatch);
 	const nextVideo = videos
 		.slice(index + 1)
 		.find((item) => index >= 0 && item.canWatch);
@@ -196,30 +210,34 @@ export function StudentCourseVideoPlayer({
 										recordWatchTime.mutate({ videoId, seconds })
 									}
 								/>
-								{(nextVideo || continueVideo) && (
-									<Item
-										size={"sm"}
-										variant={"main"}
-										className="justify-between"
-									>
-										<Field className="w-fit" orientation="horizontal">
-											<FieldLabel htmlFor="course-autoplay">
-												Auto play
-											</FieldLabel>
-											<Switch
-												id="course-autoplay"
-												checked={autoPlay}
-												onCheckedChange={setAutoPlay}
-											/>
-										</Field>
-										{continueVideo && (
+								<Item size={"sm"} variant={"main"} className="justify-between">
+									<Field className="w-fit" orientation="horizontal">
+										<FieldLabel htmlFor="course-autoplay">Auto play</FieldLabel>
+										<Switch
+											id="course-autoplay"
+											checked={autoPlay}
+											onCheckedChange={setAutoPlay}
+										/>
+									</Field>
+									{continueVideo && (
+										<Button
+											size="sm"
+											variant="neutral"
+											render={<Link href={videoHref(continueVideo.id)} />}
+										>
+											<RotateCcwIcon />
+											Continue learning
+										</Button>
+									)}
+									<ButtonGroup>
+										{previousVideo && (
 											<Button
 												size="sm"
 												variant="neutral"
-												render={<Link href={videoHref(continueVideo.id)} />}
+												render={<Link href={videoHref(previousVideo.id)} />}
 											>
-												<RotateCcwIcon />
-												Continue learning
+												<SkipBackIcon />
+												Previous video
 											</Button>
 										)}
 										{nextVideo && (
@@ -232,8 +250,12 @@ export function StudentCourseVideoPlayer({
 												<SkipForwardIcon />
 											</Button>
 										)}
-									</Item>
-								)}
+									</ButtonGroup>
+									<StudentStatsCard compact />
+									<ItemGroup>
+										{courses && <TodayGoalCard courses={courses} compact />}
+									</ItemGroup>
+								</Item>
 								{askTryFor === videoId && (
 									<Card variant="amber" size="sm">
 										<CardHeader>

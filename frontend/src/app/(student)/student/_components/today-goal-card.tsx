@@ -35,7 +35,13 @@ function GoalCheck({ done, label }: { done: boolean; label: string }) {
 	);
 }
 
-export function TodayGoalCard({ courses }: { courses: Course[] }) {
+export function TodayGoalCard({
+	courses,
+	compact = false,
+}: {
+	courses: Course[];
+	compact?: boolean;
+}) {
 	const groupQueries = useQueries({
 		queries: courses.map((course) =>
 			api.student.getCourseVideoGroups.queryOptions({
@@ -67,6 +73,45 @@ export function TodayGoalCard({ courses }: { courses: Course[] }) {
 		? "Done — your quiz answers are submitted."
 		: "Answer one quiz from your course.";
 
+	const goals = (
+		<ItemGroup>
+			<Item>
+				<ItemMedia>
+					<GoalCheck done={watchedVideo} label="Watch at least one video" />
+				</ItemMedia>
+				<ItemContent>
+					<ItemTitle>Watch at least one video</ItemTitle>
+					<ItemDescription>{videoGoalText}</ItemDescription>
+				</ItemContent>
+			</Item>
+			{quizModules.length > 0 && (
+				<Item>
+					<ItemMedia>
+						<GoalCheck done={quizDone} label="Do one quiz" />
+					</ItemMedia>
+					<ItemContent>
+						<ItemTitle>Do one quiz</ItemTitle>
+						<ItemDescription>{quizGoalText}</ItemDescription>
+					</ItemContent>
+				</Item>
+			)}
+		</ItemGroup>
+	);
+
+	if (compact) {
+		return (
+			<Item orientation="vertical" variant="neutral">
+				<ItemContent>
+					<ItemTitle>Today&apos;s goal</ItemTitle>
+					<ItemDescription>
+						A couple of small wins to keep your learning going.
+					</ItemDescription>
+				</ItemContent>
+				{goals}
+			</Item>
+		);
+	}
+
 	return (
 		<Card>
 			<CardHeader>
@@ -75,30 +120,7 @@ export function TodayGoalCard({ courses }: { courses: Course[] }) {
 					A couple of small wins to keep your learning going.
 				</CardDescription>
 			</CardHeader>
-			<CardContent>
-				<ItemGroup>
-					<Item>
-						<ItemMedia>
-							<GoalCheck done={watchedVideo} label="Watch at least one video" />
-						</ItemMedia>
-						<ItemContent>
-							<ItemTitle>Watch at least one video</ItemTitle>
-							<ItemDescription>{videoGoalText}</ItemDescription>
-						</ItemContent>
-					</Item>
-					{quizModules.length > 0 && (
-						<Item>
-							<ItemMedia>
-								<GoalCheck done={quizDone} label="Do one quiz" />
-							</ItemMedia>
-							<ItemContent>
-								<ItemTitle>Do one quiz</ItemTitle>
-								<ItemDescription>{quizGoalText}</ItemDescription>
-							</ItemContent>
-						</Item>
-					)}
-				</ItemGroup>
-			</CardContent>
+			<CardContent>{goals}</CardContent>
 		</Card>
 	);
 }
