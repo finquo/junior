@@ -12,7 +12,6 @@ import {
 import { Field, FieldLabel } from "design/ui/field";
 import {
 	Item,
-	ItemActions,
 	ItemContent,
 	ItemDescription,
 	ItemMedia,
@@ -31,6 +30,7 @@ import {
 	PlaybackNotice,
 	VideoPlayer,
 } from "../../../../_components/video-player";
+import { ModuleTimeline } from "../../_components/module-timeline";
 import { useAutoPlay } from "./autoplay";
 
 type Modules = API_Returns["student"]["getCourseVideoGroups"];
@@ -42,10 +42,12 @@ const TRY_DESCRIPTION = "Did you try what your mentor told you in the video?";
 export function StudentCourseVideoPlayer({
 	video,
 	courseId,
+	module,
 	modules,
 }: {
 	video: Video;
 	courseId: string;
+	module: Modules[number];
 	modules: Modules;
 }) {
 	const router = useRouter();
@@ -175,24 +177,79 @@ export function StudentCourseVideoPlayer({
 
 				return (
 					<>
-						<VideoPlayer
-							key={videoId}
-							sourceUrl={playback.sourceUrl}
-							manifestUrl={playback.manifestUrl}
-							initialProgress={playback.progress}
-							tryAt={playback.tryAt}
-							onPauseAtTry={handlePauseAtTry}
-							autoPlay={autoPlay}
-							onEnded={() => {
-								markWatched.mutate({ videoId });
-								if (autoPlay) playNext();
-							}}
-							onProgress={handleProgress}
-							onWatchTime={(seconds) =>
-								recordWatchTime.mutate({ videoId, seconds })
-							}
-						/>
 						<div>
+							<div className="space-y-4">
+								<VideoPlayer
+									key={videoId}
+									sourceUrl={playback.sourceUrl}
+									manifestUrl={playback.manifestUrl}
+									initialProgress={playback.progress}
+									tryAt={playback.tryAt}
+									onPauseAtTry={handlePauseAtTry}
+									autoPlay={autoPlay}
+									onEnded={() => {
+										markWatched.mutate({ videoId });
+										if (autoPlay) playNext();
+									}}
+									onProgress={handleProgress}
+									onWatchTime={(seconds) =>
+										recordWatchTime.mutate({ videoId, seconds })
+									}
+								/>
+								{(nextVideo || continueVideo) && (
+									<Item
+										size={"sm"}
+										variant={"main"}
+										className="justify-between"
+									>
+										<Field className="w-fit" orientation="horizontal">
+											<FieldLabel htmlFor="course-autoplay">
+												Auto play
+											</FieldLabel>
+											<Switch
+												id="course-autoplay"
+												checked={autoPlay}
+												onCheckedChange={setAutoPlay}
+											/>
+										</Field>
+										{continueVideo && (
+											<Button
+												size="sm"
+												variant="neutral"
+												render={<Link href={videoHref(continueVideo.id)} />}
+											>
+												<RotateCcwIcon />
+												Continue learning
+											</Button>
+										)}
+										{nextVideo && (
+											<Button
+												size="sm"
+												variant="neutral"
+												render={<Link href={videoHref(nextVideo.id)} />}
+											>
+												Next video
+												<SkipForwardIcon />
+											</Button>
+										)}
+									</Item>
+								)}
+								{askTryFor === videoId && (
+									<Card variant="amber" size="sm">
+										<CardHeader>
+											<CardTitle>{TRY_TITLE}</CardTitle>
+											<CardDescription>{TRY_DESCRIPTION}</CardDescription>
+										</CardHeader>
+										<CardContent className="flex justify-end">
+											<Button size="sm" variant="neutral" onClick={dismissTry}>
+												I tried it
+											</Button>
+										</CardContent>
+									</Card>
+								)}
+							</div>
+						</div>
+						<div className="space-y-4">
 							<Item orientation={"vertical"} variant={"main"}>
 								<ItemMedia>
 									<ClapperboardIcon />
@@ -206,52 +263,14 @@ export function StudentCourseVideoPlayer({
 									</ItemDescription>
 								)}
 							</Item>
+							<div className="ps-4">
+								<ModuleTimeline
+									courseId={courseId}
+									module={module}
+									nowPlayingVideoId={videoId}
+								/>
+							</div>
 						</div>
-						{(nextVideo || continueVideo) && (
-							<Item size={"sm"} variant={"main"} className="justify-between">
-								<Field className="w-fit" orientation="horizontal">
-									<FieldLabel htmlFor="course-autoplay">Auto play</FieldLabel>
-									<Switch
-										id="course-autoplay"
-										checked={autoPlay}
-										onCheckedChange={setAutoPlay}
-									/>
-								</Field>
-								{continueVideo && (
-									<Button
-										size="sm"
-										variant="neutral"
-										render={<Link href={videoHref(continueVideo.id)} />}
-									>
-										<RotateCcwIcon />
-										Continue learning
-									</Button>
-								)}
-								{nextVideo && (
-									<Button
-										size="sm"
-										variant="neutral"
-										render={<Link href={videoHref(nextVideo.id)} />}
-									>
-										Next video
-										<SkipForwardIcon />
-									</Button>
-								)}
-							</Item>
-						)}
-						{askTryFor === videoId && (
-							<Card variant="amber" size="sm">
-								<CardHeader>
-									<CardTitle>{TRY_TITLE}</CardTitle>
-									<CardDescription>{TRY_DESCRIPTION}</CardDescription>
-								</CardHeader>
-								<CardContent className="flex justify-end">
-									<Button size="sm" variant="neutral" onClick={dismissTry}>
-										I tried it
-									</Button>
-								</CardContent>
-							</Card>
-						)}
 					</>
 				);
 			}}

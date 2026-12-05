@@ -120,6 +120,11 @@ export function Actions() {
 					<Kbd>K</Kbd>
 				</KbdGroup>
 			</Row>
+			<Row>
+				<Badge size="sm">Small</Badge>
+				<Badge>Default</Badge>
+				<Badge size="lg">Large</Badge>
+			</Row>
 		</Section>
 	);
 }

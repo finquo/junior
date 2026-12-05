@@ -25,7 +25,7 @@ import {
 	CardHeader,
 	CardTitle,
 } from "design/ui/card";
-import { Progress } from "design/ui/progress";
+import { Progress, ProgressLabel, ProgressValue } from "design/ui/progress";
 import { Skeleton } from "design/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "design/ui/tabs";
 import { RocketIcon } from "lucide-react";
@@ -60,7 +60,10 @@ export function Display() {
 						<CardDescription>Module 2 of 5</CardDescription>
 					</CardHeader>
 					<CardContent>
-						<Progress value={64} />
+						<Progress value={64}>
+							<ProgressLabel>Saving 101</ProgressLabel>
+							<ProgressValue />
+						</Progress>
 					</CardContent>
 					<CardFooter>
 						<Button>Continue</Button>
@@ -81,7 +84,14 @@ export function Display() {
 				</div>
 			</div>
 			<Row>
-				{(["main", "main-muted"] as const).map((variant) => (
+				{(
+					[
+						"main",
+						"main-muted",
+						"main-inverted",
+						"main-muted-inverted",
+					] as const
+				).map((variant) => (
 					<Attachment key={variant} variant={variant} orientation="thumbnail">
 						<AttachmentMedia variant="thumbnail">
 							<img src="/banner-blobs.png" alt="Course video thumbnail" />

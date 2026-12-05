@@ -11,7 +11,7 @@ import {
 	ItemMedia,
 	ItemTitle,
 } from "design/ui/item";
-import { Progress } from "design/ui/progress";
+import { Progress, ProgressLabel, ProgressValue } from "design/ui/progress";
 import { Spinner } from "design/ui/spinner";
 import { RefreshCwIcon, TrophyIcon } from "lucide-react";
 import { api } from "@/hooks/api";
@@ -40,17 +40,16 @@ export function ModuleProgress({ module }: { module: Group }) {
 			: done === 0 && percent === 0
 				? `${count} videos to watch`
 				: `${done} of ${count} videos done`;
-	const badgeVariant = percent >= 100 ? "teal" : "amber";
 
 	return (
 		<Item size="xs">
 			<ItemContent>
 				<ItemDescription>{label}</ItemDescription>
-				<Progress aria-label="Module progress" value={percent} />
 			</ItemContent>
-			<ItemActions>
-				<Badge variant={badgeVariant}>{percent}%</Badge>
-			</ItemActions>
+			<Progress aria-label="Module progress" value={percent}>
+				<ProgressLabel>Progress</ProgressLabel>
+				<ProgressValue />
+			</Progress>
 		</Item>
 	);
 }
@@ -92,13 +91,12 @@ export function RefreshModules({ courseId }: { courseId: string }) {
 
 	return (
 		<Button
-			variant="noShadow"
-			size="xs"
+			variant="neutral"
+			size="icon-xs"
 			disabled={isFetching}
 			onClick={() => refetch()}
 		>
 			{icon}
-			Refresh
 		</Button>
 	);
 }

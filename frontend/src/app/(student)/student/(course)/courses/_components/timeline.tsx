@@ -8,7 +8,11 @@ import {
 	EmptyMedia,
 	EmptyTitle,
 } from "design/ui/empty";
-import { ClapperboardIcon } from "lucide-react";
+import {
+	ArrowUpRightIcon,
+	ClapperboardIcon,
+	ExternalLinkIcon,
+} from "lucide-react";
 import Link from "next/link";
 import type { API_Returns } from "@/lib/api";
 import {
@@ -21,6 +25,7 @@ import {
 	TimelineSeparator,
 	TimelineTitle,
 } from "../../../../_components/timeline";
+import { ModuleTimeline } from "../../_components/module-timeline";
 import { ModuleLockBadge } from "./module-lock";
 import { ModuleProgress } from "./module-progress";
 
@@ -58,12 +63,6 @@ export function Timeline({
 			{modules.map((module) => {
 				const href =
 					`/student/modules/${module.id}?courseId=${encodeURIComponent(courseId)}` as "/";
-				const hasQuiz = module.quiz.length > 0;
-				const quizStep = module.videos.length + 1;
-				const completeStep = hasQuiz ? quizStep + 1 : quizStep;
-				const activeItemStep =
-					module.videos.find((video) => video.status !== "watched")?.position ??
-					(hasQuiz && module.status !== "attended" ? quizStep : completeStep);
 
 				return (
 					<TimelineItem key={module.id} step={module.position}>
@@ -87,53 +86,19 @@ export function Timeline({
 								)}
 							</TimelineAction>
 						</TimelineHeader>
-						<TimelineContent className="flex flex-row items-center gap-4">
+						<TimelineContent
+							className="flex flex-col gap-2 md:flex-row md:gap-4"
+							render={<Link href={href} />}
+						>
 							<ModuleProgress module={module} />
-							<Button size="xs" render={<Link href={href} />}>
+							<Button size={"sm"} className={"h-14"}>
 								View module
+								<ArrowUpRightIcon />
 							</Button>
 						</TimelineContent>
-						{(module.videos.length > 0 || hasQuiz) && (
-							<TimelineContent className="pt-2">
-								<TimelineRoot className="p-0" value={activeItemStep}>
-									{module.videos.map((video) => {
-										const videoHref =
-											`/student/videos/${video.id}?courseId=${encodeURIComponent(courseId)}` as "/";
-
-										return (
-											<TimelineItem key={video.id} step={video.position}>
-												<TimelineIndicator />
-												<TimelineSeparator />
-												<TimelineHeader>
-													<TimelineTitle>
-														<Link
-															href={videoHref}
-															className="block rounded-base focus-visible:outline-2"
-														>
-															{video.name}
-														</Link>
-													</TimelineTitle>
-												</TimelineHeader>
-											</TimelineItem>
-										);
-									})}
-									{hasQuiz && (
-										<TimelineItem key="quiz" step={quizStep}>
-											<TimelineIndicator />
-											<TimelineSeparator />
-											<TimelineHeader>
-												<TimelineTitle>
-													<Link
-														href={href}
-														className="block rounded-base focus-visible:outline-2"
-													>
-														Quiz
-													</Link>
-												</TimelineTitle>
-											</TimelineHeader>
-										</TimelineItem>
-									)}
-								</TimelineRoot>
+						{(module.videos.length > 0 || module.quiz.length > 0) && (
+							<TimelineContent className="ps-2 pt-3">
+								<ModuleTimeline courseId={courseId} module={module} />
 							</TimelineContent>
 						)}
 					</TimelineItem>

@@ -43,10 +43,11 @@ export default function Page() {
 			)}
 		>
 			{(modules) => {
-				const video = modules
-					.flatMap((module) => module.videos)
-					.find((item) => item.id === id);
-				if (!video) {
+				const module = modules.find((item) =>
+					item.videos.some((video) => video.id === id),
+				);
+				const video = module?.videos.find((item) => item.id === id);
+				if (!module || !video) {
 					return (
 						<StudentStateCard
 							title="Video not found"
@@ -62,6 +63,7 @@ export default function Page() {
 							video={video}
 							courseId={courseId}
 							modules={modules}
+							module={module}
 						/>
 					</>
 				);

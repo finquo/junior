@@ -9,7 +9,7 @@ import {
 	AttachmentTrigger,
 } from "design/ui/attachment";
 import { Badge } from "design/ui/badge";
-import { Progress } from "design/ui/progress";
+import { Progress, ProgressLabel, ProgressValue } from "design/ui/progress";
 import { LockIcon } from "lucide-react";
 import Link from "next/link";
 import type { API_Returns } from "@/lib/api";
@@ -47,39 +47,38 @@ export function VideoItem({
 	courseId: string;
 }) {
 	const isWatched = video.status === "watched";
-	const progressLabel = isWatched
-		? "Finished"
-		: video.progress > 0
-			? `${video.progress}% watched`
-			: "Not started yet";
+	const progressLabel =
+		!isWatched && video.progress > 0 ? `${video.progress}% watched` : null;
 	const thumbnailSrc = video.thumbnailUrl ?? "/banner-blobs.png";
-	const attachmentVariant = isWatched ? "main" : "main-muted";
 	const href =
 		`/student/videos/${video.id}?courseId=${encodeURIComponent(courseId)}` as "/";
 
 	return (
 		<Attachment
 			className="max-sm:flex-wrap"
-			variant={attachmentVariant}
+			variant={isWatched ? "main-inverted" : "main-muted-inverted"}
 			orientation="thumbnail"
 		>
 			<AttachmentMedia variant="thumbnail">
 				<img src={thumbnailSrc} alt={video.name} />
 				{isWatched && <Badge variant="teal">Watched</Badge>}
 			</AttachmentMedia>
-			<AttachmentContent className="max-sm:basis-full">
+			<AttachmentContent className="flex flex-col gap-1 py-1 max-sm:basis-full">
 				<AttachmentTitle>{video.name}</AttachmentTitle>
 				{video.description && (
 					<AttachmentDescription className="text-balance">
 						{video.description}
 					</AttachmentDescription>
 				)}
-				<AttachmentDescription>{progressLabel}</AttachmentDescription>
-				{!isWatched && (
+				<div className="mt-auto" />
+				{progressLabel && (
 					<Progress
 						aria-label={`${video.name} progress`}
 						value={video.progress}
-					/>
+					>
+						<ProgressLabel>{progressLabel}</ProgressLabel>
+						<ProgressValue />
+					</Progress>
 				)}
 			</AttachmentContent>
 			<AttachmentTrigger
