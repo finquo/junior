@@ -51,6 +51,7 @@ export function AutoPlayBar({ videoId }: { videoId: string }) {
 							<Button
 								size="sm"
 								variant="neutral"
+								link
 								render={<Link href={videoHref(continueVideo.id)} />}
 							>
 								<RotateCcwIcon />
@@ -62,6 +63,7 @@ export function AutoPlayBar({ videoId }: { videoId: string }) {
 								<Button
 									size="sm"
 									variant="neutral"
+									link
 									render={<Link href={videoHref(previousVideo.id)} />}
 								>
 									<SkipBackIcon />
@@ -72,6 +74,7 @@ export function AutoPlayBar({ videoId }: { videoId: string }) {
 								<Button
 									size="sm"
 									variant="neutral"
+									link
 									render={<Link href={videoHref(nextVideo.id)} />}
 								>
 									Next video

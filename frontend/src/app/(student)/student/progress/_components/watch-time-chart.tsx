@@ -22,7 +22,7 @@ type ActivityRow = API_Returns["student"]["getActivity"][number];
 
 const chartConfig = {
 	minutes: {
-		label: "Minutes watched",
+		label: "Minutes watched: ㅤ ",
 		color: "var(--chart-2)",
 	},
 } satisfies ChartConfig;
