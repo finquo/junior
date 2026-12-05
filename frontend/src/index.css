@@ -292,7 +292,7 @@
 		@apply font-sans bg-background text-foreground;
 	}
 	html {
-		@apply font-sans;
+		@apply font-sans overscroll-none;
 	}
 	:focus-visible {
 		outline: 1px solid var(--focus-ring, #6b97ff);

@@ -1,5 +1,6 @@
 "use client";
 
+import { Logo } from "@/components/logo";
 import { api } from "@/hooks/api";
 import { useAuth } from "@/hooks/auth";
 import { Container } from "../_components/container";
@@ -17,11 +18,7 @@ export default function Page() {
 
 	return (
 		<Container center className="gap-8">
-			<img
-				src="/logo-with-text.png"
-				alt="Finquo Junior"
-				className="h-14 w-auto"
-			/>
+			<Logo className="h-14" />
 			<LoadQuery
 				label="Your Account"
 				api={api.student.get.queryOptions()}

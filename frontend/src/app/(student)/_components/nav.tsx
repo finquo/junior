@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Logo } from "@/components/logo";
 import { api } from "@/hooks/api";
 import { useAuth } from "@/hooks/auth";
 
@@ -98,11 +99,7 @@ export function StudentSidebar() {
 					aria-label="Finquo Junior home"
 					className="flex h-12 items-center px-2"
 				>
-					<img
-						src="/logo-with-text.png"
-						alt="Finquo Junior"
-						className="h-9 w-auto group-data-[collapsible=icon]:hidden"
-					/>
+					<Logo className="h-9 group-data-[collapsible=icon]:hidden" />
 					<img
 						src="/favicon.png"
 						alt="Finquo Junior"
@@ -113,7 +110,7 @@ export function StudentSidebar() {
 			<SidebarContent className="overflow-hidden">
 				<SidebarGroup>
 					<SidebarGroupContent>
-						<SidebarMenu>
+						<SidebarMenu className="gap-2">
 							{items.map((item) => (
 								<SidebarMenuItem key={item.id}>
 									<SidebarMenuButton
@@ -161,11 +158,7 @@ export function StudentHeader() {
 				<Profile showName />
 			</Link>
 			<Link href="/student" aria-label="Finquo Junior home">
-				<img
-					src="/logo-with-text.png"
-					alt="Finquo Junior"
-					className="h-8 w-auto"
-				/>
+				<Logo className="h-8" />
 			</Link>
 		</header>
 	);

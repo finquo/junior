@@ -3,6 +3,7 @@
 import { Badge } from "design/ui/badge";
 import { Button } from "design/ui/button";
 import { ButtonGroup } from "design/ui/button-group";
+import { Card, CardContent } from "design/ui/card";
 import { Kbd, KbdGroup } from "design/ui/kbd";
 import { Spinner } from "design/ui/spinner";
 import { Toggle } from "design/ui/toggle";
@@ -17,6 +18,7 @@ import {
 	UnderlineIcon,
 } from "lucide-react";
 import { useTheme } from "next-themes";
+import { Logo } from "@/components/logo";
 import { Row, Section } from "./section";
 
 export function Actions() {
@@ -69,24 +71,29 @@ export function Actions() {
 					</ToggleGroupItem>
 				</ToggleGroup>
 			</Row>
+			<Card>
+				<CardContent className="flex flex-wrap items-center justify-between gap-4">
+					<Logo className="h-10" />
+					<ToggleGroup
+						value={themeValue}
+						onValueChange={(value) => value[0] && setTheme(value[0])}
+					>
+						<ToggleGroupItem value="light">
+							<SunIcon />
+							Light
+						</ToggleGroupItem>
+						<ToggleGroupItem value="dark">
+							<MoonIcon />
+							Dark
+						</ToggleGroupItem>
+						<ToggleGroupItem value="system">
+							<MonitorIcon />
+							System
+						</ToggleGroupItem>
+					</ToggleGroup>
+				</CardContent>
+			</Card>
 			<Row>
-				<ToggleGroup
-					value={themeValue}
-					onValueChange={(value) => value[0] && setTheme(value[0])}
-				>
-					<ToggleGroupItem value="light">
-						<SunIcon />
-						Light
-					</ToggleGroupItem>
-					<ToggleGroupItem value="dark">
-						<MoonIcon />
-						Dark
-					</ToggleGroupItem>
-					<ToggleGroupItem value="system">
-						<MonitorIcon />
-						System
-					</ToggleGroupItem>
-				</ToggleGroup>
 				<ToggleGroup defaultValue={["week"]} spacing={0}>
 					<ToggleGroupItem value="day">Day</ToggleGroupItem>
 					<ToggleGroupItem value="week">Week</ToggleGroupItem>
