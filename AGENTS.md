@@ -15,6 +15,7 @@ Finquo ("junior") monorepo: Bun workspaces driven by Vite+ (`vp`). Frontend is N
 - Never duplicate a backend Zod schema, type, or lookup dictionary on the frontend; import it from `backend/config` / `backend/db` / `utils` as the single source of truth.
 - Put URL/path helpers that encode backend storage or route layout (for example mapping a course video file to a streaming URL) in `backend/config` and import them from the frontend. Never hardcode those mappings in a page/component; backend changes must flow to the frontend automatically.
 - Read official online docs instead of reverse-engineering bundled `node_modules` code.
+- Never hand-roll a complex visual component (heatmaps, charts, calendars, editors) without explicit permission. Search for an existing implementation (for example `rutopio/shadcn-heatmap`), vendor it into the design kit, and adapt the tokens instead of writing one from scratch.
 - Stay inside the workspace you are editing; treat other workspaces as read-only references.
 - Give small URL/helpers an optional path parameter instead of templating paths at each call site (e.g. `appOrigin(req.url, "/call/" + id)`).
 - When a value varies per environment (deploy origin, API URL, feature flags), present concrete options first — prefer configuring it through the existing env/Varlock setup over inventing runtime inference (host/header sniffing).

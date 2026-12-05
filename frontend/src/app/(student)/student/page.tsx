@@ -22,6 +22,7 @@ import { LoadQuery } from "../_components/load-query";
 import { NextClass } from "../_components/next-class";
 import { StudentErrorCard } from "../_components/state-card";
 import { ContinueLearningCard } from "./_components/continue-learning-card";
+import { StudentStatsCard } from "./_components/student-stats-card";
 import { TodayGoalCard } from "./_components/today-goal-card";
 
 type Course = API_Returns["student"]["getCourses"][number];
@@ -98,10 +99,13 @@ function UpcomingClass() {
 
 function HomeView({ courses }: { courses: Course[] }) {
 	return (
-		<div className="grid items-start gap-4 lg:grid-cols-2">
-			<UpcomingClass />
-			<ContinueLearningCard courses={courses} />
-			<TodayGoalCard courses={courses} />
+		<div className="flex flex-col gap-4">
+			<StudentStatsCard />
+			<div className="grid items-start gap-4 lg:grid-cols-2">
+				<UpcomingClass />
+				<ContinueLearningCard courses={courses} />
+				<TodayGoalCard courses={courses} />
+			</div>
 		</div>
 	);
 }

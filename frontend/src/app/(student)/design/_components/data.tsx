@@ -39,6 +39,15 @@ import {
 	TableHeader,
 	TableRow,
 } from "design/ui/table";
+import { formatISO, subDays } from "date-fns";
+import {
+	CalendarHeatmap,
+	CalendarHeatmapBlock,
+	CalendarHeatmapBody,
+	CalendarHeatmapFooter,
+	CalendarHeatmapLegend,
+	CalendarHeatmapStat,
+} from "design/heatmap/calendar-heatmap";
 import { BookOpenIcon, InboxIcon } from "lucide-react";
 import { Section } from "./section";
 
@@ -47,6 +56,13 @@ const SCORES = [
 	{ name: "Budgeting", score: "7/10", stars: 2 },
 	{ name: "Spending smart", score: "10/10", stars: 3 },
 ];
+
+const HEATMAP_DATA = Array.from({ length: 365 }, (_, index) => ({
+	date: formatISO(subDays(new Date(2026, 11, 5), 364 - index), {
+		representation: "date",
+	}),
+	value: (index * 7) % 6,
+}));
 
 const ITEM_VARIANTS = [
 	"default",
@@ -59,90 +75,120 @@ const ITEM_VARIANTS = [
 
 export function Data() {
 	return (
-		<Section title="Data">
-			<Breadcrumb>
-				<BreadcrumbList>
-					<BreadcrumbItem>
-						<BreadcrumbLink href="#">Courses</BreadcrumbLink>
-					</BreadcrumbItem>
-					<BreadcrumbSeparator />
-					<BreadcrumbItem>
-						<BreadcrumbPage>Saving 101</BreadcrumbPage>
-					</BreadcrumbItem>
-				</BreadcrumbList>
-			</Breadcrumb>
-			<Table>
-				<TableHeader>
-					<TableRow>
-						<TableHead>Quiz</TableHead>
-						<TableHead>Score</TableHead>
-						<TableHead>Stars</TableHead>
-					</TableRow>
-				</TableHeader>
-				<TableBody>
-					{SCORES.map((row) => (
-						<TableRow key={row.name}>
-							<TableCell>{row.name}</TableCell>
-							<TableCell>{row.score}</TableCell>
-							<TableCell>{"★".repeat(row.stars)}</TableCell>
+		<>
+			<Section title="Data">
+				<Breadcrumb>
+					<BreadcrumbList>
+						<BreadcrumbItem>
+							<BreadcrumbLink href="#">Courses</BreadcrumbLink>
+						</BreadcrumbItem>
+						<BreadcrumbSeparator />
+						<BreadcrumbItem>
+							<BreadcrumbPage>Saving 101</BreadcrumbPage>
+						</BreadcrumbItem>
+					</BreadcrumbList>
+				</Breadcrumb>
+				<Table>
+					<TableHeader>
+						<TableRow>
+							<TableHead>Quiz</TableHead>
+							<TableHead>Score</TableHead>
+							<TableHead>Stars</TableHead>
 						</TableRow>
+					</TableHeader>
+					<TableBody>
+						{SCORES.map((row) => (
+							<TableRow key={row.name}>
+								<TableCell>{row.name}</TableCell>
+								<TableCell>{row.score}</TableCell>
+								<TableCell>{"★".repeat(row.stars)}</TableCell>
+							</TableRow>
+						))}
+					</TableBody>
+				</Table>
+				<Pagination>
+					<PaginationContent>
+						<PaginationItem>
+							<PaginationPrevious href="#" />
+						</PaginationItem>
+						<PaginationItem>
+							<PaginationLink href="#" isActive>
+								1
+							</PaginationLink>
+						</PaginationItem>
+						<PaginationItem>
+							<PaginationLink href="#">2</PaginationLink>
+						</PaginationItem>
+						<PaginationItem>
+							<PaginationNext href="#" />
+						</PaginationItem>
+					</PaginationContent>
+				</Pagination>
+				<div className="flex flex-wrap gap-4">
+					{ITEM_VARIANTS.map((variant) => (
+						<Item className="w-full sm:w-56" key={variant} variant={variant}>
+							<ItemMedia variant="icon">
+								<BookOpenIcon />
+							</ItemMedia>
+							<ItemContent>
+								<ItemTitle className="capitalize">{variant}</ItemTitle>
+								<ItemDescription>Item variant</ItemDescription>
+							</ItemContent>
+						</Item>
 					))}
-				</TableBody>
-			</Table>
-			<Pagination>
-				<PaginationContent>
-					<PaginationItem>
-						<PaginationPrevious href="#" />
-					</PaginationItem>
-					<PaginationItem>
-						<PaginationLink href="#" isActive>
-							1
-						</PaginationLink>
-					</PaginationItem>
-					<PaginationItem>
-						<PaginationLink href="#">2</PaginationLink>
-					</PaginationItem>
-					<PaginationItem>
-						<PaginationNext href="#" />
-					</PaginationItem>
-				</PaginationContent>
-			</Pagination>
-			<div className="flex flex-wrap gap-4">
-				{ITEM_VARIANTS.map((variant) => (
-					<Item className="w-full sm:w-56" key={variant} variant={variant}>
-						<ItemMedia variant="icon">
-							<BookOpenIcon />
-						</ItemMedia>
-						<ItemContent>
-							<ItemTitle className="capitalize">{variant}</ItemTitle>
-							<ItemDescription>Item variant</ItemDescription>
-						</ItemContent>
-					</Item>
-				))}
-			</div>
-			<div className="grid gap-4 md:grid-cols-2">
-				<div className="flex flex-col gap-4">
-					<Item>
-						<ItemMedia variant="icon">
-							<BookOpenIcon />
-						</ItemMedia>
-						<ItemContent>
-							<ItemTitle>Read the story</ItemTitle>
-							<ItemDescription>5 minutes · 2 stars</ItemDescription>
-						</ItemContent>
-					</Item>
-					<Empty>
-						<EmptyHeader>
-							<EmptyMedia variant="icon">
-								<InboxIcon />
-							</EmptyMedia>
-							<EmptyTitle>No messages</EmptyTitle>
-							<EmptyDescription>Your mentor will write soon.</EmptyDescription>
-						</EmptyHeader>
-					</Empty>
 				</div>
-				<Calendar mode="single" className="w-fit" />
-			</div>
-		</Section>
+				<div className="grid gap-4 md:grid-cols-2">
+					<div className="flex flex-col gap-4">
+						<Item>
+							<ItemMedia variant="icon">
+								<BookOpenIcon />
+							</ItemMedia>
+							<ItemContent>
+								<ItemTitle>Read the story</ItemTitle>
+								<ItemDescription>5 minutes · 2 stars</ItemDescription>
+							</ItemContent>
+						</Item>
+						<Empty>
+							<EmptyHeader>
+								<EmptyMedia variant="icon">
+									<InboxIcon />
+								</EmptyMedia>
+								<EmptyTitle>No messages</EmptyTitle>
+								<EmptyDescription>
+									Your mentor will write soon.
+								</EmptyDescription>
+							</EmptyHeader>
+						</Empty>
+					</div>
+					<Calendar mode="single" className="w-fit" />
+				</div>
+			</Section>
+			<Section title="Heatmap">
+				<CalendarHeatmap
+					data={HEATMAP_DATA}
+					colors={{ scale: "var(--color-chart-5)" }}
+					labels={{ cellLabel: "{{date}}: {{value}} min" }}
+				>
+					<CalendarHeatmapBody>
+						{({ activity, dayIndex, weekIndex }) => (
+							<CalendarHeatmapBlock
+								activity={activity}
+								dayIndex={dayIndex}
+								weekIndex={weekIndex}
+								tooltip={(day) => `${day.date}: ${day.value} min`}
+							/>
+						)}
+					</CalendarHeatmapBody>
+					<CalendarHeatmapFooter>
+						<CalendarHeatmapStat>
+							{() =>
+								`${HEATMAP_DATA.filter((day) => day.value > 0).length} active days`
+							}
+						</CalendarHeatmapStat>
+						<CalendarHeatmapLegend />
+					</CalendarHeatmapFooter>
+				</CalendarHeatmap>
+			</Section>
+		</>
 	);
 }

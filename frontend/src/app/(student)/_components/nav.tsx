@@ -15,7 +15,13 @@ import {
 	SidebarMenuItem,
 	SidebarRail,
 } from "design/ui/sidebar";
-import { GraduationCapIcon, HomeIcon, LandPlotIcon } from "lucide-react";
+import {
+	BroomSparklesIcon,
+	ChartPieIcon,
+	GraduationCapIcon,
+	HomeIcon,
+	LandPlotIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { api } from "@/hooks/api";
@@ -35,6 +41,12 @@ const navItems = [
 		href: "/student/program",
 		icon: GraduationCapIcon,
 	},
+	{
+		id: "progress",
+		label: "Spark",
+		href: "/student/progress" as "/",
+		icon: BroomSparklesIcon,
+	},
 ] as const;
 
 function useNavItems() {
@@ -47,6 +59,7 @@ function useNavItems() {
 	const visible: Record<(typeof navItems)[number]["id"], boolean> = {
 		home: true,
 		course: courses.length > 0,
+		progress: courses.length > 0,
 		program: Boolean(program),
 	};
 

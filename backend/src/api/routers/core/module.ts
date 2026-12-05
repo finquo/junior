@@ -21,6 +21,7 @@ import {
 	isEnrollmentExpired,
 	updateStudentCourseCompletion,
 } from "../student-course";
+import { awardPoints, recordQuizSubmit } from "../student-gamification";
 
 const readRoles = [
 	"admin",
@@ -450,6 +451,7 @@ export const moduleRouter = {
 						id: schema.moduleAnwser.id,
 						studentId: schema.moduleAnwser.studentId,
 						moduleId: schema.moduleAnwser.moduleId,
+						status: schema.moduleAnwser.status,
 						courseId: schema.module.course,
 					})
 					.from(schema.moduleAnwser)
@@ -483,6 +485,13 @@ export const moduleRouter = {
 					.set({ status: input.status })
 					.where(eq(schema.moduleAnwser.id, input.id)),
 			);
+
+			if (input.status === "correct" && target.status !== "correct") {
+				await awardPoints({
+					studentId: target.studentId,
+					action: "quizCorrect",
+				});
+			}
 
 			if (target.courseId) {
 				await updateStudentCourseCompletion(target.studentId, target.courseId);
@@ -558,6 +567,8 @@ export const moduleRouter = {
 				);
 			}
 
+			let correctCount = 0;
+
 			for (const item of input.answers) {
 				const question = questions.find((row) => row.id === item.questionId);
 				if (!question) {
@@ -575,7 +586,10 @@ export const moduleRouter = {
 				const existing = await tryAPI(
 					"db-core-module-quiz-submit-find",
 					db
-						.select({ id: schema.moduleAnwser.id })
+						.select({
+							id: schema.moduleAnwser.id,
+							status: schema.moduleAnwser.status,
+						})
 						.from(schema.moduleAnwser)
 						.where(
 							and(
@@ -589,6 +603,10 @@ export const moduleRouter = {
 				);
 
 				const match = existing?.[0];
+				if (status === "correct" && match?.status !== "correct") {
+					correctCount += 1;
+				}
+
 				if (match) {
 					await tryAPI(
 						"db-core-module-quiz-submit-update",
@@ -609,6 +627,13 @@ export const moduleRouter = {
 					);
 				}
 			}
+
+			await recordQuizSubmit(context.user.id);
+			await awardPoints({
+				studentId: context.user.id,
+				action: "quizCorrect",
+				count: correctCount,
+			});
 
 			if (module.course) {
 				await updateStudentCourseCompletion(context.user.id, module.course);

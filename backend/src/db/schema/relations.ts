@@ -83,6 +83,14 @@ const relations = defineRelations(schema, (r) => ({
 			from: r.student.id,
 			to: r.studentVideoWatch.studentId,
 		}),
+		dailyActivity: r.many.studentDailyActivity({
+			from: r.student.id,
+			to: r.studentDailyActivity.studentId,
+		}),
+		pointsHistory: r.many.studentPoints({
+			from: r.student.id,
+			to: r.studentPoints.studentId,
+		}),
 		coursePayments: r.many.coursePayment({
 			from: r.student.id,
 			to: r.coursePayment.studentId,

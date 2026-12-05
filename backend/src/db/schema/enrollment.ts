@@ -1,6 +1,8 @@
 import {
 	boolean,
 	char,
+	date,
+	index,
 	integer,
 	jsonb,
 	pgTable,
@@ -104,5 +106,31 @@ export const studentVideoWatch = pgTable(
 			table.studentId,
 			table.videoId,
 		),
+	],
+);
+
+export const studentDailyActivity = pgTable(
+	"student_daily_activity",
+	{
+		id: generateId().primaryKey(),
+		studentId: text()
+			.notNull()
+			.references(() => student.id, { onDelete: "cascade" }),
+		day: date().notNull(),
+
+		watchSeconds: integer("watch_seconds").notNull().default(0),
+		videoClicks: integer("video_clicks").notNull().default(0),
+		quizSubmits: integer("quiz_submits").notNull().default(0),
+		pauseTries: integer("pause_tries").notNull().default(0),
+
+		createdAt: createdAt(),
+		updatedAt: updatedAt(),
+	},
+	(table) => [
+		uniqueIndex("student_daily_activity_student_day_idx").on(
+			table.studentId,
+			table.day,
+		),
+		index("student_daily_activity_day_idx").on(table.day),
 	],
 );

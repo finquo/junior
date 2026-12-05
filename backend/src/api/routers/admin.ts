@@ -40,6 +40,31 @@ export const adminRouter = {
 				[],
 			);
 		}),
+	getParticipationLeaderboard: adminProcedure
+		.input(
+			z
+				.object({ limit: z.number().int().min(1).max(100).optional() })
+				.optional(),
+		)
+		.handler(async ({ input }) => {
+			return await getAPI(
+				"db-admin-participation-leaderboard",
+				db
+					.select({
+						id: schema.student.id,
+						name: schema.user.name,
+						image: schema.user.image,
+						points: schema.student.points,
+						streak: schema.student.streak,
+						lastActivity: schema.student.lastActivity,
+					})
+					.from(schema.student)
+					.innerJoin(schema.user, eq(schema.student.id, schema.user.id))
+					.orderBy(desc(schema.student.points), desc(schema.student.streak))
+					.limit(input?.limit ?? 10),
+				[],
+			);
+		}),
 	promote: adminProcedure
 		.input(
 			z.object({

@@ -12,6 +12,7 @@ import {
 	ExternalLinkIcon,
 	GraduationCapIcon,
 	PlusIcon,
+	TrophyIcon,
 	UserRoundCogIcon,
 	UserRoundGroupIcon,
 } from "lucide-react";
@@ -54,6 +55,8 @@ import { snakeToTitleCase } from "@/lib/utils";
 
 type UserRecord = API_Returns["admin"]["getUsers"][number];
 type SlotRecord = API_Returns["core"]["slot"]["list"][number];
+type LeaderboardRecord =
+	API_Returns["admin"]["getParticipationLeaderboard"][number];
 
 function roleProfilePath(role: UserRecord["role"], id: string) {
 	return role === "teacher"
@@ -146,11 +149,44 @@ function SessionItem({ slot }: { slot: SlotRecord }) {
 	);
 }
 
+function LeaderboardItem({
+	rank,
+	student,
+}: {
+	rank: number;
+	student: LeaderboardRecord;
+}) {
+	return (
+		<Item variant="outline">
+			<ItemMedia variant="icon">
+				<TrophyIcon />
+			</ItemMedia>
+			<ItemContent>
+				<ItemTitle>
+					#{rank} {student.name ?? "Unnamed student"}
+				</ItemTitle>
+				<ItemDescription>
+					{student.lastActivity
+						? `Active ${getRelateTime(new Date(student.lastActivity))} ago`
+						: "No activity yet"}
+				</ItemDescription>
+			</ItemContent>
+			<ItemActions>
+				<Badge variant="secondary">{student.streak} day streak</Badge>
+				<Badge>{student.points.toLocaleString()} pts</Badge>
+			</ItemActions>
+		</Item>
+	);
+}
+
 export default function Page() {
 	const { data = [], isPending } = useQuery(
 		api.admin.getUsers.queryOptions({ input: {} }),
 	);
 	const { data: slots = [] } = useQuery(api.core.slot.list.queryOptions());
+	const { data: leaderboard = [] } = useQuery(
+		api.admin.getParticipationLeaderboard.queryOptions(),
+	);
 
 	const students = data.filter((user) => user.role === "student").length;
 	const teachers = data.filter((user) => user.role === "teacher").length;
@@ -263,6 +299,38 @@ export default function Page() {
 							<EmptyTitle>No upcoming sessions</EmptyTitle>
 							<EmptyDescription>
 								Sessions scheduled on the calendar will show up here.
+							</EmptyDescription>
+						</EmptyHeader>
+					</Empty>
+				)}
+			</FramePanel>
+
+			<FramePanel>
+				<FrameHeader>
+					<FrameTitle>Participation Leaderboard</FrameTitle>
+					<FrameDescription>
+						Students ranked by the points they have earned
+					</FrameDescription>
+				</FrameHeader>
+				{leaderboard.length > 0 ? (
+					<ItemGroup>
+						{leaderboard.map((student, index) => (
+							<LeaderboardItem
+								key={student.id}
+								rank={index + 1}
+								student={student}
+							/>
+						))}
+					</ItemGroup>
+				) : (
+					<Empty>
+						<EmptyHeader>
+							<EmptyMedia variant="icon">
+								<TrophyIcon />
+							</EmptyMedia>
+							<EmptyTitle>No participation yet</EmptyTitle>
+							<EmptyDescription>
+								Students appear here once they start earning points.
 							</EmptyDescription>
 						</EmptyHeader>
 					</Empty>

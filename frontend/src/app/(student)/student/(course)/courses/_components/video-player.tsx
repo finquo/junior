@@ -67,6 +67,15 @@ export function StudentCourseVideoPlayer({
 	const { autoPlay, setAutoPlay } = useAutoPlay();
 	const [askTryFor, setAskTryFor] = useState<string | null>(null);
 	const tryDismissed = useRef<string | null>(null);
+	const clickedVideo = useRef<string | null>(null);
+
+	const recordPauseTry = useMutation(
+		api.student.recordPauseTry.mutationOptions({
+			onError: () => {
+				// Activity tracking is best-effort; playback should keep working.
+			},
+		}),
+	);
 
 	const play = (id: string) => router.push(videoHref(id));
 	const playNext = () => {
@@ -75,6 +84,7 @@ export function StudentCourseVideoPlayer({
 	const dismissTry = () => {
 		tryDismissed.current = videoId;
 		setAskTryFor(null);
+		recordPauseTry.mutate({ videoId });
 	};
 	const handlePauseAtTry = (isFullscreen: boolean) => {
 		if (tryDismissed.current === videoId) return;
@@ -91,6 +101,7 @@ export function StudentCourseVideoPlayer({
 					onClick: () => {
 						tryDismissed.current = videoId;
 						toast.close(id);
+						recordPauseTry.mutate({ videoId });
 					},
 				},
 			});
@@ -119,6 +130,28 @@ export function StudentCourseVideoPlayer({
 			},
 		}),
 	);
+	const recordClick = useMutation(
+		api.student.recordVideoClick.mutationOptions({
+			onError: () => {
+				// Activity tracking is best-effort; playback should keep working.
+			},
+		}),
+	);
+	const recordWatchTime = useMutation(
+		api.student.recordWatchTime.mutationOptions({
+			onError: () => {
+				// Activity tracking is best-effort; playback should keep working.
+			},
+		}),
+	);
+	const handleProgress = (progress: number) => {
+		if (clickedVideo.current !== videoId) {
+			clickedVideo.current = videoId;
+			recordClick.mutate({ videoId });
+		}
+
+		updateProgress.mutate({ videoId, progress });
+	};
 
 	return (
 		<LoadQuery
@@ -154,8 +187,9 @@ export function StudentCourseVideoPlayer({
 								markWatched.mutate({ videoId });
 								if (autoPlay) playNext();
 							}}
-							onProgress={(progress) =>
-								updateProgress.mutate({ videoId, progress })
+							onProgress={handleProgress}
+							onWatchTime={(seconds) =>
+								recordWatchTime.mutate({ videoId, seconds })
 							}
 						/>
 						<Item variant={"main"}>

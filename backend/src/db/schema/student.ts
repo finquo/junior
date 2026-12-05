@@ -11,7 +11,14 @@ import {
 } from "drizzle-orm/pg-core";
 import type { CountryCodes, CurrencyCodes, LanguageCodes } from "utils";
 import type { Address, Note, Schooling } from "@/config/profile";
-import { createdAt, generateId, getId, getTempId, updatedAt } from "../utils";
+import {
+	createdAt,
+	generateId,
+	getId,
+	getTempId,
+	getTime,
+	updatedAt,
+} from "../utils";
 import { user } from "./auth";
 import { program } from "./program";
 import { scheduler } from "./scheduler";
@@ -55,6 +62,10 @@ export const student = pgTable(
 			.notNull()
 			.$default(() => 0),
 
+		points: integer().notNull().default(0),
+		streak: integer().notNull().default(0),
+		lastActivity: getTime(),
+
 		createdAt: createdAt(),
 		updatedAt: updatedAt(),
 	},
@@ -68,3 +79,12 @@ export const student = pgTable(
 		),
 	],
 );
+
+export const studentPoints = pgTable("student_points", {
+	id: generateId().primaryKey(),
+	studentId: text()
+		.notNull()
+		.references(() => student.id, { onDelete: "cascade" }),
+	type: text().notNull(),
+	point: integer().notNull().default(0),
+});

@@ -62,6 +62,7 @@ export function VideoPlayer({
 	onPauseAtTry,
 	onEnded,
 	onProgress,
+	onWatchTime,
 }: {
 	sourceUrl: string;
 	manifestUrl: string;
@@ -71,6 +72,7 @@ export function VideoPlayer({
 	onPauseAtTry?: (isFullscreen: boolean) => void;
 	onEnded?: () => void;
 	onProgress?: (progress: number) => void;
+	onWatchTime?: (seconds: number) => void;
 }) {
 	const lowData = useLowData((state) => state.lowData);
 	const manifestFullUrl = getServerBaseUrl(manifestUrl);
@@ -85,6 +87,25 @@ export function VideoPlayer({
 	const resumeProgress =
 		initialProgress > 0 && initialProgress < 100 ? initialProgress : 0;
 	const lastStep = useRef(resumeProgress);
+	const lastTime = useRef<number | null>(null);
+	const watchedSeconds = useRef(0);
+
+	/** Sends watch time in ~30s heartbeats while the media is actually playing. */
+	const trackWatchTime = (media: HTMLMediaElement) => {
+		if (!onWatchTime) return;
+
+		const last = lastTime.current;
+		lastTime.current = media.currentTime;
+
+		const delta = last === null ? 0 : media.currentTime - last;
+		if (media.paused || delta <= 0 || delta >= 5) return;
+
+		watchedSeconds.current += delta;
+		if (watchedSeconds.current < 30) return;
+
+		onWatchTime(Math.round(watchedSeconds.current));
+		watchedSeconds.current = 0;
+	};
 
 	const handleLoadedMetadata = (
 		event: React.SyntheticEvent<HTMLMediaElement>,
@@ -97,9 +118,10 @@ export function VideoPlayer({
 	};
 
 	const handleTimeUpdate = (event: React.SyntheticEvent<HTMLMediaElement>) => {
-		if (!onProgress) return;
-
 		const media = event.currentTarget;
+		trackWatchTime(media);
+
+		if (!onProgress) return;
 		if (!Number.isFinite(media.duration) || media.duration <= 0) return;
 
 		const step = Math.min(

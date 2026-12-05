@@ -1,6 +1,7 @@
 export * from "@/profile/config";
 export * from "@/stream/config";
 export * from "./course";
+export * from "./gamification";
 export * from "./payment";
 export * from "./profile";
 export * from "./program";

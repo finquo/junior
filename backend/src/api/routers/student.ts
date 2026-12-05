@@ -1,5 +1,6 @@
-import { count, eq, sql } from "drizzle-orm";
+import { and, asc, count, eq, gte, sql } from "drizzle-orm";
 import z from "zod";
+import { getUtcDay } from "@/config/gamification";
 import { schema } from "@/db";
 import { UpdateStudentSchema } from "@/db/zod";
 import { db } from "@/services";
@@ -24,6 +25,12 @@ import {
 	isEnrollmentExpired,
 	updateStudentCourseCompletion,
 } from "./student-course";
+import {
+	awardPoints,
+	recordPauseTry,
+	recordVideoClick,
+	recordWatchSeconds,
+} from "./student-gamification";
 
 export const studentRouter = {
 	get: studentProcedure.handler(async ({ context }) => {
@@ -477,6 +484,17 @@ export const studentRouter = {
 				return { success: false, moduleCompleted: false };
 			}
 
+			const existing = await tryAPI(
+				"db-student-mark-video-watched-existing",
+				db.query.studentVideoWatch.findFirst({
+					where: {
+						studentId: context.user.id,
+						videoId: input.videoId,
+					},
+					columns: { progress: true },
+				}),
+			);
+
 			await tryAPI(
 				"db-student-mark-video-watched",
 				db
@@ -494,6 +512,13 @@ export const studentRouter = {
 						set: { progress: 100 },
 					}),
 			);
+
+			if ((existing?.progress ?? 0) < 100) {
+				await awardPoints({
+					studentId: context.user.id,
+					action: "videoWatched",
+				});
+			}
 
 			const moduleVideos = await getAPI(
 				"db-student-module-video-ids",
@@ -529,6 +554,102 @@ export const studentRouter = {
 			}
 
 			return { success: true, moduleCompleted };
+		}),
+	recordVideoClick: studentProcedure
+		.input(z.object({ videoId: z.string() }))
+		.handler(async ({ context, input }) => {
+			const video = await tryAPI(
+				"db-student-video-click-video",
+				db.query.video.findFirst({
+					where: { id: input.videoId },
+					columns: { course: true },
+				}),
+			);
+			if (!video) throw getError("NOT_FOUND", "Video not found");
+
+			const enrollment = await getStudentEnrollment(
+				context.user.id,
+				video.course,
+			);
+			if (!enrollment) throw getError("FORBIDDEN", "Course not assigned");
+			if (isEnrollmentExpired(enrollment)) return { success: false };
+
+			await recordVideoClick(context.user.id);
+			return { success: true };
+		}),
+	recordWatchTime: studentProcedure
+		.input(
+			z.object({
+				videoId: z.string(),
+				seconds: z.number().int().min(1).max(300),
+			}),
+		)
+		.handler(async ({ context, input }) => {
+			const video = await tryAPI(
+				"db-student-watch-time-video",
+				db.query.video.findFirst({
+					where: { id: input.videoId },
+					columns: { course: true },
+				}),
+			);
+			if (!video) throw getError("NOT_FOUND", "Video not found");
+
+			const enrollment = await getStudentEnrollment(
+				context.user.id,
+				video.course,
+			);
+			if (!enrollment) throw getError("FORBIDDEN", "Course not assigned");
+			if (isEnrollmentExpired(enrollment)) return { success: false };
+
+			await recordWatchSeconds(context.user.id, input.seconds);
+			return { success: true };
+		}),
+	recordPauseTry: studentProcedure
+		.input(z.object({ videoId: z.string() }))
+		.handler(async ({ context, input }) => {
+			const video = await tryAPI(
+				"db-student-pause-try-video",
+				db.query.video.findFirst({
+					where: { id: input.videoId },
+					columns: { course: true },
+				}),
+			);
+			if (!video) throw getError("NOT_FOUND", "Video not found");
+
+			const enrollment = await getStudentEnrollment(
+				context.user.id,
+				video.course,
+			);
+			if (!enrollment) throw getError("FORBIDDEN", "Course not assigned");
+			if (isEnrollmentExpired(enrollment)) return { success: false };
+
+			await recordPauseTry(context.user.id);
+			return { success: true };
+		}),
+	getActivity: studentProcedure
+		.input(
+			z
+				.object({ days: z.number().int().min(1).max(365).optional() })
+				.optional(),
+		)
+		.handler(async ({ context, input }) => {
+			const from = new Date();
+			from.setUTCDate(from.getUTCDate() - (input?.days ?? 365));
+
+			return await getAPI(
+				"db-student-daily-activity",
+				db
+					.select()
+					.from(schema.studentDailyActivity)
+					.where(
+						and(
+							eq(schema.studentDailyActivity.studentId, context.user.id),
+							gte(schema.studentDailyActivity.day, getUtcDay(from)),
+						),
+					)
+					.orderBy(asc(schema.studentDailyActivity.day)),
+				[],
+			);
 		}),
 	/** Dev helper: turn onboarding back off so it can be tested again. */
 	resetOnboarding: studentProcedure.handler(async ({ context }) => {

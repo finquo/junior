@@ -16,9 +16,13 @@ import {
 	SunIcon,
 	UnderlineIcon,
 } from "lucide-react";
+import { useTheme } from "next-themes";
 import { Row, Section } from "./section";
 
 export function Actions() {
+	const { theme, setTheme } = useTheme();
+	const themeValue = theme ? [theme] : [];
+
 	return (
 		<Section title="Actions">
 			<Row>
@@ -66,7 +70,10 @@ export function Actions() {
 				</ToggleGroup>
 			</Row>
 			<Row>
-				<ToggleGroup defaultValue={["light"]}>
+				<ToggleGroup
+					value={themeValue}
+					onValueChange={(value) => value[0] && setTheme(value[0])}
+				>
 					<ToggleGroupItem value="light">
 						<SunIcon />
 						Light
