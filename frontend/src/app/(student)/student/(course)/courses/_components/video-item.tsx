@@ -39,19 +39,11 @@ export function ModuleLockedItem({
 	);
 }
 
-export function VideoItem({
-	video,
-	courseId,
-}: {
-	video: Video;
-	courseId: string;
-}) {
+export function VideoItem({ video }: { video: Video }) {
 	const isWatched = video.status === "watched";
 	const progressLabel =
 		!isWatched && video.progress > 0 ? `${video.progress}% watched` : null;
 	const thumbnailSrc = video.thumbnailUrl ?? "/banner-blobs.png";
-	const href =
-		`/student/videos/${video.id}?courseId=${encodeURIComponent(courseId)}` as "/";
 
 	return (
 		<Attachment
@@ -83,7 +75,7 @@ export function VideoItem({
 			</AttachmentContent>
 			<AttachmentTrigger
 				aria-label={`Watch ${video.name}`}
-				render={<Link href={href} />}
+				render={<Link href={`/student/videos/${video.id}`} />}
 			/>
 		</Attachment>
 	);

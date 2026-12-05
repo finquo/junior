@@ -1,0 +1,87 @@
+"use client";
+
+import { Button } from "design/ui/button";
+import { ButtonGroup } from "design/ui/button-group";
+import { Field, FieldLabel } from "design/ui/field";
+import { Item, ItemGroup } from "design/ui/item";
+import { Switch } from "design/ui/switch";
+import { RotateCcwIcon, SkipBackIcon, SkipForwardIcon } from "lucide-react";
+import Link from "next/link";
+import { api } from "@/hooks/api";
+import { LoadQuery } from "../../../../_components/load-query";
+import { StudentStatsCard } from "../../../_components/student-stats-card";
+import { TodayGoalCard } from "../../../_components/today-goal-card";
+import { useAutoPlay } from "../../courses/_components/autoplay";
+import { findNeighbors, videoHref } from "./video-neighbors";
+
+export function AutoPlayBar({ videoId }: { videoId: string }) {
+	const { autoPlay, setAutoPlay } = useAutoPlay();
+
+	return (
+		<LoadQuery
+			label="Course videos"
+			api={api.student.getVideoPage.queryOptions({ input: { videoId } })}
+			wrapper={(c) => (
+				<Item size={"sm"} variant={"main"} className="justify-between">
+					{c}
+					<StudentStatsCard compact />
+					<ItemGroup>
+						<TodayGoalCard compact />
+					</ItemGroup>
+				</Item>
+			)}
+		>
+			{(page) => {
+				const { previousVideo, nextVideo, continueVideo } = findNeighbors(
+					page.modules,
+					videoId,
+				);
+
+				return (
+					<>
+						<Field className="w-fit" orientation="horizontal">
+							<FieldLabel htmlFor="course-autoplay">Auto play</FieldLabel>
+							<Switch
+								id="course-autoplay"
+								checked={autoPlay}
+								onCheckedChange={setAutoPlay}
+							/>
+						</Field>
+						{continueVideo && (
+							<Button
+								size="sm"
+								variant="neutral"
+								render={<Link href={videoHref(continueVideo.id)} />}
+							>
+								<RotateCcwIcon />
+								Continue learning
+							</Button>
+						)}
+						<ButtonGroup>
+							{previousVideo && (
+								<Button
+									size="sm"
+									variant="neutral"
+									render={<Link href={videoHref(previousVideo.id)} />}
+								>
+									<SkipBackIcon />
+									Previous video
+								</Button>
+							)}
+							{nextVideo && (
+								<Button
+									size="sm"
+									variant="neutral"
+									render={<Link href={videoHref(nextVideo.id)} />}
+								>
+									Next video
+									<SkipForwardIcon />
+								</Button>
+							)}
+						</ButtonGroup>
+					</>
+				);
+			}}
+		</LoadQuery>
+	);
+}

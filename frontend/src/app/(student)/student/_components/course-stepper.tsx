@@ -2,38 +2,29 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/hooks/api";
+import type { API_Params } from "@/lib/api";
 import { ProgressStepper } from "../../_components/progress-stepper";
 
 export function CourseStepper({
-	courseId,
-	videoId,
+	input,
 }: {
-	courseId: string;
-	videoId?: string;
+	input: API_Params["student"]["getCourseStepper"];
 }) {
-	const { data: modules } = useQuery(
-		api.student.getCourseVideoGroups.queryOptions({ input: { courseId } }),
+	const { data } = useQuery(
+		api.student.getCourseStepper.queryOptions({ input }),
 	);
 
-	if (!modules?.length) return null;
+	if (!data) return null;
 
-	const videos = modules.flatMap((module) =>
-		module.videos.map((video) => ({ module, video })),
-	);
-	const current =
-		videos.find(({ video }) => video.id === videoId) ??
-		videos.find(({ video }) => video.status !== "watched");
-
-	if (videos.length === 0) return null;
-
-	const step = current
-		? Number(`${current.module.position}.${current.video.position}`)
-		: modules.length + 1;
-	const steps = modules.map((module) => ({
+	const steps = data.modules.map((module) => ({
 		title: `Module ${module.position}: ${module.name}`,
 	}));
 
 	return (
-		<ProgressStepper steps={steps} value={step} ariaLabel="Course progress" />
+		<ProgressStepper
+			steps={steps}
+			value={data.value}
+			ariaLabel="Course progress"
+		/>
 	);
 }

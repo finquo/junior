@@ -50,7 +50,6 @@ export function ModuleTimeline({
 				<VideoTimelineItem
 					key={video.id}
 					video={video}
-					courseId={courseId}
 					expanded={video.id === expandedVideoId}
 					nowPlaying={video.id === nowPlayingVideoId}
 				/>
@@ -79,12 +78,10 @@ type Video = Module["videos"][number];
 
 function VideoTimelineItem({
 	video,
-	courseId,
 	expanded,
 	nowPlaying,
 }: {
 	video: Video;
-	courseId: string;
 	expanded: boolean;
 	nowPlaying: boolean;
 }) {
@@ -118,7 +115,7 @@ function VideoTimelineItem({
 					)}
 				</TimelineHeader>
 				<CollapsibleContent className="p-2 ps-1">
-					<VideoItem video={video} courseId={courseId} />
+					<VideoItem video={video} />
 				</CollapsibleContent>
 			</Collapsible>
 		</TimelineItem>

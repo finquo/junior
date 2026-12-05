@@ -16,6 +16,7 @@ import {
 	ItemMedia,
 	ItemTitle,
 } from "design/ui/item";
+import type { LucideIcon } from "lucide-react";
 import {
 	CalendarCheckIcon,
 	ClockIcon,
@@ -26,7 +27,6 @@ import {
 	StarIcon,
 	ZapIcon,
 } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
 import { api } from "@/hooks/api";
 
 type Facts = {

@@ -8,6 +8,7 @@ on:
             - "backend/src/event/**/*"
             - ".github/workflows/event.yml"
             - "backend/**/*"
+            - "!backend/src/api/**/*"
             - "packages/**/*"
             - "!**/*.md"
 

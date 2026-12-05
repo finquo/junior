@@ -104,7 +104,7 @@ function HomeView({ courses }: { courses: Course[] }) {
 			<div className="grid items-start gap-4 lg:grid-cols-2">
 				<UpcomingClass />
 				<ContinueLearningCard courses={courses} />
-				<TodayGoalCard courses={courses} />
+				<TodayGoalCard />
 			</div>
 		</div>
 	);

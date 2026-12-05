@@ -26,7 +26,7 @@ type LoadQueryProps<
 > = {
 	label: string;
 	api: UseQueryOptions<TQueryFnData, TError, TData, TQueryKey>;
-	children: (data: NonNullable<TData>) => React.ReactElement;
+	children: (data: NonNullable<TData>) => React.ReactElement | null;
 	wrapper?: (children: React.ReactElement) => React.ReactElement;
 	pending?: React.ReactElement;
 	empty?: (type: EmptyType) => React.ReactElement;

@@ -1,22 +1,18 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useParams, useSearchParams } from "next/navigation";
+import { useParams } from "next/navigation";
 import { api } from "@/hooks/api";
 import { CourseRouteHeader } from "../_components/route-header";
+import { findNeighbors } from "./_components/video-neighbors";
 
 export default function Layout({ children }: { children: React.ReactNode }) {
 	const id = useParams<{ id: string }>().id;
-	const courseId = useSearchParams().get("courseId");
-	const { data: modules = [] } = useQuery(
-		api.student.getCourseVideoGroups.queryOptions({
-			input: { courseId: courseId ?? "" },
-			enabled: Boolean(courseId),
-		}),
+	const { data: page } = useQuery(
+		api.student.getVideoPage.queryOptions({ input: { videoId: id } }),
 	);
-	const module = modules.find((item) =>
-		item.videos.some((video) => video.id === id),
-	);
+	const courseId = page?.courseId;
+	const { module } = findNeighbors(page?.modules ?? [], id);
 	const modulesHref = courseId
 		? (`/student/courses/${courseId}/modules` as "/")
 		: "/student/courses";

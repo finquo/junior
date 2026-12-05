@@ -1,4 +1,4 @@
-import { and, asc, count, eq, gte, sql } from "drizzle-orm";
+import { and, asc, count, eq, gte, inArray, sql } from "drizzle-orm";
 import z from "zod";
 import { getUtcDay } from "@/config/gamification";
 import { schema } from "@/db";
@@ -204,130 +204,146 @@ export const studentRouter = {
 		}),
 	getCourseVideoGroups: studentProcedure
 		.input(z.object({ courseId: z.string() }))
+		.handler(({ context, input }) =>
+			getCourseVideoGroupsFor(context.user.id, input.courseId),
+		),
+	getVideoPage: studentProcedure
+		.input(z.object({ videoId: z.string() }))
 		.handler(async ({ context, input }) => {
-			const enrollment = await getStudentEnrollment(
+			const video = await tryAPI(
+				"db-student-video-page-video",
+				db.query.video.findFirst({ where: { id: input.videoId } }),
+			);
+			if (!video) throw getError("NOT_FOUND", "Video not found");
+
+			const modules = await getCourseVideoGroupsFor(
 				context.user.id,
-				input.courseId,
+				video.course,
 			);
-			if (!enrollment) return [];
+			return { courseId: video.course, modules };
+		}),
+	getTodayGoal: studentProcedure.handler(async ({ context }) => {
+		const enrollments = await getAPI(
+			"db-student-goal-enrollments",
+			db.query.studentCourse.findMany({
+				where: { studentId: context.user.id },
+				columns: { courseId: true },
+			}),
+			[],
+		);
+		const courseIds = enrollments.map((enrollment) => enrollment.courseId);
+		if (courseIds.length === 0) {
+			return { watchedVideo: false, hasQuiz: false, quizDone: false };
+		}
 
-			const [course, modules, videos, completions, watches] = await Promise.all(
-				[
-					tryAPI(
-						"db-student-get-course-video-groups-order-query",
-						db.query.course.findFirst({
-							where: { id: input.courseId },
-							columns: { modules: true },
-						}),
-					),
-					getAPI(
-						"db-student-get-course-video-modules-query",
-						db.query.module.findMany({ where: { course: input.courseId } }),
-						[],
-					),
-					getAPI(
-						"db-student-get-course-videos-query",
-						db.query.video.findMany({ where: { course: input.courseId } }),
-						[],
-					),
-					getModuleCompletions(context.user.id),
-					getVideoWatches(context.user.id),
-				],
-			);
-			if (!course) return [];
+		const [videos, modules, watches] = await Promise.all([
+			getAPI(
+				"db-student-goal-videos",
+				db
+					.select({ id: schema.video.id })
+					.from(schema.video)
+					.where(inArray(schema.video.course, courseIds)),
+				[],
+			),
+			getAPI(
+				"db-student-goal-modules",
+				db
+					.select({ id: schema.module.id, quiz: schema.module.quiz })
+					.from(schema.module)
+					.where(inArray(schema.module.course, courseIds)),
+				[],
+			),
+			getVideoWatches(context.user.id),
+		]);
 
-			const approvedCompletions = await getApprovedModuleCompletions(
-				context.user.id,
-				modules,
-				completions,
-			);
-			const completedAt = new Map(
-				approvedCompletions.map((completion) => [
-					completion.moduleId,
-					completion.completedAt,
-				]),
-			);
-			const progressByVideo = new Map(
-				watches.map((watch) => [watch.videoId, watch.progress]),
-			);
-			const expired = isEnrollmentExpired(enrollment);
-			const now = new Date();
-			const orderedModules = orderModules(modules, course.modules ?? []);
-			const groups = orderedModules.map((module, index) => {
-				const unlock = getModuleUnlock({
-					module,
-					index,
-					modules: orderedModules,
-					completedAt,
-					enrolledAt: enrollment.enrolledAt,
-					now,
-				});
+		const videoIds = new Set(videos.map((video) => video.id));
+		const watchedVideo = watches.some(
+			(watch) => watch.progress > 0 && videoIds.has(watch.videoId),
+		);
+		const quizModuleIds = modules
+			.filter((module) => (module.quiz ?? []).length > 0)
+			.map((module) => module.id);
 
-				return {
-					id: module.id,
-					name: module.name,
-					description: module.description,
-					position: index + 1,
-					status: completedAt.has(module.id)
-						? ("attended" as const)
-						: ("upcoming" as const),
-					locked: unlock.locked,
-					unlockAt: unlock.unlockAt,
-					minGapMinutes: module.minGapMinutes,
-					canWatch: !expired && !unlock.locked,
-					quiz: (module.quiz ?? []).map(
-						({ anwser: _anwser, ...question }) => question,
-					),
-					videos: [] as {
-						id: string;
-						name: string;
-						description: string | null;
-						position: number;
-						status: "watched" | "unwatched";
-						progress: number;
-						canWatch: boolean;
-						thumbnailUrl: string | null;
-					}[],
-				};
-			});
-			const groupById = new Map(groups.map((group) => [group.id, group]));
-			const order = orderedModules.flatMap((module) => module.videos ?? []);
-			const thumbnails = new Map(
-				await Promise.all(
-					videos.map(
-						async (video) =>
-							[
-								video.id,
-								await getAPI(
-									"aws-s3-presign-student-course-video-thumbnail",
-									getCourseVideoThumbnailURL(video.id),
-									null,
+		const answers =
+			quizModuleIds.length === 0
+				? []
+				: await getAPI(
+						"db-student-goal-quiz-answers",
+						db
+							.select({ moduleId: schema.moduleAnwser.moduleId })
+							.from(schema.moduleAnwser)
+							.where(
+								and(
+									eq(schema.moduleAnwser.studentId, context.user.id),
+									inArray(schema.moduleAnwser.moduleId, quizModuleIds),
 								),
-							] as const,
-					),
-				),
-			);
+							)
+							.limit(1),
+						[],
+					);
 
-			for (const video of orderVideos(videos, order)) {
-				const group = groupById.get(video.module);
-				if (!group) continue;
+		return {
+			watchedVideo,
+			hasQuiz: quizModuleIds.length > 0,
+			quizDone: answers.length > 0,
+		};
+	}),
+	getCourseStepper: studentProcedure
+		.input(
+			z.union([
+				z.strictObject({ courseId: z.string() }),
+				z.strictObject({ moduleId: z.string() }),
+				z.strictObject({ videoId: z.string() }),
+			]),
+		)
+		.handler(async ({ context, input }) => {
+			let courseId: string | null = null;
+			let videoId: string | null = null;
 
-				group.videos.push({
-					id: video.id,
-					name: video.name,
-					description: video.description,
-					position: group.videos.length + 1,
-					status:
-						(progressByVideo.get(video.id) ?? 0) >= 100
-							? "watched"
-							: "unwatched",
-					progress: progressByVideo.get(video.id) ?? 0,
-					canWatch: group.canWatch,
-					thumbnailUrl: thumbnails.get(video.id) ?? null,
-				});
+			if ("courseId" in input) courseId = input.courseId;
+			if ("moduleId" in input) {
+				const module = await tryAPI(
+					"db-student-stepper-module",
+					db.query.module.findFirst({
+						where: { id: input.moduleId },
+						columns: { course: true },
+					}),
+				);
+				courseId = module?.course ?? null;
 			}
+			if ("videoId" in input) {
+				const video = await tryAPI(
+					"db-student-stepper-video",
+					db.query.video.findFirst({
+						where: { id: input.videoId },
+						columns: { course: true },
+					}),
+				);
+				courseId = video?.course ?? null;
+				videoId = input.videoId;
+			}
+			if (!courseId) return null;
 
-			return groups;
+			const modules = await getCourseVideoGroupsFor(context.user.id, courseId);
+			const videos = modules.flatMap((module) =>
+				module.videos.map((video) => ({ module, video })),
+			);
+			if (videos.length === 0) return null;
+
+			const current =
+				videos.find(({ video }) => video.id === videoId) ??
+				videos.find(({ video }) => video.status !== "watched");
+			const value = current
+				? Number(`${current.module.position}.${current.video.position}`)
+				: modules.length + 1;
+
+			return {
+				modules: modules.map((module) => ({
+					position: module.position,
+					name: module.name,
+				})),
+				value,
+			};
 		}),
 	getPlayback: studentProcedure
 		.input(z.object({ videoId: z.string() }))
@@ -699,6 +715,125 @@ export const studentRouter = {
 			);
 		}),
 };
+
+async function getCourseVideoGroupsFor(userId: string, courseId: string) {
+	const enrollment = await getStudentEnrollment(userId, courseId);
+	if (!enrollment) return [];
+
+	const [course, modules, videos, completions, watches] = await Promise.all([
+		tryAPI(
+			"db-student-get-course-video-groups-order-query",
+			db.query.course.findFirst({
+				where: { id: courseId },
+				columns: { modules: true },
+			}),
+		),
+		getAPI(
+			"db-student-get-course-video-modules-query",
+			db.query.module.findMany({ where: { course: courseId } }),
+			[],
+		),
+		getAPI(
+			"db-student-get-course-videos-query",
+			db.query.video.findMany({ where: { course: courseId } }),
+			[],
+		),
+		getModuleCompletions(userId),
+		getVideoWatches(userId),
+	]);
+	if (!course) return [];
+
+	const approvedCompletions = await getApprovedModuleCompletions(
+		userId,
+		modules,
+		completions,
+	);
+	const completedAt = new Map(
+		approvedCompletions.map((completion) => [
+			completion.moduleId,
+			completion.completedAt,
+		]),
+	);
+	const progressByVideo = new Map(
+		watches.map((watch) => [watch.videoId, watch.progress]),
+	);
+	const expired = isEnrollmentExpired(enrollment);
+	const now = new Date();
+	const orderedModules = orderModules(modules, course.modules ?? []);
+	const groups = orderedModules.map((module, index) => {
+		const unlock = getModuleUnlock({
+			module,
+			index,
+			modules: orderedModules,
+			completedAt,
+			enrolledAt: enrollment.enrolledAt,
+			now,
+		});
+
+		return {
+			id: module.id,
+			name: module.name,
+			description: module.description,
+			position: index + 1,
+			status: completedAt.has(module.id)
+				? ("attended" as const)
+				: ("upcoming" as const),
+			locked: unlock.locked,
+			unlockAt: unlock.unlockAt,
+			minGapMinutes: module.minGapMinutes,
+			canWatch: !expired && !unlock.locked,
+			quiz: (module.quiz ?? []).map(
+				({ anwser: _anwser, ...question }) => question,
+			),
+			videos: [] as {
+				id: string;
+				name: string;
+				description: string | null;
+				position: number;
+				status: "watched" | "unwatched";
+				progress: number;
+				canWatch: boolean;
+				thumbnailUrl: string | null;
+			}[],
+		};
+	});
+	const groupById = new Map(groups.map((group) => [group.id, group]));
+	const order = orderedModules.flatMap((module) => module.videos ?? []);
+	const thumbnails = new Map(
+		await Promise.all(
+			videos.map(
+				async (video) =>
+					[
+						video.id,
+						await getAPI(
+							"aws-s3-presign-student-course-video-thumbnail",
+							getCourseVideoThumbnailURL(video.id),
+							null,
+						),
+					] as const,
+			),
+		),
+	);
+
+	for (const video of orderVideos(videos, order)) {
+		const group = groupById.get(video.module);
+		if (!group) continue;
+
+		group.videos.push({
+			id: video.id,
+			name: video.name,
+			description: video.description,
+			position: group.videos.length + 1,
+			status:
+				(progressByVideo.get(video.id) ?? 0) >= 100 ? "watched" : "unwatched",
+			progress: progressByVideo.get(video.id) ?? 0,
+			canWatch: group.canWatch,
+			thumbnailUrl: thumbnails.get(video.id) ?? null,
+		});
+	}
+
+	return groups;
+}
 
 function playbackDenied(
 	reason: "not_found" | "not_enrolled" | "expired" | "locked",

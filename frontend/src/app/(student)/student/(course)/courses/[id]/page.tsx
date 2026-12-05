@@ -12,7 +12,6 @@ import {
 } from "../../../../_components/state-card";
 import { ContinueLearningCard } from "../../../_components/continue-learning-card";
 import { CourseCertificateDialog } from "../_components/certificate-dialog";
-import { CourseStepper } from "../../../_components/course-stepper";
 import { Details } from "../_components/details";
 import { CourseProgress } from "../_components/module-progress";
 
@@ -21,8 +20,10 @@ export default function Page() {
 
 	return (
 		<LoadQuery
-			label="Courses"
-			api={api.student.getCourses.queryOptions()}
+			label="Course details"
+			api={api.student.getCourseMeta.queryOptions({
+				input: { courseId: id },
+			})}
 			empty={() => (
 				<StudentStateCard
 					title="Course not found"
@@ -35,69 +36,39 @@ export default function Page() {
 					description="Please try again in a moment."
 				/>
 			)}
+			wrapper={(c) => <div className="flex flex-col gap-4">{c}</div>}
 		>
-			{(courses) => {
-				const selectedCourse = courses.find((course) => course.courseId === id);
-				if (!selectedCourse) {
-					return (
-						<StudentStateCard
-							title="Course not found"
-							description="This course is not assigned to your account."
-						/>
-					);
-				}
-
-				return (
-					<div className="flex flex-col gap-4">
-						<CourseStepper courseId={id} />
-						<ContinueLearningCard courses={[selectedCourse]} />
-						<LoadQuery
-							label="Course details"
-							api={api.student.getCourseMeta.queryOptions({
-								input: { courseId: id },
-							})}
-							empty={() => (
-								<StudentStateCard
-									title="Course not found"
-									description="This course is not available."
+			{(course) => (
+				<>
+					<ContinueLearningCard
+						courses={[{ courseId: course.id, name: course.name }]}
+					/>
+					<Card>
+						<Details course={course}>
+							<LoadQuery
+								label="Course progress"
+								api={api.student.getCourseVideoGroups.queryOptions({
+									input: { courseId: id },
+								})}
+								empty={() => <CourseProgress modules={[]} />}
+							>
+								{(modules) => <CourseProgress modules={modules} />}
+							</LoadQuery>
+						</Details>
+						<CardFooter className="justify-between">
+							{course.completed && (
+								<CourseCertificateDialog
+									label="View Certificates"
+									enrollmentId={course.enrollmentId}
 								/>
 							)}
-							wrapper={(children) => <Card>{children}</Card>}
-						>
-							{(course) => (
-								<>
-									<Details course={course}>
-										<LoadQuery
-											label="Course progress"
-											api={api.student.getCourseVideoGroups.queryOptions({
-												input: { courseId: id },
-											})}
-											empty={() => <CourseProgress modules={[]} />}
-										>
-											{(modules) => <CourseProgress modules={modules} />}
-										</LoadQuery>
-									</Details>
-									<CardFooter className="justify-between">
-										{course?.completed && (
-											<CourseCertificateDialog
-												label="View Certificates"
-												enrollmentId={course.enrollmentId}
-											/>
-										)}
-										<Button
-											render={
-												<Link href={`/student/courses/${id}/modules` as "/"} />
-											}
-										>
-											Explore modules
-										</Button>
-									</CardFooter>
-								</>
-							)}
-						</LoadQuery>
-					</div>
-				);
-			}}
+							<Button render={<Link href={`/student/courses/${id}/modules`} />}>
+								Explore modules
+							</Button>
+						</CardFooter>
+					</Card>
+				</>
+			)}
 		</LoadQuery>
 	);
 }

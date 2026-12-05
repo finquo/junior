@@ -18,7 +18,10 @@ import { api } from "@/hooks/api";
 import { getServerBaseUrl } from "@/hooks/url";
 import type { API_Returns } from "@/lib/api";
 
-type Course = API_Returns["student"]["getCourses"][number];
+type Course = Pick<
+	API_Returns["student"]["getCourses"][number],
+	"courseId" | "name"
+>;
 type Group = API_Returns["student"]["getCourseVideoGroups"][number];
 type Video = Group["videos"][number];
 
@@ -91,8 +94,6 @@ export function ContinueLearningCard({ courses }: { courses: Course[] }) {
 
 	if (!selected) return null;
 
-	const href =
-		`/student/videos/${selected.video.id}?courseId=${encodeURIComponent(selected.course.courseId)}` as "/";
 	const thumbnailSrc = selected.video.thumbnailUrl ?? "/banner-blobs.png";
 	const progressLabel =
 		selected.video.progress > 0
@@ -130,7 +131,7 @@ export function ContinueLearningCard({ courses }: { courses: Course[] }) {
 						className="absolute inset-0 m-auto h-fit w-fit"
 						variant="neutral"
 						nativeButton={false}
-						render={<Link href={href} />}
+						render={<Link href={`/student/videos/${selected.video.id}`} />}
 					>
 						<PlayIcon />
 						Continue

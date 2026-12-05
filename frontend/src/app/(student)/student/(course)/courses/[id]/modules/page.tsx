@@ -16,7 +16,6 @@ import {
 	StudentErrorCard,
 	StudentStateCard,
 } from "../../../../../_components/state-card";
-import { CourseStepper } from "../../../../_components/course-stepper";
 import { CertificateItemCard } from "../../../courses/_components/certificate-item";
 import { RefreshModules } from "../../../courses/_components/module-progress";
 import { Timeline } from "../../../courses/_components/timeline";
@@ -29,7 +28,6 @@ export default function Page() {
 
 	return (
 		<>
-			<CourseStepper courseId={id} />
 			{course?.completed && (
 				<CertificateItemCard enrollmentId={course.enrollmentId} />
 			)}

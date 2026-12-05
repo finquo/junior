@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "design/ui/button";
-import { Card, CardContent } from "design/ui/card";
+import { CardContent } from "design/ui/card";
 import { ArrowLeftIcon, ArrowUpRightIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";

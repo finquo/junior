@@ -15,7 +15,6 @@ import {
 	StudentErrorCard,
 	StudentStateCard,
 } from "../../../../_components/state-card";
-import { ModuleLockBadge } from "../../courses/_components/module-lock";
 import { ModuleProgress } from "../../courses/_components/module-progress";
 import { ModuleQuizItem } from "../../courses/_components/quiz-item";
 import {
@@ -104,7 +103,7 @@ export default function Page() {
 									<ModuleLockedItem unlockAt={module.unlockAt} />
 								)}
 								{module.videos.map((video) => (
-									<VideoItem key={video.id} video={video} courseId={courseId} />
+									<VideoItem key={video.id} video={video} />
 								))}
 								{module.videos.length === 0 && (
 									<Badge variant="neutral">Videos coming soon</Badge>

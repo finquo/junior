@@ -86,7 +86,9 @@ export function QuizBreakdown() {
 		0,
 	);
 	const answers = answerQueries.flatMap((query) => query.data ?? []);
-	const correct = answers.filter((answer) => answer.status === "correct").length;
+	const correct = answers.filter(
+		(answer) => answer.status === "correct",
+	).length;
 	const wrong = answers.filter((answer) => answer.status === "wrong").length;
 	const pending = Math.max(0, totalQuestions - correct - wrong);
 
@@ -129,10 +131,7 @@ export function QuizBreakdown() {
 							/>
 							<Pie data={data} dataKey="value" nameKey="key" innerRadius={48}>
 								{data.map((entry) => (
-									<Cell
-										key={entry.key}
-										fill={`var(--color-${entry.key})`}
-									/>
+									<Cell key={entry.key} fill={`var(--color-${entry.key})`} />
 								))}
 							</Pie>
 							<ChartLegend content={<ChartLegendContent nameKey="key" />} />
