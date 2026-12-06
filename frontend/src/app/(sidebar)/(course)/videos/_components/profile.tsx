@@ -5,9 +5,11 @@ import {
 	ExternalLinkIcon,
 	PenIcon,
 	PlayIcon,
+	TimerIcon,
 	Trash2Icon,
 } from "lucide-react";
 import Link from "next/link";
+import { sileo as toast } from "sileo";
 import { getRelateTime } from "utils";
 import { CopyButton } from "@/components/copy";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -21,7 +23,10 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@/components/ui/card";
+import { Spinner } from "@/components/ui/spinner";
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
+import { api, refetchAPIs } from "@/hooks/api";
+import { MutationButton } from "@/hooks/button";
 import { useHasRole } from "@/hooks/role";
 import type { API_Returns } from "@/lib/api";
 import { VideoDeleteButton } from "../../_components/content-actions";
@@ -52,6 +57,11 @@ export function VideoProfile({ data }: { data: VideoData }) {
 		);
 	}
 
+	const duration =
+		data.duration === null
+			? "Not synced yet"
+			: new Date(data.duration * 1000).toISOString().slice(11, 19);
+
 	return (
 		<Card>
 			<CardHeader>
@@ -78,6 +88,35 @@ export function VideoProfile({ data }: { data: VideoData }) {
 						</Button>
 						{canEditContent && (
 							<>
+								{data.duration === null && (
+									<MutationButton
+										api={api.stream.syncDuration.mutationOptions({
+											onSuccess: () => {
+												refetchAPIs([
+													api.core.video.get.queryKey({
+														input: { id: data.id },
+													}),
+												]);
+												toast.success({ title: "Video length updated" });
+											},
+										})}
+										mutate={(mutate) => (
+											<Button
+												variant="outline"
+												onClick={() => mutate({ videoId: data.id })}
+											>
+												<TimerIcon />
+												Sync Length
+											</Button>
+										)}
+										isPending={
+											<Button variant="outline" disabled>
+												<Spinner />
+												Syncing
+											</Button>
+										}
+									/>
+								)}
 								<VideoUpdateForm courseId={data.course} video={data}>
 									<Button variant="outline">
 										<PenIcon />
@@ -134,6 +173,10 @@ export function VideoProfile({ data }: { data: VideoData }) {
 									</Link>
 								</Button>
 							</TableCell>
+						</TableRow>
+						<TableRow>
+							<TableCell className="font-medium">Length</TableCell>
+							<TableCell>{duration}</TableCell>
 						</TableRow>
 						<TableRow>
 							<TableCell className="font-medium">Created</TableCell>

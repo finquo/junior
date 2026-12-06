@@ -15,6 +15,7 @@ import {
 	courseVideoFilePathSchema,
 } from "@/stream/config";
 import { createCourseVideoFrameCaptureJob } from "@/stream/convert";
+import { syncCourseVideoDuration } from "@/stream/duration";
 import {
 	COURSE_VIDEO_MANIFEST_PATH,
 	COURSE_VIDEO_PREVIEW_PATH,
@@ -158,6 +159,30 @@ export const streamRouter = {
 					seconds: input.thumbnailAt,
 				}),
 			);
+		}),
+
+	/** Re-read the source MP4 length from S3 and save it on the video (same job the upload event runs). */
+	syncDuration: getRolesProcedure(editorRoles)
+		.input(z.object({ videoId }))
+		.handler(async ({ input }) => {
+			const source = await getAPI(
+				"aws-s3-course-video-source-meta",
+				getCourseVideoMeta(courseVideoSourceKey(input.videoId)),
+				null,
+			);
+			if (!source) {
+				throw getError("NOT_FOUND", "Course video source not uploaded yet");
+			}
+
+			const duration = await tryAPI(
+				"aws-s3-course-video-sync-duration",
+				syncCourseVideoDuration(input.videoId),
+			);
+			if (duration === null) {
+				throw getError("UNPROCESSABLE_CONTENT", "Could not read video length");
+			}
+
+			return { duration };
 		}),
 
 	downloadUrl: getRolesProcedure(editorRoles)

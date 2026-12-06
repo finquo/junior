@@ -122,6 +122,7 @@ export const videoRouter = {
 				description: video.description,
 				tryAt: video.tryAt,
 				quizId: video.quizId,
+				duration: video.duration,
 				createdAt: video.createdAt,
 				updatedAt: video.updatedAt,
 				courseName: video.courseInfo?.name ?? "Unknown course",

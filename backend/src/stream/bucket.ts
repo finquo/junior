@@ -53,6 +53,57 @@ export async function getCourseVideoMeta(key: string) {
 	}
 }
 
+async function readRange(key: string, start: number, length: number) {
+	const res = await bucket.send(
+		new GetObjectCommand({
+			Bucket: MEDIA_BUCKET,
+			Key: key,
+			Range: `bytes=${start}-${start + length - 1}`,
+		}),
+	);
+	return Buffer.from((await res.Body?.transformToByteArray()) ?? []);
+}
+
+/**
+ * Video length in seconds, read from the MP4 `mvhd` header with a few tiny
+ * ranged GETs (never the whole 1GB file). Top-level boxes are skipped by size
+ * until `moov`, which is at the end of the file unless the MP4 is "faststart".
+ * Returns null when the file has no readable `moov`/`mvhd`.
+ */
+export async function getCourseVideoDuration(key: string) {
+	const meta = await getCourseVideoMeta(key);
+	const fileSize = meta?.size ?? 0;
+	let offset = 0;
+
+	while (offset + 8 <= fileSize) {
+		const header = await readRange(key, offset, 16);
+		let size = header.readUInt32BE(0);
+		const type = header.toString("latin1", 4, 8);
+		if (size === 1) size = Number(header.readBigUInt64BE(8));
+		if (size === 0) size = fileSize - offset;
+		if (size < 8) return null;
+
+		if (type === "moov") {
+			// `mvhd` is the first child: 8-byte moov header, then its own box.
+			const mvhd = await readRange(key, offset + 8, 40);
+			if (mvhd.toString("latin1", 4, 8) !== "mvhd") return null;
+
+			// Skip box size + type (8), then version (1) + flags (3).
+			const version = mvhd.readUInt8(8);
+			const timescale = mvhd.readUInt32BE(version === 1 ? 28 : 20);
+			const duration =
+				version === 1
+					? Number(mvhd.readBigUInt64BE(32))
+					: mvhd.readUInt32BE(24);
+			return timescale > 0 ? duration / timescale : null;
+		}
+
+		offset += size;
+	}
+
+	return null;
+}
+
 export async function listCourseVideos() {
 	const sources = new Map<
 		string,

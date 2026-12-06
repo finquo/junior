@@ -10,6 +10,7 @@ import {
 	createCourseVideoConvertJob,
 	createCourseVideoFrameCaptureJob,
 } from "@/stream/convert";
+import { syncCourseVideoDuration } from "@/stream/duration";
 import {
 	COURSE_VIDEO_FRAME_CAPTURE_KEY,
 	COURSE_VIDEO_SOURCE_KEY,
@@ -40,6 +41,8 @@ export const handleMediaEvent = async (event: S3Event) => {
 
 		const videoId = match[1];
 		const sourceKey = courseVideoSourceKey(videoId);
+
+		await syncCourseVideoDuration(videoId);
 
 		await createCourseVideoConvertJob({ videoId, sourceKey });
 
