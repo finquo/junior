@@ -15,6 +15,7 @@ import { PlayIcon } from "lucide-react";
 import Link from "next/link";
 import { api } from "@/hooks/api";
 import type { API_Returns } from "@/lib/api";
+import { formatVideoDuration } from "@/lib/utils";
 
 type Course = Pick<
 	API_Returns["student"]["getCourses"][number],
@@ -57,10 +58,7 @@ export function ContinueLearningCard({ courses }: { courses: Course[] }) {
 	if (!selected) return null;
 
 	const thumbnailSrc = selected.video.thumbnailUrl ?? "/banner-blobs.png";
-	const durationLabel =
-		selected.video.duration === null
-			? null
-			: `${Math.max(1, Math.round(selected.video.duration / 60))} min`;
+	const durationLabel = formatVideoDuration(selected.video.duration);
 	const progressLabel =
 		selected.video.progress > 0
 			? `${selected.video.progress}% watched`

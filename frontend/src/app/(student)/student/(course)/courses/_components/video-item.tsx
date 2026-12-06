@@ -13,6 +13,7 @@ import { Progress, ProgressLabel, ProgressValue } from "design/ui/progress";
 import { LockIcon } from "lucide-react";
 import Link from "next/link";
 import type { API_Returns } from "@/lib/api";
+import { formatVideoDuration } from "@/lib/utils";
 
 type Video =
 	API_Returns["student"]["getCourseVideoGroups"][number]["videos"][number];
@@ -44,10 +45,7 @@ export function VideoItem({ video }: { video: Video }) {
 	const progressLabel =
 		!isWatched && video.progress > 0 ? `${video.progress}% watched` : null;
 	const thumbnailSrc = video.thumbnailUrl ?? "/banner-blobs.png";
-	const durationLabel =
-		video.duration === null
-			? null
-			: `${Math.max(1, Math.round(video.duration / 60))} min`;
+	const durationLabel = formatVideoDuration(video.duration);
 
 	return (
 		<Attachment

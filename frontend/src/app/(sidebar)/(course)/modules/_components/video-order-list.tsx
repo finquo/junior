@@ -10,6 +10,7 @@ import {
 	SortableItem,
 	SortableItemHandle,
 } from "@/components/reui/sortable";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
 	Item,
@@ -21,6 +22,7 @@ import {
 } from "@/components/ui/item";
 import { api, refetchAPIs } from "@/hooks/api";
 import type { API_Returns } from "@/lib/api";
+import { formatVideoDuration } from "@/lib/utils";
 import { VideoDeleteButton } from "../../_components/content-actions";
 import { VideoUpdateForm } from "../../_components/video-update";
 
@@ -86,6 +88,11 @@ export function VideoOrderList({
 								</Button>
 							</ItemTitle>
 							<ItemDescription>{video.description}</ItemDescription>
+							{video.duration !== null && (
+								<Badge variant="outline" className="w-fit">
+									{formatVideoDuration(video.duration)}
+								</Badge>
+							)}
 						</ItemContent>
 						<ItemActions>
 							<Button variant="outline" size="icon-sm" asChild>
@@ -127,6 +134,11 @@ export function VideoOrderList({
 									</Button>
 								</ItemTitle>
 								<ItemDescription>{video.description}</ItemDescription>
+								{video.duration !== null && (
+									<Badge variant="outline" className="w-fit">
+										{formatVideoDuration(video.duration)}
+									</Badge>
+								)}
 							</ItemContent>
 							<ItemActions>
 								<Button variant="outline" size="icon-sm" asChild>

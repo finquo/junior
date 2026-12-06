@@ -80,6 +80,13 @@ export type GetFormZod<T extends ZodObject> = StandardSchemaV1<
 	unknown
 >;
 
+/** Video length in whole minutes, e.g. "12 min", or "< 1 min" under a minute. Null when not synced yet. */
+export const formatVideoDuration = (seconds: number | null) => {
+	if (seconds === null) return null;
+	if (seconds < 60) return "< 1 min";
+	return `${Math.round(seconds / 60)} min`;
+};
+
 export const truncateText = (text: string, maxLength: number) => {
 	if (text.length <= maxLength) return text;
 

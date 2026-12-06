@@ -58,6 +58,7 @@ import { RenderWhenRole } from "@/hooks/role";
 import { useDataTable } from "@/hooks/use-data-table";
 import type { API_Returns } from "@/lib/api";
 import type { DataTableFeatures } from "@/lib/data-table-features";
+import { formatVideoDuration } from "@/lib/utils";
 import { VideoDeleteButton } from "../_components/content-actions";
 import { VideoUpdateForm } from "../_components/video-update";
 
@@ -146,6 +147,10 @@ function VideoActions({ video }: { video: VideoRecord }) {
 							<TableRow>
 								<TableCell className="font-medium">Module</TableCell>
 								<TableCell>{video.moduleName}</TableCell>
+							</TableRow>
+							<TableRow>
+								<TableCell className="font-medium">Length</TableCell>
+								<TableCell>{formatVideoDuration(video.duration)}</TableCell>
 							</TableRow>
 						</TableBody>
 					</Table>
@@ -270,6 +275,18 @@ const columns: ColumnDef<DataTableFeatures, VideoRecord>[] =
 					</Link>
 				</Button>
 			),
+		}),
+		columnHelper.accessor("duration", {
+			id: "duration",
+			header: ({ column }) => (
+				<DataTableColumnHeader column={column} label="Length" />
+			),
+			enableSorting: true,
+			cell: ({ getValue }) => {
+				const duration = formatVideoDuration(getValue());
+				if (!duration) return null;
+				return <Badge variant="outline">{duration}</Badge>;
+			},
 		}),
 		columnHelper.accessor("createdAt", {
 			id: "createdAt",
