@@ -362,7 +362,6 @@ export const studentRouter = {
 		)
 		.handler(async ({ context, input }) => {
 			let courseId: string | null = null;
-			let videoId: string | null = null;
 
 			if ("courseId" in input) courseId = input.courseId;
 			if ("moduleId" in input) {
@@ -384,7 +383,6 @@ export const studentRouter = {
 					}),
 				);
 				courseId = video?.course ?? null;
-				videoId = input.videoId;
 			}
 			if (!courseId) return null;
 
@@ -394,17 +392,20 @@ export const studentRouter = {
 			);
 			if (videos.length === 0) return null;
 
-			const current =
-				videos.find(({ video }) => video.id === videoId) ??
-				videos.find(({ video }) => video.status !== "watched");
+			// The step is the student's current place: the furthest video they
+			// have watch progress on. It must not depend on which video, module
+			// or course id opened the stepper, so every route shows the same rail.
+			const current = videos.findLast(({ video }) => video.progress > 0);
 			const value = current
-				? Number(`${current.module.position}.${current.video.position}`)
-				: modules.length + 1;
+				? current.module.position +
+					current.video.position / current.module.videos.length
+				: 1;
 
 			return {
 				modules: modules.map((module) => ({
 					position: module.position,
 					name: module.name,
+					videoCount: module.videos.length,
 				})),
 				value,
 			};

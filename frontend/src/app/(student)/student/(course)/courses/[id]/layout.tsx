@@ -9,7 +9,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 	const segment = useSelectedLayoutSegment();
 
 	return (
-		<div className="flex flex-col gap-4">
+		<>
 			{segment === null && (
 				<CourseContextHeader target={{ courseId: id }} variant="course" />
 			)}
@@ -18,6 +18,6 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 			)}
 			<CourseStepper input={{ courseId: id }} />
 			{children}
-		</div>
+		</>
 	);
 }

@@ -1,26 +1,15 @@
 "use client";
 
 import { cn } from "cn";
-import {
-	Stepper,
-	StepperItem,
-	StepperNav,
-	StepperSeparator,
-	StepperTrigger,
-} from "design/reui/stepper";
+import { Stepper, StepperNav } from "design/reui/stepper";
 import { Badge } from "design/ui/badge";
 import { SparkleIcon } from "lucide-react";
-
-const tickMask =
-	"mask-[url('data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220,0,5.5,4%22%3E%3Crect%20x=%221.75%22%20width=%222%22%20height=%224%22%20rx=%221%22/%3E%3C/svg%3E')] mask-size-[0.34375rem_100%] mask-repeat-space";
-
-const lineShape =
-	"m-0 rounded-none! group-data-[orientation=horizontal]/stepper-nav:h-1";
+import { Fragment } from "react";
 
 export function ProgressStepper({
-	steps,
-	value,
-	onValueChange,
+	segments,
+	progress,
+	onProgressChange,
 	ariaLabel,
 	icon = <SparkleIcon className="size-3.5" />,
 	iconWrapperClassName,
@@ -30,9 +19,9 @@ export function ProgressStepper({
 	className,
 	children,
 }: {
-	steps: { title: string }[];
-	value: number;
-	onValueChange?: (value: number) => void;
+	segments: number[];
+	progress: number;
+	onProgressChange?: (value: number) => void;
 	ariaLabel: string;
 	icon?: React.ReactNode;
 	iconWrapperClassName?: string;
@@ -42,109 +31,119 @@ export function ProgressStepper({
 	className?: string;
 	children?: React.ReactNode;
 }) {
-	const lastStep = steps.length;
-	const activeStep = Math.floor(value);
-	const fraction = value - activeStep;
-	const allDone = value > lastStep;
-	const pendingLine = cn(tickMask, "bg-foreground/25", pendingClassName);
-	const completedLine = cn("bg-main", completedClassName);
+	const stepsCount = segments.length;
 
-	return null;
+	if (stepsCount === 0) return null;
 
-	if (lastStep === 0) return null;
+	// `progress` is 1-based: 1.5 fills half of the first segment, 4.0 fills
+	// segments 1-3 and leaves the fourth at zero. The fraction fills that
+	// segment's solid bar, the rest of it stays ticked.
+	const max = stepsCount + 1;
+	const clamped = Math.min(Math.max(progress, 1), max);
+	const activeStep = Math.floor(clamped);
+	const fraction = clamped - activeStep;
+	const activeIndex = activeStep - 1;
+	const pendingLine = cn(
+		"mx-auto h-3 w-1 shrink-0 rounded-full bg-foreground/25",
+		pendingClassName,
+	);
+	const completedLine = cn("h-4 shrink-0 bg-main", completedClassName);
+	const divider = cn(
+		"mx-1.5 h-5 w-1.5 shrink-0 rounded-full bg-foreground/40",
+		dividerClassName,
+	);
+	const marker = (
+		<Badge
+			variant="main"
+			className={cn(
+				"shrink-0 -translate-x-1 border-none p-2",
+				iconWrapperClassName,
+			)}
+		>
+			{icon}
+		</Badge>
+	);
 
 	return (
 		<Stepper
-			value={value}
-			onValueChange={onValueChange}
+			value={clamped}
+			onValueChange={onProgressChange}
 			className={className}
 			aria-label={ariaLabel}
 		>
 			<StepperNav>
-				{steps.map((item, index) => {
-					const step = index + 1;
-					const isActive = step === activeStep;
-					const line = step < activeStep ? completedLine : pendingLine;
+				{/* Dividers live only past the fill point: one before each pending
+				    segment and one closing the track. The filled run stays flush so
+				    the solid bar never gets cut by a divider. */}
+				<div
+					role="progressbar"
+					aria-label={ariaLabel}
+					aria-valuemin={1}
+					aria-valuemax={max}
+					aria-valuenow={clamped}
+					className="flex h-5 w-full items-center"
+				>
+					{segments.map((count, index) => {
+						const isActive = index === activeIndex;
+						const isDone = index < activeIndex;
+						const done = isActive
+							? Math.min(Math.floor(fraction * count + 1e-9), count)
+							: 0;
+						const pending = isDone ? 0 : count - done;
 
-					return (
-						<StepperItem
-							key={item.title}
-							step={step}
-							disabled={!onValueChange}
-							className="grid not-last:flex-auto grid-cols-[auto_1fr] grid-rows-[1.25rem_auto]"
-						>
-							{isActive ? (
-								<span
-									aria-hidden="true"
-									className={`grid items-center ${
-										step === lastStep
-											? "grid-cols-[1fr_auto]"
-											: "grid-cols-[1fr_auto_1fr]"
-									}`}
-								>
-									<span
-										className={cn(
-											"h-1 group-first/step:rounded-s-full",
-											completedLine,
-										)}
-									/>
-									<Badge
-										variant="main"
-										className={cn("border-none px-0.75", iconWrapperClassName)}
-									>
-										{icon}
-									</Badge>
-									{step < lastStep && (
-										<span
-											className={cn("-ms-[0.109375rem] h-1", pendingLine)}
-										/>
-									)}
-								</span>
-							) : (
-								<StepperSeparator
-									className={cn(
-										line,
-										lineShape,
-										"group-first/step:rounded-s-full! group-last/step:-me-[0.109375rem]",
-									)}
-								/>
-							)}
-
-							{step < lastStep && (
-								<span className="flex min-w-0 flex-1 items-center gap-1">
-									{step === activeStep && fraction > 0 ? (
-										<span aria-hidden="true" className="flex h-1 flex-1">
-											<span
-												className={cn("h-1", completedLine)}
-												style={{ width: `${fraction * 100}%` }}
-											/>
-											<span className={cn("h-1 flex-1", pendingLine)} />
-										</span>
-									) : (
-										<StepperSeparator className={cn(line, lineShape)} />
-									)}
-									{step >= activeStep && (
+						return (
+							// biome-ignore lint/suspicious/noArrayIndexKey: segments are a fixed, ordered track
+							<Fragment key={index}>
+								{/* Only tick the boundary once it is past the fill point, so a
+								    divider never cuts across the solid progress run. */}
+								{index > activeIndex && (
+									<span aria-hidden="true" className={divider} />
+								)}
+								<div className="flex h-5 flex-1 items-center">
+									{isDone ? (
 										<span
 											aria-hidden="true"
-											className={cn(
-												"me-1 h-3 w-0.5 shrink-0 rounded-full bg-foreground/40",
-												dividerClassName,
-											)}
+											className={cn(completedLine, "w-full")}
 										/>
+									) : (
+										<>
+											{done > 0 && (
+												<span
+													aria-hidden="true"
+													className={completedLine}
+													style={{ flexBasis: 0, flexGrow: done }}
+												/>
+											)}
+											{isActive && marker}
+											{pending > 0 && (
+												<span
+													aria-hidden="true"
+													className="flex h-3 flex-1 items-center justify-between"
+													style={
+														done > 0
+															? { flexBasis: 0, flexGrow: pending }
+															: undefined
+													}
+												>
+													{Array.from({ length: pending }, (_, mark) => (
+														// biome-ignore lint/suspicious/noArrayIndexKey: ticks are identical and fixed by count
+														<span key={mark} className={pendingLine} />
+													))}
+												</span>
+											)}
+										</>
 									)}
-								</span>
-							)}
-
-							<StepperTrigger
-								tabIndex={allDone && step === lastStep ? 0 : undefined}
-								aria-label={item.title}
-								className="relative col-start-1 row-start-2 min-w-5.5 justify-center after:absolute after:-inset-1"
-							>
-								{step < activeStep && <span className="sr-only">, done</span>}
-							</StepperTrigger>
-						</StepperItem>
-					);
-				})}
+								</div>
+							</Fragment>
+						);
+					})}
+					{/* At the end no segment is active, so park the marker at the
+					    track's end instead of dropping it. */}
+					{activeIndex >= stepsCount && marker}
+					{stepsCount > activeIndex && (
+						<span aria-hidden="true" className={divider} />
+					)}
+				</div>
 			</StepperNav>
 			{children}
 		</Stepper>

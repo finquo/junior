@@ -49,7 +49,7 @@ export default function Page() {
 					/>
 				)}
 				wrapper={(children) => (
-					<Card>
+					<Card className="mt-4">
 						<CardHeader>
 							<CardTitle>Course modules</CardTitle>
 							<CardDescription>
