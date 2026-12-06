@@ -1,0 +1,175 @@
+"use client";
+
+import { useMutation, useQuery } from "@tanstack/react-query";
+import {
+	Attachment,
+	AttachmentActions,
+	AttachmentContent,
+	AttachmentDescription,
+	AttachmentMedia,
+	AttachmentTitle,
+} from "design/ui/attachment";
+import { Badge } from "design/ui/badge";
+import {
+	Dialog,
+	DialogContent,
+	DialogDescription,
+	DialogHeader,
+	DialogTitle,
+	DialogTrigger,
+} from "design/ui/dialog";
+import { toast } from "design/ui/toast";
+import { ListChecksIcon } from "lucide-react";
+import { api, refetchAPIs } from "@/hooks/api";
+import type { API_Returns } from "@/lib/api";
+import { LoadQuery } from "../../../../_components/load-query";
+import { QuizAnswerForm } from "./quiz";
+import { getQuizState, ReadOnlyQuiz } from "./quiz-item";
+
+type QuizQuestion =
+	API_Returns["student"]["getCourseVideoGroups"][number]["quiz"][number];
+
+function CourseQuizForm({
+	courseId,
+	questions,
+}: {
+	courseId: string;
+	questions: QuizQuestion[];
+}) {
+	const submit = useMutation(
+		api.core.course.quizSubmit.mutationOptions({
+			onSuccess: () => {
+				void refetchAPIs([
+					api.core.course.quizAnswers.queryKey({ input: { courseId } }),
+					api.student.getCourseMeta.queryKey({ input: { courseId } }),
+				]);
+				toast.add({ title: "Answers submitted", type: "success" });
+			},
+			onError: (error) =>
+				toast.add({
+					title: "Could not submit answers",
+					description: error.message,
+					type: "error",
+				}),
+		}),
+	);
+
+	return (
+		<QuizAnswerForm
+			questions={questions}
+			isSubmitting={submit.isPending}
+			onSubmit={(answers) => submit.mutateAsync({ courseId, answers })}
+		/>
+	);
+}
+
+function CourseQuizDialog({
+	courseId,
+	canAttempt,
+	quiz,
+	children,
+}: {
+	courseId: string;
+	canAttempt: boolean;
+	quiz: QuizQuestion[];
+	children: React.ReactElement;
+}) {
+	const dialogMessage = canAttempt
+		? "Complete the quiz or review your submitted answers."
+		: "Finish every module to unlock the course quiz.";
+	const quizForm = <CourseQuizForm courseId={courseId} questions={quiz} />;
+
+	return (
+		<Dialog>
+			<DialogTrigger
+				nativeButton={false}
+				aria-label={canAttempt ? "Open course quiz" : "Read quiz requirements"}
+				render={children}
+			/>
+			<DialogContent>
+				<DialogHeader>
+					<DialogTitle>Course Quiz</DialogTitle>
+					<DialogDescription>{dialogMessage}</DialogDescription>
+				</DialogHeader>
+				{canAttempt && (
+					<LoadQuery
+						label="Quiz answers"
+						api={api.core.course.quizAnswers.queryOptions({
+							input: { courseId },
+						})}
+						empty={() => quizForm}
+					>
+						{(answers) => {
+							const { hasAnswers, hasMissing, needsRetake } = getQuizState(
+								answers,
+								quiz,
+								canAttempt,
+							);
+							if (!hasAnswers || hasMissing || needsRetake) return quizForm;
+
+							return <ReadOnlyQuiz answers={answers} quiz={quiz} />;
+						}}
+					</LoadQuery>
+				)}
+			</DialogContent>
+		</Dialog>
+	);
+}
+
+export function CourseQuizItem({
+	courseId,
+	quiz,
+	canAttempt,
+}: {
+	courseId: string;
+	quiz: QuizQuestion[];
+	canAttempt: boolean;
+}) {
+	// Same key as the dialog, so submitting there flips this item to done.
+	const { data: answers = [] } = useQuery({
+		...api.core.course.quizAnswers.queryOptions({ input: { courseId } }),
+		enabled: canAttempt,
+	});
+	const { status } = getQuizState(answers, quiz, canAttempt);
+
+	const title = status === "Retake" ? "Retake course quiz" : "Course quiz";
+	const description =
+		status === "Locked"
+			? "Finish every module to unlock the course quiz."
+			: status === "Ready"
+				? `Answer ${quiz.length} questions to show what you learned.`
+				: status === "Retake"
+					? "Review your answers and try again."
+					: status === "Correct"
+						? "All your answers are correct."
+						: "Your text answers are waiting for mentor review.";
+
+	return (
+		<CourseQuizDialog courseId={courseId} canAttempt={canAttempt} quiz={quiz}>
+			<Attachment variant={"main"} orientation="horizontal">
+				<AttachmentMedia>
+					<ListChecksIcon />
+				</AttachmentMedia>
+				<AttachmentContent className="flex flex-col">
+					<AttachmentTitle>{title}</AttachmentTitle>
+					<AttachmentDescription>{description}</AttachmentDescription>
+				</AttachmentContent>
+				<AttachmentActions>
+					<Badge
+						variant={
+							status === "Correct"
+								? "neutral"
+								: status === "Retake" || status === "Locked"
+									? "orange"
+									: status === "Ready"
+										? "violet"
+										: "amber"
+						}
+					>
+						{status}
+					</Badge>
+				</AttachmentActions>
+			</Attachment>
+		</CourseQuizDialog>
+	);
+}

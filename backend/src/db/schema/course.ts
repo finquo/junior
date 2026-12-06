@@ -18,6 +18,8 @@ export const course = pgTable(
 			.default({})
 			.notNull(),
 
+		quiz: jsonb().$type<Quiz[]>(),
+
 		modules: getId().array().default([]),
 
 		createdAt: createdAt(),

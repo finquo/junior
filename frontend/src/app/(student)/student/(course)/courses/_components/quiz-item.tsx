@@ -39,7 +39,7 @@ type QuizQuestion =
 	API_Returns["student"]["getCourseVideoGroups"][number]["quiz"][number];
 type QuizAnswer = API_Returns["core"]["module"]["quizAnswers"][number];
 
-function getQuizState(
+export function getQuizState(
 	answers: QuizAnswer[],
 	quiz: QuizQuestion[],
 	canAttempt: boolean,
@@ -114,7 +114,7 @@ function ModuleQuizForm({
 	);
 }
 
-function ReadOnlyQuiz({
+export function ReadOnlyQuiz({
 	answers,
 	quiz,
 }: {
@@ -139,7 +139,7 @@ function ReadOnlyQuiz({
 							<ItemTitle>{question.question}</ItemTitle>
 							<ItemDescription>Your answer: {value}</ItemDescription>
 						</ItemContent>
-						<Badge variant={status === "correct" ? "teal" : "amber"}>
+						<Badge variant={status === "correct" ? "neutral" : "amber"}>
 							{statusLabel}
 						</Badge>
 					</Item>

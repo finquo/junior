@@ -117,9 +117,44 @@ export async function updateStudentCourseCompletion(
 	const completedIds = new Set(
 		approvedCompletions.map((completion) => completion.moduleId),
 	);
-	const completed =
+	const modulesDone =
 		modules.length > 0 &&
 		modules.every((module) => completedIds.has(module.id));
+
+	const courseQuiz = await getAPI(
+		"db-student-course-completion-quiz",
+		db.query.course.findFirst({
+			where: { id: courseId },
+			columns: { quiz: true },
+		}),
+		null,
+	);
+	const courseAnswers = courseQuiz?.quiz?.length
+		? await getAPI(
+				"db-student-course-quiz-completions",
+				db
+					.select({
+						questionId: sql<string>`${schema.courseAnwser.answer}->>'questionId'`,
+						status: schema.courseAnwser.status,
+					})
+					.from(schema.courseAnwser)
+					.where(
+						and(
+							eq(schema.courseAnwser.studentId, studentId),
+							eq(schema.courseAnwser.courseId, courseId),
+						),
+					)
+					.orderBy(asc(schema.courseAnwser.updatedAt)),
+				[],
+			)
+		: [];
+	const courseStatusByQuestion = new Map(
+		courseAnswers.map((answer) => [answer.questionId, answer.status]),
+	);
+	const courseQuizDone = (courseQuiz?.quiz ?? []).every(
+		(question) => courseStatusByQuestion.get(question.id) === "correct",
+	);
+	const completed = modulesDone && courseQuizDone;
 
 	await tryAPI(
 		"db-student-course-completion-update",

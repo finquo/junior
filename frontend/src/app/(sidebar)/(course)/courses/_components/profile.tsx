@@ -51,6 +51,7 @@ import type { API_Returns } from "@/lib/api";
 import { VideoDeleteButton } from "../../_components/content-actions";
 import { ModuleForm } from "../../_components/module-form";
 import { VideoUpdateForm } from "../../_components/video-update";
+import { CourseQuizTab } from "./course-quiz";
 import { ModuleOrderList } from "./module-order-list";
 
 type CourseRecord = API_Returns["core"]["course"]["get"];
@@ -160,6 +161,7 @@ export function CourseProfile({
 					<TabsList>
 						<TabsTrigger value="overview">Overview</TabsTrigger>
 						<TabsTrigger value="modules">Modules</TabsTrigger>
+						<TabsTrigger value="quiz">Quiz</TabsTrigger>
 						<TabsTrigger value="videos">Videos</TabsTrigger>
 					</TabsList>
 				</CardContent>
@@ -251,6 +253,10 @@ export function CourseProfile({
 						)}
 					</CardContent>
 				</Card>
+			</TabsContent>
+
+			<TabsContent value="quiz">
+				<CourseQuizTab courseId={data.id} quiz={data.quiz ?? []} />
 			</TabsContent>
 
 			<TabsContent value="videos">

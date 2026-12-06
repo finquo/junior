@@ -63,7 +63,15 @@ export default function Page() {
 					</Card>
 				)}
 			>
-				{(modules) => <Timeline courseId={id} modules={modules} />}
+				{(modules) => (
+					<Timeline
+						courseId={id}
+						modules={modules}
+						quiz={course?.quiz}
+						completed={course?.completed}
+						enrollmentId={course?.enrollmentId}
+					/>
+				)}
 			</LoadQuery>
 		</>
 	);

@@ -12,6 +12,7 @@ import {
 } from "../../../../_components/state-card";
 import { ContinueLearningCard } from "../../../_components/continue-learning-card";
 import { CourseCertificateDialog } from "../_components/certificate-dialog";
+import { CourseQuizItem } from "../_components/course-quiz-item";
 import { Details } from "../_components/details";
 import { CourseProgress } from "../_components/module-progress";
 
@@ -37,7 +38,9 @@ export default function Page() {
 				/>
 			)}
 			wrapper={(c) => (
-				<div className="grid grid-cols-1 gap-4 md:grid-cols-2">{c}</div>
+				<div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2">
+					{c}
+				</div>
 			)}
 		>
 			{(course) => (
@@ -72,6 +75,30 @@ export default function Page() {
 							</Button>
 						</CardFooter>
 					</Card>
+					{course.quiz.length > 0 && (
+						<LoadQuery
+							label="Course quiz"
+							api={api.student.getCourseVideoGroups.queryOptions({
+								input: { courseId: id },
+							})}
+							// wrapper={(c) => <div>{c}</div>}
+						>
+							{(modules) => {
+								const allDone = modules.every(
+									(module) => module.status === "attended",
+								);
+								if (!allDone) return null;
+
+								return (
+									<CourseQuizItem
+										courseId={course.id}
+										quiz={course.quiz}
+										canAttempt
+									/>
+								);
+							}}
+						</LoadQuery>
+					)}
 				</>
 			)}
 		</LoadQuery>

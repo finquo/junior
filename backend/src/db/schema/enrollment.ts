@@ -33,6 +33,23 @@ export const moduleAnwser = pgTable("module_anwser", {
 	updatedAt: updatedAt(),
 });
 
+export const courseAnwser = pgTable("course_anwser", {
+	id: generateId().primaryKey(),
+	studentId: text()
+		.notNull()
+		.references(() => student.id, { onDelete: "cascade" }),
+
+	courseId: getId()
+		.notNull()
+		.references(() => course.id, { onDelete: "cascade" }),
+	status: answerStatusEnum().notNull().default("pending"),
+
+	answer: jsonb().$type<Anwser>(),
+
+	createdAt: createdAt(),
+	updatedAt: updatedAt(),
+});
+
 export const studentCourse = pgTable(
 	"student_course",
 	{

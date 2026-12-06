@@ -1,6 +1,7 @@
-import { count, eq, inArray } from "drizzle-orm";
+import { and, count, desc, eq, inArray, sql } from "drizzle-orm";
 import z from "zod";
 import { getAPI, getError, getRolesProcedure, tryAPI } from "@/api/procedure";
+import { anwserZod, type Quiz, quizSubmitZod, quizZod } from "@/config/quiz";
 import { schema } from "@/db";
 import {
 	InsertCourseSchema,
@@ -8,8 +9,348 @@ import {
 	UpdateCourseSchema,
 } from "@/db/zod";
 import { db } from "@/services";
+import { MapRole } from "@/utils/role";
+import {
+	getStudentEnrollment,
+	isEnrollmentExpired,
+	updateStudentCourseCompletion,
+} from "../student-course";
+import { awardPoints, recordQuizSubmit } from "../student-gamification";
+import { getAutoAnswerStatus } from "./module";
+
+const writeRoles = ["admin", "scheduler"] as const;
 
 export const courseRouter = {
+	quizCreate: getRolesProcedure([...writeRoles])
+		.input(z.object({ courseId: z.string(), quiz: quizZod }))
+		.handler(async ({ input }) => {
+			const course = await tryAPI(
+				"db-core-get-course-quiz",
+				db.query.course.findFirst({
+					where: { id: input.courseId },
+					columns: { quiz: true },
+				}),
+			);
+			if (!course) throw getError("NOT_FOUND", "Course not found");
+
+			return await tryAPI(
+				"db-core-append-course-quiz",
+				db
+					.update(schema.course)
+					.set({ quiz: [...(course.quiz ?? []), input.quiz] })
+					.where(eq(schema.course.id, input.courseId))
+					.returning(),
+			);
+		}),
+	quizUpdate: getRolesProcedure([...writeRoles])
+		.input(z.object({ courseId: z.string(), quiz: quizZod }))
+		.handler(async ({ input }) => {
+			const course = await tryAPI(
+				"db-core-get-course-quiz",
+				db.query.course.findFirst({
+					where: { id: input.courseId },
+					columns: { quiz: true },
+				}),
+			);
+			if (!course) throw getError("NOT_FOUND", "Course not found");
+
+			return await tryAPI(
+				"db-core-update-course-quiz",
+				db
+					.update(schema.course)
+					.set({
+						quiz: (course.quiz ?? []).map((question) =>
+							question.id === input.quiz.id ? input.quiz : question,
+						),
+					})
+					.where(eq(schema.course.id, input.courseId))
+					.returning(),
+			);
+		}),
+	quizDelete: getRolesProcedure([...writeRoles])
+		.input(z.object({ courseId: z.string(), quizId: z.string() }))
+		.handler(async ({ input }) => {
+			const course = await tryAPI(
+				"db-core-get-course-quiz",
+				db.query.course.findFirst({
+					where: { id: input.courseId },
+					columns: { quiz: true },
+				}),
+			);
+			if (!course) throw getError("NOT_FOUND", "Course not found");
+
+			return await tryAPI(
+				"db-core-delete-course-quiz",
+				db
+					.update(schema.course)
+					.set({
+						quiz: (course.quiz ?? []).filter(
+							(question) => question.id !== input.quizId,
+						),
+					})
+					.where(eq(schema.course.id, input.courseId))
+					.returning(),
+			);
+		}),
+	quizReorder: getRolesProcedure([...writeRoles])
+		.input(z.object({ courseId: z.string(), quizIds: z.string().array() }))
+		.handler(async ({ input }) => {
+			const course = await tryAPI(
+				"db-core-get-course-quiz",
+				db.query.course.findFirst({
+					where: { id: input.courseId },
+					columns: { quiz: true },
+				}),
+			);
+			if (!course) throw getError("NOT_FOUND", "Course not found");
+
+			const quiz = course.quiz ?? [];
+			const currentIds = new Set(quiz.map((question) => question.id));
+			const nextIds = new Set(input.quizIds);
+			if (
+				input.quizIds.length !== currentIds.size ||
+				nextIds.size !== input.quizIds.length ||
+				[...currentIds].some((id) => !nextIds.has(id))
+			) {
+				throw getError(
+					"INPUT_VALIDATION_FAILED",
+					"Quiz order must include every question exactly once",
+				);
+			}
+
+			const byId = new Map(quiz.map((question) => [question.id, question]));
+			const ordered = input.quizIds
+				.map((id) => byId.get(id))
+				.filter((question): question is Quiz => Boolean(question));
+
+			return await tryAPI(
+				"db-core-reorder-course-quiz",
+				db
+					.update(schema.course)
+					.set({ quiz: ordered })
+					.where(eq(schema.course.id, input.courseId))
+					.returning(),
+			);
+		}),
+	reviewAnswers: getRolesProcedure(["admin", "scheduler"]).handler(
+		async ({ context }) => {
+			return await getAPI(
+				"db-core-course-answer-review-list",
+				db
+					.select({
+						id: schema.courseAnwser.id,
+						studentId: schema.courseAnwser.studentId,
+						studentName: schema.user.name,
+						courseId: schema.courseAnwser.courseId,
+						courseName: schema.course.name,
+						status: schema.courseAnwser.status,
+						answer: schema.courseAnwser.answer,
+						createdAt: schema.courseAnwser.createdAt,
+						updatedAt: schema.courseAnwser.updatedAt,
+						quiz: schema.course.quiz,
+					})
+					.from(schema.courseAnwser)
+					.innerJoin(
+						schema.student,
+						eq(schema.courseAnwser.studentId, schema.student.id),
+					)
+					.innerJoin(schema.user, eq(schema.student.id, schema.user.id))
+					.innerJoin(
+						schema.course,
+						eq(schema.courseAnwser.courseId, schema.course.id),
+					)
+					.where(
+						MapRole(context.role, {
+							admin: undefined,
+							scheduler: eq(schema.student.supervisorId, context.user.id),
+						}),
+					)
+					.orderBy(desc(schema.courseAnwser.updatedAt)),
+				[],
+			);
+		},
+	),
+	gradeAnswer: getRolesProcedure(["admin", "scheduler"])
+		.input(z.object({ id: z.string(), status: z.enum(["correct", "wrong"]) }))
+		.handler(async ({ context, input }) => {
+			const targets = await getAPI(
+				"db-core-course-answer-grade-target",
+				db
+					.select({
+						id: schema.courseAnwser.id,
+						studentId: schema.courseAnwser.studentId,
+						courseId: schema.courseAnwser.courseId,
+						status: schema.courseAnwser.status,
+					})
+					.from(schema.courseAnwser)
+					.innerJoin(
+						schema.student,
+						eq(schema.courseAnwser.studentId, schema.student.id),
+					)
+					.where(
+						and(
+							eq(schema.courseAnwser.id, input.id),
+							MapRole(context.role, {
+								admin: undefined,
+								scheduler: eq(schema.student.supervisorId, context.user.id),
+							}),
+						),
+					)
+					.limit(1),
+				[],
+			);
+			const target = targets[0];
+			if (!target) throw getError("NOT_FOUND", "Course answer not found");
+
+			await tryAPI(
+				"db-core-course-answer-grade-update",
+				db
+					.update(schema.courseAnwser)
+					.set({ status: input.status })
+					.where(eq(schema.courseAnwser.id, input.id)),
+			);
+
+			if (input.status === "correct" && target.status !== "correct") {
+				await awardPoints({
+					studentId: target.studentId,
+					action: "quizCorrect",
+				});
+			}
+
+			await updateStudentCourseCompletion(target.studentId, target.courseId);
+			return { success: true };
+		}),
+	quizAnswers: getRolesProcedure(["student"])
+		.input(z.object({ courseId: z.string() }))
+		.handler(async ({ context, input }) => {
+			const enrollment = await getStudentEnrollment(
+				context.user.id,
+				input.courseId,
+			);
+			if (!enrollment) throw getError("FORBIDDEN", "Course not assigned");
+
+			return await getAPI(
+				"db-core-course-quiz-answers",
+				db
+					.select({
+						questionId: sql<string>`${schema.courseAnwser.answer}->>'questionId'`,
+						status: schema.courseAnwser.status,
+						answer: schema.courseAnwser.answer,
+					})
+					.from(schema.courseAnwser)
+					.where(
+						and(
+							eq(schema.courseAnwser.studentId, context.user.id),
+							eq(schema.courseAnwser.courseId, input.courseId),
+						),
+					),
+				[],
+			);
+		}),
+	quizSubmit: getRolesProcedure(["student"])
+		.input(z.object({ courseId: z.string(), answers: quizSubmitZod }))
+		.handler(async ({ context, input }) => {
+			const course = await tryAPI(
+				"db-core-course-quiz-submit-course",
+				db.query.course.findFirst({
+					where: { id: input.courseId },
+					columns: { quiz: true },
+				}),
+			);
+			if (!course) throw getError("NOT_FOUND", "Course not found");
+
+			const enrollment = await getStudentEnrollment(
+				context.user.id,
+				input.courseId,
+			);
+			if (!enrollment) throw getError("FORBIDDEN", "Course not assigned");
+			if (isEnrollmentExpired(enrollment)) return { success: false };
+
+			const questions = course.quiz ?? [];
+			const incomingIds = new Set(input.answers.map((item) => item.questionId));
+			if (
+				questions.length === 0 ||
+				input.answers.length !== questions.length ||
+				incomingIds.size !== input.answers.length ||
+				questions.some((question) => !incomingIds.has(question.id))
+			) {
+				throw getError(
+					"BAD_REQUEST",
+					"Answers must include every question exactly once",
+				);
+			}
+
+			let correctCount = 0;
+
+			for (const item of input.answers) {
+				const question = questions.find((row) => row.id === item.questionId);
+				if (!question) {
+					throw getError("BAD_REQUEST", `Unknown question ${item.questionId}`);
+				}
+
+				const answer = anwserZod.parse({
+					id: crypto.randomUUID(),
+					questionId: item.questionId,
+					type: question.type,
+					anwser: item.anwser,
+				});
+				const status = getAutoAnswerStatus(question, answer);
+
+				const existing = await tryAPI(
+					"db-core-course-quiz-submit-find",
+					db
+						.select({
+							id: schema.courseAnwser.id,
+							status: schema.courseAnwser.status,
+						})
+						.from(schema.courseAnwser)
+						.where(
+							and(
+								eq(schema.courseAnwser.studentId, context.user.id),
+								eq(schema.courseAnwser.courseId, input.courseId),
+								sql`${schema.courseAnwser.answer}->>'questionId' = ${item.questionId}`,
+							),
+						)
+						.limit(1),
+					[],
+				);
+
+				const match = existing?.[0];
+				if (status === "correct" && match?.status !== "correct") {
+					correctCount += 1;
+				}
+
+				if (match) {
+					await tryAPI(
+						"db-core-course-quiz-submit-update",
+						db
+							.update(schema.courseAnwser)
+							.set({ answer, status })
+							.where(eq(schema.courseAnwser.id, match.id)),
+					);
+				} else {
+					await tryAPI(
+						"db-core-course-quiz-submit-insert",
+						db.insert(schema.courseAnwser).values({
+							studentId: context.user.id,
+							courseId: input.courseId,
+							status,
+							answer,
+						}),
+					);
+				}
+			}
+
+			await recordQuizSubmit(context.user.id);
+			await awardPoints({
+				studentId: context.user.id,
+				action: "quizCorrect",
+				count: correctCount,
+			});
+
+			await updateStudentCourseCompletion(context.user.id, input.courseId);
+			return { success: true };
+		}),
 	list: getRolesProcedure([
 		"admin",
 		"scheduler",

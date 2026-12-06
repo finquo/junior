@@ -50,7 +50,7 @@ export function orderModules<T extends { id: string }>(
 	);
 }
 
-function getAutoAnswerStatus(question: Quiz, answer: Anwser) {
+export function getAutoAnswerStatus(question: Quiz, answer: Anwser) {
 	if (question.type === "text") return "answered" as const;
 	if (question.type === "options") {
 		return answer.type === "options" && answer.anwser === question.anwser

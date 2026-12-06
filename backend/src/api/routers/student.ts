@@ -173,6 +173,7 @@ export const studentRouter = {
 							name: true,
 							description: true,
 							language: true,
+							quiz: true,
 							modules: true,
 						},
 					}),
@@ -195,6 +196,9 @@ export const studentRouter = {
 				name: course.name,
 				description: course.description,
 				language: course.language,
+				quiz: (course.quiz ?? []).map(
+					({ anwser: _anwser, ...question }) => question,
+				),
 				moduleCount: course.modules?.length ?? 0,
 				videoCount: videoTotal[0]?.count ?? 0,
 				enrolledAt: enrollment.enrolledAt,
