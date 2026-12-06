@@ -44,6 +44,10 @@ export function VideoItem({ video }: { video: Video }) {
 	const progressLabel =
 		!isWatched && video.progress > 0 ? `${video.progress}% watched` : null;
 	const thumbnailSrc = video.thumbnailUrl ?? "/banner-blobs.png";
+	const durationLabel =
+		video.duration === null
+			? null
+			: `${Math.max(1, Math.round(video.duration / 60))} min`;
 
 	return (
 		<Attachment
@@ -53,7 +57,7 @@ export function VideoItem({ video }: { video: Video }) {
 		>
 			<AttachmentMedia variant="thumbnail">
 				<img src={thumbnailSrc} alt={video.name} />
-				{isWatched && <Badge variant="teal">Watched</Badge>}
+				{isWatched && <Badge variant="main">Watched</Badge>}
 			</AttachmentMedia>
 			<AttachmentContent className="flex flex-col gap-1 py-1 max-sm:basis-full">
 				<AttachmentTitle>{video.name}</AttachmentTitle>
@@ -62,16 +66,22 @@ export function VideoItem({ video }: { video: Video }) {
 						{video.description}
 					</AttachmentDescription>
 				)}
-				<div className="mt-auto" />
-				{progressLabel && (
-					<Progress
-						aria-label={`${video.name} progress`}
-						value={video.progress}
-					>
-						<ProgressLabel>{progressLabel}</ProgressLabel>
-						<ProgressValue />
-					</Progress>
-				)}
+				<div className="mt-auto flex flex-row items-center gap-1">
+					{durationLabel && (
+						<Badge variant="neutral" className="w-fit">
+							{durationLabel}
+						</Badge>
+					)}
+					{progressLabel && (
+						<Progress
+							aria-label={`${video.name} progress`}
+							value={video.progress}
+						>
+							<ProgressLabel>{progressLabel}</ProgressLabel>
+							<ProgressValue />
+						</Progress>
+					)}
+				</div>
 			</AttachmentContent>
 			<AttachmentTrigger
 				aria-label={`Watch ${video.name}`}

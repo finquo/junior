@@ -52,13 +52,15 @@ export function ContinueLearningCard({ courses }: { courses: Course[] }) {
 	const selected: Candidate | undefined =
 		candidates.find(
 			({ video }) => video.progress > 0 && video.progress < 100,
-		) ??
-		candidates.find(({ video }) => video.status === "unwatched") ??
-		candidates[0];
+		) ?? candidates.find(({ video }) => video.status === "unwatched");
 
 	if (!selected) return null;
 
 	const thumbnailSrc = selected.video.thumbnailUrl ?? "/banner-blobs.png";
+	const durationLabel =
+		selected.video.duration === null
+			? null
+			: `${Math.max(1, Math.round(selected.video.duration / 60))} min`;
 	const progressLabel =
 		selected.video.progress > 0
 			? `${selected.video.progress}% watched`
@@ -85,6 +87,11 @@ export function ContinueLearningCard({ courses }: { courses: Course[] }) {
 						alt={selected.video.name}
 						className="aspect-video w-full object-cover"
 					/>
+					{durationLabel && (
+						<Badge variant="neutral" className="absolute right-2 bottom-2">
+							{durationLabel}
+						</Badge>
+					)}
 					<Button
 						className="absolute inset-0 m-auto h-fit w-fit"
 						variant="neutral"

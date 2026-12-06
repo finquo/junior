@@ -859,6 +859,7 @@ async function getCourseVideoGroupsFor(userId: string, courseId: string) {
 				progress: number;
 				canWatch: boolean;
 				thumbnailUrl: string | null;
+				duration: number | null;
 			}[],
 		};
 	});
@@ -894,6 +895,7 @@ async function getCourseVideoGroupsFor(userId: string, courseId: string) {
 			progress: progressByVideo.get(video.id) ?? 0,
 			canWatch: group.canWatch,
 			thumbnailUrl: thumbnails.get(video.id) ?? null,
+			duration: video.duration,
 		});
 	}
 
