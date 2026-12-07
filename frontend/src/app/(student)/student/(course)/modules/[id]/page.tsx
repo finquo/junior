@@ -1,5 +1,14 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
+import { pointActions } from "backend/config";
+import {
+	Attachment,
+	AttachmentContent,
+	AttachmentDescription,
+	AttachmentMedia,
+	AttachmentTitle,
+} from "design/ui/attachment";
 import { Badge } from "design/ui/badge";
 import {
 	Card,
@@ -8,8 +17,10 @@ import {
 	CardHeader,
 	CardTitle,
 } from "design/ui/card";
+import { BookOpenCheckIcon, CirclePlayIcon } from "lucide-react";
 import { useParams } from "next/navigation";
 import { api } from "@/hooks/api";
+import type { API_Returns } from "@/lib/api";
 import { LoadQuery } from "../../../../_components/load-query";
 import {
 	StudentErrorCard,
@@ -21,6 +32,59 @@ import {
 	ModuleLockedItem,
 	VideoItem,
 } from "../../courses/_components/video-item";
+
+type ModulePage = NonNullable<API_Returns["student"]["getModulePage"]>;
+type Module = ModulePage["modules"][number];
+
+function ModulePoints({ module }: { module: Module }) {
+	const { data: answers = [] } = useQuery(
+		api.core.module.quizAnswers.queryOptions({
+			input: { moduleId: module.id },
+		}),
+	);
+
+	const watchedVideos = module.videos.filter(
+		(video) => video.status === "watched",
+	).length;
+	const videoPoints = watchedVideos * pointActions.videoWatched.points;
+	const videoTotal = module.videos.length * pointActions.videoWatched.points;
+
+	const correctQuiz = module.quiz.filter((question) =>
+		answers.some(
+			(answer) =>
+				answer.questionId === question.id && answer.status === "correct",
+		),
+	).length;
+	const quizPoints = correctQuiz * pointActions.quizCorrect.points;
+	const quizTotal = module.quiz.length * pointActions.quizCorrect.points;
+
+	return (
+		<>
+			<Attachment variant={videoTotal === videoPoints ? "main" : "main-muted"}>
+				<AttachmentMedia variant="icon">
+					<CirclePlayIcon />
+				</AttachmentMedia>
+				<AttachmentContent>
+					<AttachmentTitle>Videos</AttachmentTitle>
+					<AttachmentDescription>
+						{videoPoints}/{videoTotal} points
+					</AttachmentDescription>
+				</AttachmentContent>
+			</Attachment>
+			<Attachment variant={quizPoints === quizTotal ? "main" : "main-muted"}>
+				<AttachmentMedia variant="icon">
+					<BookOpenCheckIcon />
+				</AttachmentMedia>
+				<AttachmentContent>
+					<AttachmentTitle>Quiz</AttachmentTitle>
+					<AttachmentDescription>
+						{quizPoints}/{quizTotal} points
+					</AttachmentDescription>
+				</AttachmentContent>
+			</Attachment>
+		</>
+	);
+}
 
 export default function Page() {
 	const id = useParams<{ id: string }>().id;
@@ -68,8 +132,10 @@ export default function Page() {
 									<CardDescription>{module.description}</CardDescription>
 								)}
 							</CardHeader>
-							<CardContent className="space-y-4">
+							<CardContent>
 								<ModuleProgress module={module} />
+							</CardContent>
+							<CardContent className="grid grid-cols-1 gap-4 md:grid-cols-3 [&>*]:w-full">
 								{module.quiz.length > 0 && (
 									<ModuleQuizItem
 										courseId={page.courseId}
@@ -79,6 +145,7 @@ export default function Page() {
 										videosAttended={videosAttended}
 									/>
 								)}
+								<ModulePoints module={module} />
 							</CardContent>
 						</Card>
 						<Card>

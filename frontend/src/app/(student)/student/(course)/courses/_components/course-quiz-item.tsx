@@ -20,11 +20,12 @@ import {
 } from "design/ui/dialog";
 import { toast } from "design/ui/toast";
 import { ListChecksIcon } from "lucide-react";
+import { useState } from "react";
 import { api, refetchAPIs } from "@/hooks/api";
 import type { API_Returns } from "@/lib/api";
 import { LoadQuery } from "../../../../_components/load-query";
 import { QuizAnswerForm } from "./quiz";
-import { getQuizState, ReadOnlyQuiz } from "./quiz-item";
+import { getQuizState, QuizScoreCard, ReadOnlyQuiz } from "./quiz-result";
 
 type QuizQuestion =
 	API_Returns["student"]["getCourseVideoGroups"][number]["quiz"][number];
@@ -32,9 +33,11 @@ type QuizQuestion =
 function CourseQuizForm({
 	courseId,
 	questions,
+	onSubmitted,
 }: {
 	courseId: string;
 	questions: QuizQuestion[];
+	onSubmitted?: () => void;
 }) {
 	const submit = useMutation(
 		api.core.course.quizSubmit.mutationOptions({
@@ -43,6 +46,7 @@ function CourseQuizForm({
 					api.core.course.quizAnswers.queryKey({ input: { courseId } }),
 					api.student.getCourseMeta.queryKey({ input: { courseId } }),
 				]);
+				onSubmitted?.();
 				toast.add({ title: "Answers submitted", type: "success" });
 			},
 			onError: (error) =>
@@ -74,13 +78,20 @@ function CourseQuizDialog({
 	quiz: QuizQuestion[];
 	children: React.ReactElement;
 }) {
+	const [retaking, setRetaking] = useState(false);
 	const dialogMessage = canAttempt
 		? "Complete the quiz or review your submitted answers."
 		: "Finish every module to unlock the course quiz.";
-	const quizForm = <CourseQuizForm courseId={courseId} questions={quiz} />;
+	const quizForm = (
+		<CourseQuizForm
+			courseId={courseId}
+			questions={quiz}
+			onSubmitted={() => setRetaking(false)}
+		/>
+	);
 
 	return (
-		<Dialog>
+		<Dialog onOpenChange={(open) => !open && setRetaking(false)}>
 			<DialogTrigger
 				nativeButton={false}
 				aria-label={canAttempt ? "Open course quiz" : "Read quiz requirements"}
@@ -105,9 +116,19 @@ function CourseQuizDialog({
 								quiz,
 								canAttempt,
 							);
-							if (!hasAnswers || hasMissing || needsRetake) return quizForm;
+							if (!hasAnswers || hasMissing || retaking) return quizForm;
 
-							return <ReadOnlyQuiz answers={answers} quiz={quiz} />;
+							return (
+								<div className="space-y-3">
+									<QuizScoreCard
+										answers={answers}
+										quiz={quiz}
+										pointsPerCorrect={10}
+										onRetake={needsRetake ? () => setRetaking(true) : undefined}
+									/>
+									<ReadOnlyQuiz answers={answers} quiz={quiz} />
+								</div>
+							);
 						}}
 					</LoadQuery>
 				)}

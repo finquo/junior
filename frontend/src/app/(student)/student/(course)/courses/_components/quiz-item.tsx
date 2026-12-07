@@ -21,72 +21,28 @@ import {
 	DialogTitle,
 	DialogTrigger,
 } from "design/ui/dialog";
-import {
-	Item,
-	ItemContent,
-	ItemDescription,
-	ItemGroup,
-	ItemTitle,
-} from "design/ui/item";
-import { ScrollArea } from "design/ui/scroll-area";
 import { toast } from "design/ui/toast";
 import { BookOpenCheckIcon } from "lucide-react";
+import { useState } from "react";
 import { api, refetchAPIs } from "@/hooks/api";
 import type { API_Returns } from "@/lib/api";
 import { LoadQuery } from "../../../../_components/load-query";
 import { QuizAnswerForm } from "./quiz";
+import { getQuizState, QuizScoreCard, ReadOnlyQuiz } from "./quiz-result";
 
 type QuizQuestion =
 	API_Returns["student"]["getCourseVideoGroups"][number]["quiz"][number];
-type QuizAnswer = API_Returns["core"]["module"]["quizAnswers"][number];
-
-export function getQuizState(
-	answers: QuizAnswer[],
-	quiz: QuizQuestion[],
-	canAttempt: boolean,
-) {
-	const hasAnswers = answers.some((answer) =>
-		quiz.some((question) => question.id === answer.questionId),
-	);
-	const hasMissing = quiz.some(
-		(question) => !answers.some((answer) => answer.questionId === question.id),
-	);
-	const needsRetake =
-		hasMissing ||
-		answers.some(
-			(answer) =>
-				quiz.some((question) => question.id === answer.questionId) &&
-				["wrong", "partially_correct", "retake"].includes(answer.status),
-		);
-	const passed =
-		!hasMissing &&
-		quiz.every((question) =>
-			answers.some(
-				(answer) =>
-					answer.questionId === question.id && answer.status === "correct",
-			),
-		);
-	const status = !hasAnswers
-		? canAttempt
-			? "Ready"
-			: "Locked"
-		: needsRetake
-			? "Retake"
-			: passed
-				? "Correct"
-				: "Answered";
-
-	return { hasAnswers, hasMissing, needsRetake, passed, status };
-}
 
 function ModuleQuizForm({
 	courseId,
 	moduleId,
 	questions,
+	onSubmitted,
 }: {
 	courseId: string;
 	moduleId: string;
 	questions: QuizQuestion[];
+	onSubmitted?: () => void;
 }) {
 	const submit = useMutation(
 		api.core.module.quizSubmit.mutationOptions({
@@ -95,6 +51,7 @@ function ModuleQuizForm({
 					api.core.module.quizAnswers.queryKey({ input: { moduleId } }),
 					api.student.getCourseVideoGroups.queryKey({ input: { courseId } }),
 				]);
+				onSubmitted?.();
 				toast.add({ title: "Answers submitted", type: "success" });
 			},
 			onError: (error) =>
@@ -115,45 +72,6 @@ function ModuleQuizForm({
 	);
 }
 
-export function ReadOnlyQuiz({
-	answers,
-	quiz,
-}: {
-	answers: QuizAnswer[];
-	quiz: QuizQuestion[];
-}) {
-	return (
-		<ScrollArea className={"h-100 pe-4"}>
-			<ItemGroup>
-				{quiz.map((question) => {
-					const answer = answers.find(
-						(item) => item.questionId === question.id,
-					);
-					const response = answer?.answer?.anwser;
-					const value = Array.isArray(response)
-						? response.join(", ") || "No answer given"
-						: response || "No answer given";
-					const status = answer?.status ?? "pending";
-					const statusLabel =
-						status === "partially_correct" ? "Partially correct" : status;
-
-					return (
-						<Item variant={"main"} key={question.id}>
-							<ItemContent>
-								<ItemTitle>{question.question}</ItemTitle>
-								<ItemDescription>Your answer: {value}</ItemDescription>
-							</ItemContent>
-							<Badge variant={status === "correct" ? "neutral" : "amber"}>
-								{statusLabel}
-							</Badge>
-						</Item>
-					);
-				})}
-			</ItemGroup>
-		</ScrollArea>
-	);
-}
-
 function ModuleQuizDialog({
 	courseId,
 	moduleId,
@@ -169,17 +87,23 @@ function ModuleQuizDialog({
 	videosAttended: boolean;
 	children: React.ReactElement;
 }) {
+	const [retaking, setRetaking] = useState(false);
 	const dialogMessage = !videosAttended
 		? "Watch the videos to attend the quiz and unlock next module."
 		: !moduleUnlocked
 			? "Complete the previous module to unlock this quiz."
 			: "Complete the quiz or review your submitted answers.";
 	const quizForm = (
-		<ModuleQuizForm courseId={courseId} moduleId={moduleId} questions={quiz} />
+		<ModuleQuizForm
+			courseId={courseId}
+			moduleId={moduleId}
+			questions={quiz}
+			onSubmitted={() => setRetaking(false)}
+		/>
 	);
 
 	return (
-		<Dialog>
+		<Dialog onOpenChange={(open) => !open && setRetaking(false)}>
 			<DialogTrigger
 				nativeButton={false}
 				aria-label={
@@ -208,9 +132,18 @@ function ModuleQuizDialog({
 								quiz,
 								videosAttended,
 							);
-							if (!hasAnswers || hasMissing || needsRetake) return quizForm;
+							if (!hasAnswers || hasMissing || retaking) return quizForm;
 
-							return <ReadOnlyQuiz answers={answers} quiz={quiz} />;
+							return (
+								<div className="flex flex-col gap-3">
+									<QuizScoreCard
+										answers={answers}
+										quiz={quiz}
+										onRetake={needsRetake ? () => setRetaking(true) : undefined}
+									/>
+									<ReadOnlyQuiz answers={answers} quiz={quiz} />
+								</div>
+							);
 						}}
 					</LoadQuery>
 				)}

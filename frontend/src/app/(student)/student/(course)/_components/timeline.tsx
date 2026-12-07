@@ -66,9 +66,9 @@ export function Timeline({
 	const allModulesDone = modules.every(
 		(module) => module.status === "attended",
 	);
-	const showCourseQuiz = quiz.length > 0 && allModulesDone;
+	const hasCourseQuiz = quiz.length > 0;
 	const quizStep = modules.length + 1;
-	const completeStep = showCourseQuiz ? quizStep + 1 : quizStep;
+	const completeStep = hasCourseQuiz ? quizStep + 1 : quizStep;
 	const doneStep = allModulesDone ? quizStep : firstUpcoming;
 	const activeStep = completed ? completeStep : doneStep;
 
@@ -115,16 +115,18 @@ export function Timeline({
 					</TimelineItem>
 				);
 			})}
-			{showCourseQuiz && (
+			{hasCourseQuiz && (
 				<TimelineItem step={quizStep}>
 					<TimelineIndicator />
 					<TimelineSeparator />
 					<TimelineHeader>
 						<TimelineTitle>Course quiz</TimelineTitle>
 					</TimelineHeader>
-					<TimelineContent className="pt-3">
-						<CourseQuizItem courseId={courseId} quiz={quiz} canAttempt />
-					</TimelineContent>
+					{allModulesDone && (
+						<TimelineContent className="pt-3">
+							<CourseQuizItem courseId={courseId} quiz={quiz} canAttempt />
+						</TimelineContent>
+					)}
 				</TimelineItem>
 			)}
 			<TimelineItem step={completeStep}>
