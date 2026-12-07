@@ -9,7 +9,15 @@ export const TRY_TITLE = "Pause & Try";
 export const TRY_DESCRIPTION =
 	"Did you try what your mentor told you in the video?";
 
-export function useVideoTracking({ videoId }: { videoId: string }) {
+export function useVideoTracking({
+	videoId,
+	courseId,
+	onVideoCompleted,
+}: {
+	videoId: string;
+	courseId?: string;
+	onVideoCompleted?: (result: { moduleCompleted: boolean }) => void;
+}) {
 	const [askTryFor, setAskTryFor] = useState<string | null>(null);
 	const tryDismissed = useRef<string | null>(null);
 	const clickedVideo = useRef<string | null>(null);
@@ -27,10 +35,20 @@ export function useVideoTracking({ videoId }: { videoId: string }) {
 	);
 	const markWatchedMutation = useMutation(
 		api.student.markVideoWatched.mutationOptions({
-			onSuccess: () => {
+			onSuccess: (data) => {
 				void refetchAPIs([
 					api.student.getVideoPage.queryKey({ input: { videoId } }),
 				]);
+				if (courseId) {
+					void refetchAPIs([
+						api.student.getCourseVideoGroups.queryKey({
+							input: { courseId },
+						}),
+						api.student.getCourseMeta.queryKey({ input: { courseId } }),
+					]);
+				}
+				void refetchAPIs([api.student.getCourses.queryKey()]);
+				onVideoCompleted?.({ moduleCompleted: data.moduleCompleted });
 			},
 			onError: () => {},
 		}),
