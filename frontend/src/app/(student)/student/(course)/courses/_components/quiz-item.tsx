@@ -28,8 +28,9 @@ import {
 	ItemGroup,
 	ItemTitle,
 } from "design/ui/item";
+import { ScrollArea } from "design/ui/scroll-area";
 import { toast } from "design/ui/toast";
-import { ListChecksIcon } from "lucide-react";
+import { BookOpenCheckIcon } from "lucide-react";
 import { api, refetchAPIs } from "@/hooks/api";
 import type { API_Returns } from "@/lib/api";
 import { LoadQuery } from "../../../../_components/load-query";
@@ -122,30 +123,34 @@ export function ReadOnlyQuiz({
 	quiz: QuizQuestion[];
 }) {
 	return (
-		<ItemGroup>
-			{quiz.map((question) => {
-				const answer = answers.find((item) => item.questionId === question.id);
-				const response = answer?.answer?.anwser;
-				const value = Array.isArray(response)
-					? response.join(", ") || "No answer given"
-					: response || "No answer given";
-				const status = answer?.status ?? "pending";
-				const statusLabel =
-					status === "partially_correct" ? "Partially correct" : status;
+		<ScrollArea className={"h-100 pe-4"}>
+			<ItemGroup>
+				{quiz.map((question) => {
+					const answer = answers.find(
+						(item) => item.questionId === question.id,
+					);
+					const response = answer?.answer?.anwser;
+					const value = Array.isArray(response)
+						? response.join(", ") || "No answer given"
+						: response || "No answer given";
+					const status = answer?.status ?? "pending";
+					const statusLabel =
+						status === "partially_correct" ? "Partially correct" : status;
 
-				return (
-					<Item variant={"main"} key={question.id}>
-						<ItemContent>
-							<ItemTitle>{question.question}</ItemTitle>
-							<ItemDescription>Your answer: {value}</ItemDescription>
-						</ItemContent>
-						<Badge variant={status === "correct" ? "neutral" : "amber"}>
-							{statusLabel}
-						</Badge>
-					</Item>
-				);
-			})}
-		</ItemGroup>
+					return (
+						<Item variant={"main"} key={question.id}>
+							<ItemContent>
+								<ItemTitle>{question.question}</ItemTitle>
+								<ItemDescription>Your answer: {value}</ItemDescription>
+							</ItemContent>
+							<Badge variant={status === "correct" ? "neutral" : "amber"}>
+								{statusLabel}
+							</Badge>
+						</Item>
+					);
+				})}
+			</ItemGroup>
+		</ScrollArea>
 	);
 }
 
@@ -209,9 +214,9 @@ function ModuleQuizDialog({
 						}}
 					</LoadQuery>
 				)}
-				{/*<DialogFooter>
+				<DialogFooter>
 					<DialogClose render={<Button variant="neutral" />}>Close</DialogClose>
-				</DialogFooter>*/}
+				</DialogFooter>
 			</DialogContent>
 		</Dialog>
 	);
@@ -223,11 +228,13 @@ export function ModuleQuizItem({
 	quiz,
 	moduleUnlocked,
 	videosAttended,
+	thumbnail,
 }: {
 	courseId: string;
 	moduleId: string;
 	quiz: QuizQuestion[];
 	moduleUnlocked: boolean;
+	thumbnail?: boolean;
 	videosAttended: boolean;
 }) {
 	const canAttempt = moduleUnlocked && videosAttended;
@@ -248,6 +255,23 @@ export function ModuleQuizItem({
 					: status === "Correct"
 						? "All your answers are correct."
 						: "Your text answers are waiting for mentor review.";
+
+	const badge = (
+		<Badge
+			variant={
+				status === "Correct"
+					? "neutral"
+					: status === "Retake" || status === "Locked"
+						? "orange"
+						: status === "Ready"
+							? "violet"
+							: "amber"
+			}
+		>
+			{status}
+		</Badge>
+	);
+
 	return (
 		<ModuleQuizDialog
 			courseId={courseId}
@@ -256,29 +280,19 @@ export function ModuleQuizItem({
 			quiz={quiz}
 			videosAttended={videosAttended}
 		>
-			<Attachment variant={"main"} orientation="horizontal">
-				<AttachmentMedia>
-					<ListChecksIcon />
+			<Attachment
+				variant={thumbnail ? "main-inverted" : "main"}
+				orientation={thumbnail ? "thumbnail" : "horizontal"}
+			>
+				<AttachmentMedia variant={thumbnail ? "thumbnail" : "icon"}>
+					<BookOpenCheckIcon />
 				</AttachmentMedia>
-				<AttachmentContent className="flex flex-col">
+				<AttachmentContent>
 					<AttachmentTitle>{title}</AttachmentTitle>
 					<AttachmentDescription>{description}</AttachmentDescription>
+					{thumbnail && badge}
 				</AttachmentContent>
-				<AttachmentActions>
-					<Badge
-						variant={
-							status === "Correct"
-								? "neutral"
-								: status === "Retake" || status === "Locked"
-									? "orange"
-									: status === "Ready"
-										? "violet"
-										: "amber"
-						}
-					>
-						{status}
-					</Badge>
-				</AttachmentActions>
+				{!thumbnail && <AttachmentActions>{badge}</AttachmentActions>}
 			</Attachment>
 		</ModuleQuizDialog>
 	);

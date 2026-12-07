@@ -420,7 +420,7 @@ export default function Page() {
 							</Button>
 						)}
 						<Button asChild>
-							<Link href="/users/new">
+							<Link href="/teachers/new">
 								<PlusIcon />
 								Add Teacher
 							</Link>

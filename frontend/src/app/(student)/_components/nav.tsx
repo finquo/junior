@@ -29,23 +29,32 @@ import { api } from "@/hooks/api";
 import { useAuth } from "@/hooks/auth";
 
 const navItems = [
-	{ id: "home", label: "Home", href: "/student", icon: HomeIcon },
+	{
+		id: "home",
+		label: "Home",
+		href: "/student",
+		subLinks: [],
+		icon: HomeIcon,
+	},
 	{
 		id: "course",
 		label: "Course",
-		href: "/student/courses" as "/",
+		href: "/student/courses",
+		subLinks: ["/student/courses/", "/student/videos/", "/student/modules/"],
 		icon: LandPlotIcon,
 	},
 	{
 		id: "program",
 		label: "Program",
 		href: "/student/program",
+		subLinks: [],
 		icon: GraduationCapIcon,
 	},
 	{
 		id: "progress",
 		label: "Spark",
-		href: "/student/progress" as "/",
+		href: "/student/progress",
+		subLinks: [],
 		icon: BroomSparklesIcon,
 	},
 ] as const;
@@ -66,7 +75,11 @@ function useNavItems() {
 
 	return navItems
 		.filter((item) => visible[item.id])
-		.map((item) => ({ ...item, active: pathname === item.href }));
+		.map((item) => ({
+			...item,
+			active: pathname === item.href,
+			subPath: item.subLinks.some((s) => pathname.startsWith(s)),
+		}));
 }
 
 function Profile({ showName }: { showName?: boolean }) {
@@ -115,7 +128,7 @@ export function StudentSidebar() {
 								<SidebarMenuItem key={item.id}>
 									<SidebarMenuButton
 										size="lg"
-										isActive={item.active}
+										isActive={item.active || item.subPath}
 										tooltip={item.label}
 										render={<Link href={item.href} />}
 									>

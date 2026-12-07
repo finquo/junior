@@ -49,7 +49,6 @@ export function VideoItem({ video }: { video: Video }) {
 
 	return (
 		<Attachment
-			className="max-sm:flex-wrap"
 			variant={isWatched ? "main-inverted" : "main-muted-inverted"}
 			orientation="thumbnail"
 		>
@@ -57,19 +56,13 @@ export function VideoItem({ video }: { video: Video }) {
 				<img src={thumbnailSrc} alt={video.name} />
 				{isWatched && <Badge variant="main">Watched</Badge>}
 			</AttachmentMedia>
-			<AttachmentContent className="flex flex-col gap-1 py-1 max-sm:basis-full">
+			<AttachmentContent>
 				<AttachmentTitle>{video.name}</AttachmentTitle>
 				{video.description && (
-					<AttachmentDescription className="text-balance">
-						{video.description}
-					</AttachmentDescription>
+					<AttachmentDescription>{video.description}</AttachmentDescription>
 				)}
-				<div className="mt-auto flex flex-row items-center gap-1">
-					{durationLabel && (
-						<Badge variant="neutral" className="w-fit">
-							{durationLabel}
-						</Badge>
-					)}
+				<div className="flex flex-row items-center gap-1">
+					{durationLabel && <Badge variant="neutral">{durationLabel}</Badge>}
 					{progressLabel && (
 						<Progress
 							aria-label={`${video.name} progress`}
