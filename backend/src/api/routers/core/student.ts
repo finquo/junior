@@ -362,6 +362,7 @@ export const studentRouter = {
 			SelectStudentSchema.pick({ id: true }).extend({
 				program: z.string(),
 				amount: z.number().int().min(0).optional(),
+				remaining: z.number().int().min(0).optional(),
 			}),
 		)
 		.handler(async ({ input }) => {
@@ -390,6 +391,7 @@ export const studentRouter = {
 			const amount =
 				input.amount ??
 				resolveDefaultAmount(program.price, student.address?.country);
+			const remaining = input.remaining ?? amount;
 
 			return await tryAPI(
 				"db-core-assign-program-update-student",
@@ -398,8 +400,8 @@ export const studentRouter = {
 					.set({
 						program: input.program,
 						amount,
-						remaining: amount,
-						paid: false,
+						remaining,
+						paid: remaining <= 0,
 					})
 					.where(eq(schema.student.id, input.id))
 					.returning(),

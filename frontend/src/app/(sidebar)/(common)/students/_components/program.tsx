@@ -4,6 +4,7 @@ import { useForm } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
 import { GraduationCapIcon, Trash2Icon } from "lucide-react";
 import { sileo as toast } from "sileo";
+import { type CountryCodes, CountryCurrencies } from "utils";
 import { z } from "zod";
 import { ProgramLink } from "@/components/program";
 import {
@@ -34,7 +35,8 @@ import {
 	EmptyMedia,
 	EmptyTitle,
 } from "@/components/ui/empty";
-import { FieldGroup } from "@/components/ui/field";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { Item, ItemContent, ItemTitle } from "@/components/ui/item";
 import { Spinner } from "@/components/ui/spinner";
 import { api, refetchAPIs } from "@/hooks/api";
@@ -46,6 +48,8 @@ type StudentData = NonNullable<API_Returns["core"]["student"]["get"]>;
 
 const programFormSchema = z.object({
 	program: z.string().min(1, "Select a program"),
+	amount: z.number().int().min(0),
+	remaining: z.number().int().min(0),
 });
 
 export function StudentProgram({ student }: { student: StudentData }) {
@@ -80,7 +84,10 @@ export function StudentProgram({ student }: { student: StudentData }) {
 	);
 
 	const form = useForm({
-		defaultValues: {} as z.infer<typeof programFormSchema>,
+		defaultValues: {
+			amount: student.amount,
+			remaining: student.remaining,
+		} as z.infer<typeof programFormSchema>,
 		validators: {
 			onSubmit: programFormSchema as GetFormZod<typeof programFormSchema>,
 		},
@@ -88,6 +95,8 @@ export function StudentProgram({ student }: { student: StudentData }) {
 			await assign.mutateAsync({
 				id: student.id,
 				program: value.program,
+				amount: value.amount,
+				remaining: value.remaining,
 			});
 		},
 	});
@@ -171,7 +180,7 @@ export function StudentProgram({ student }: { student: StudentData }) {
 				<CardHeader>
 					<CardTitle>Assign a program</CardTitle>
 					<CardDescription>
-						Assigning a program updates the student's lessons and default fee.
+						Assigning a program updates the student's lessons and fee.
 					</CardDescription>
 				</CardHeader>
 				<form
@@ -190,27 +199,93 @@ export function StudentProgram({ student }: { student: StudentData }) {
 										id={field.name}
 										value={field.state.value}
 										onValueChange={field.handleChange}
+										onSelect={(program) => {
+											const currencyCountry = (
+												Object.entries(CountryCurrencies) as [
+													CountryCodes,
+													typeof student.currency,
+												][]
+											).find(
+												([, currency]) => currency === student.currency,
+											)?.[0];
+											const currencyPrice = currencyCountry
+												? program.price?.[currencyCountry]
+												: undefined;
+											const countryPrice = student.country
+												? program.price?.[student.country]
+												: undefined;
+											const price =
+												currencyPrice ?? countryPrice ?? program.price?.IN;
+											if (price !== undefined) {
+												form.setFieldValue("amount", price);
+												form.setFieldValue("remaining", price);
+											}
+										}}
 										disabled={assign.isPending}
 									/>
 								)}
 							/>
+							<div className="grid grid-cols-2 gap-4">
+								<form.Field
+									name="amount"
+									children={(field) => (
+										<Field>
+											<FieldLabel htmlFor={field.name}>Amount</FieldLabel>
+											<Input
+												id={field.name}
+												name={field.name}
+												type="number"
+												value={field.state.value ?? ""}
+												onBlur={field.handleBlur}
+												onChange={(e) =>
+													field.handleChange(
+														e.target.value === "" ? 0 : Number(e.target.value),
+													)
+												}
+												disabled={assign.isPending}
+											/>
+										</Field>
+									)}
+								/>
+								<form.Field
+									name="remaining"
+									children={(field) => (
+										<Field>
+											<FieldLabel htmlFor={field.name}>Remaining</FieldLabel>
+											<Input
+												id={field.name}
+												name={field.name}
+												type="number"
+												value={field.state.value ?? ""}
+												onBlur={field.handleBlur}
+												onChange={(e) =>
+													field.handleChange(
+														e.target.value === "" ? 0 : Number(e.target.value),
+													)
+												}
+												disabled={assign.isPending}
+											/>
+										</Field>
+									)}
+								/>
+							</div>
 						</FieldGroup>
+						<CardFooter>
+							<form.Subscribe
+								selector={(state) => [state.canSubmit, state.isDirty]}
+							>
+								{([canSubmit, isDirty]) => (
+									<Button
+										type="submit"
+										disabled={!canSubmit || !isDirty || assign.isPending}
+									>
+										{assign.isPending ? <Spinner /> : null}
+										{student.program ? "Change Program" : "Assign Program"}
+									</Button>
+								)}
+							</form.Subscribe>
+						</CardFooter>
 					</CardContent>
-					<CardFooter>
-						<form.Subscribe
-							selector={(state) => [state.canSubmit, state.isDirty]}
-						>
-							{([canSubmit, isDirty]) => (
-								<Button
-									type="submit"
-									disabled={!canSubmit || !isDirty || assign.isPending}
-								>
-									{assign.isPending ? <Spinner /> : null}
-									{student.program ? "Change Program" : "Assign Program"}
-								</Button>
-							)}
-						</form.Subscribe>
-					</CardFooter>
 				</form>
 			</Card>
 		</>

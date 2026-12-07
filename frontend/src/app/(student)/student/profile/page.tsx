@@ -28,13 +28,14 @@ import {
 	GraduationCapIcon,
 	LanguagesIcon,
 	MapPinIcon,
+	MessageCircleIcon,
 	UserPenIcon,
 	UserRoundIcon,
 } from "lucide-react";
 import Link from "next/link";
+import { getWhatsappLink } from "utils";
 import { api } from "@/hooks/api";
 import { useAuth } from "@/hooks/auth";
-import { FetchUser } from "@/hooks/user";
 import type { API_Returns } from "@/lib/api";
 import type { USER } from "@/lib/auth";
 import { snakeToTitleCase } from "@/lib/utils";
@@ -42,6 +43,7 @@ import { BadgeGroup } from "../../_components/badge-group";
 import { LoadQuery } from "../../_components/load-query";
 import { Loader } from "../../_components/loader";
 import { PhoneNumberBadge } from "../../_components/phone-badge";
+import { MentorDetailsDialog } from "../program/_components/mentor";
 import {
 	StudentErrorCard,
 	StudentStateCard,
@@ -98,65 +100,84 @@ function ProfileView({
 				<Card>
 					<CardContent>
 						<ItemGroup>
-							<Item className="bg-secondary-background">
-								<ItemMedia variant="icon">
-									<UserRoundIcon />
-								</ItemMedia>
-								<FetchUser
-									id={student.mentorId}
-									isPending={<Skeleton className="h-4 w-24" />}
-									notFound={
-										<ItemContent>
-											<ItemDescription>Not assigned</ItemDescription>
-										</ItemContent>
-									}
+							{student.mentorId ? (
+								<LoadQuery
+									label="Mentor"
+									api={api.common.getUser.queryOptions({ input: { id: student.mentorId } })}
 								>
 									{(mentor) => (
-										<>
+										<Item className="bg-secondary-background">
+											<ItemMedia variant="icon">
+												<UserRoundIcon />
+											</ItemMedia>
 											<ItemContent>
 												<ItemTitle>Mentor</ItemTitle>
 												<ItemDescription>{mentor.name}</ItemDescription>
 											</ItemContent>
 											<ItemActions>
 												<PhoneNumberBadge phoneNumber={mentor.phoneNumber} />
-												<Button
-													variant="violet"
-													size="sm"
-													nativeButton={false}
-													render={<Link href="/student/program" />}
-												>
-													View
-												</Button>
+												{mentor.phoneNumber ? (
+													<Button
+														variant="teal"
+														size="icon-sm"
+														nativeButton={false}
+														render={
+															<a
+																href={getWhatsappLink(mentor.phoneNumber)}
+																target="_blank"
+																rel="noopener noreferrer"
+																aria-label={`Message ${mentor.name} on WhatsApp`}
+															/>
+														}
+													>
+														<MessageCircleIcon />
+													</Button>
+												) : null}
+												<MentorDetailsDialog mentor={mentor} />
 											</ItemActions>
-										</>
+										</Item>
 									)}
-								</FetchUser>
-							</Item>
+								</LoadQuery>
+							) : null}
 
-							<Item>
-								<ItemMedia variant="icon">
-									<UserRoundIcon />
-								</ItemMedia>
-								<FetchUser
-									id={student.supervisorId}
-									isPending={<Skeleton className="h-4 w-24" />}
-									notFound={<ItemDescription>Not assigned</ItemDescription>}
+							{student.supervisorId ? (
+								<LoadQuery
+									label="Supervisor"
+									api={api.common.getUser.queryOptions({ input: { id: student.supervisorId } })}
 								>
 									{(supervisor) => (
-										<>
+										<Item>
+											<ItemMedia variant="icon">
+												<UserRoundIcon />
+											</ItemMedia>
 											<ItemContent>
 												<ItemTitle>Supervisor</ItemTitle>
 												<ItemDescription>{supervisor.name}</ItemDescription>
 											</ItemContent>
 											<ItemActions>
-												<PhoneNumberBadge
-													phoneNumber={supervisor.phoneNumber}
-												/>
+												<PhoneNumberBadge phoneNumber={supervisor.phoneNumber} />
+												{supervisor.phoneNumber ? (
+													<Button
+														variant="teal"
+														size="icon-sm"
+														nativeButton={false}
+														render={
+															<a
+																href={getWhatsappLink(supervisor.phoneNumber)}
+																target="_blank"
+																rel="noopener noreferrer"
+																aria-label={`Message ${supervisor.name} on WhatsApp`}
+															/>
+														}
+													>
+														<MessageCircleIcon />
+													</Button>
+												) : null}
 											</ItemActions>
-										</>
+										</Item>
 									)}
-								</FetchUser>
-							</Item>
+								</LoadQuery>
+							) : null}
 
 							{student.schooling ? (
 								<Item>

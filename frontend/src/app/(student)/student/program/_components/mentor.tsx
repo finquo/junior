@@ -42,8 +42,11 @@ import { langFlag, langName } from "language-emoji";
 import {
 	BriefcaseBusinessIcon,
 	CalendarDaysIcon,
+	CalendarHeartIcon,
+	MessageCircleIcon,
 	PhoneIcon,
 } from "lucide-react";
+import { getWhatsappLink } from "utils";
 import { api } from "@/hooks/api";
 import type { API_Returns } from "@/lib/api";
 import { BadgeGroup } from "../../../_components/badge-group";
@@ -55,7 +58,7 @@ import {
 
 type MentorData = NonNullable<API_Returns["common"]["getUser"]>;
 
-function MentorDetailsDialog({ mentor }: { mentor: MentorData }) {
+export function MentorDetailsDialog({ mentor }: { mentor: MentorData }) {
 	const experiences = mentor.teacherData?.experiences ?? [];
 	const availability: Partial<Availability> =
 		mentor.teacherData?.availability ?? {};
@@ -63,8 +66,8 @@ function MentorDetailsDialog({ mentor }: { mentor: MentorData }) {
 
 	return (
 		<Dialog>
-			<DialogTrigger render={<Button size="sm" variant="violet" />}>
-				More
+			<DialogTrigger render={<Button size="icon-sm" variant="violet" />}>
+				<CalendarHeartIcon />
 			</DialogTrigger>
 			<DialogContent>
 				<DialogHeader>
@@ -178,6 +181,23 @@ function MentorView({ mentor }: { mentor: MentorData }) {
 								>
 									<PhoneIcon />
 									Call
+								</Button>
+							) : null}
+							{mentor.phoneNumber ? (
+								<Button
+									variant="teal"
+									size="sm"
+									nativeButton={false}
+									render={
+										<a
+											href={getWhatsappLink(mentor.phoneNumber)}
+											target="_blank"
+											rel="noopener noreferrer"
+										/>
+									}
+								>
+									<MessageCircleIcon />
+									WhatsApp
 								</Button>
 							) : null}
 							<MentorDetailsDialog mentor={mentor} />
