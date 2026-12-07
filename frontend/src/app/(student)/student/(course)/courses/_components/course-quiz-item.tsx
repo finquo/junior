@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { pointActions } from "backend/config";
 import {
 	Attachment,
 	AttachmentActions,
@@ -123,7 +124,7 @@ function CourseQuizDialog({
 									<QuizScoreCard
 										answers={answers}
 										quiz={quiz}
-										pointsPerCorrect={10}
+										pointsPerCorrect={pointActions.courseQuizCorrect.points}
 										onRetake={needsRetake ? () => setRetaking(true) : undefined}
 									/>
 									<ReadOnlyQuiz answers={answers} quiz={quiz} />

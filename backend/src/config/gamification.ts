@@ -1,22 +1,15 @@
-export const maxStreakMultiplier = 10;
-
 export const pointActions = {
 	videoWatched: { type: "video_watched", points: 10 },
 	moduleUnlocked: { type: "module_unlocked", points: 30 },
 	quizCorrect: { type: "quiz_correct", points: 5 },
+	courseQuizCorrect: { type: "course_quiz_correct", points: 10 },
+	pauseTry: { type: "pause_try", points: 10 },
 } as const;
 
 export type PointAction = keyof typeof pointActions;
 
-export function calculatePoints({
-	action,
-	streak,
-}: {
-	action: PointAction;
-	streak: number;
-}) {
-	const multiplier = Math.min(Math.max(streak, 1), maxStreakMultiplier);
-	return pointActions[action].points * multiplier;
+export function calculatePoints(action: PointAction) {
+	return pointActions[action].points * 1;
 }
 
 export function getUtcDay(date = new Date()) {

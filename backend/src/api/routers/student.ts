@@ -261,56 +261,38 @@ export const studentRouter = {
 			return { watchedVideo: false, hasQuiz: false, quizDone: false };
 		}
 
-		const [videos, modules, watches] = await Promise.all([
-			getAPI(
-				"db-student-goal-videos",
-				db
-					.select({ id: schema.video.id })
-					.from(schema.video)
-					.where(inArray(schema.video.course, courseIds)),
-				[],
-			),
+		const [modules, activity] = await Promise.all([
 			getAPI(
 				"db-student-goal-modules",
 				db
-					.select({ id: schema.module.id, quiz: schema.module.quiz })
+					.select({ quiz: schema.module.quiz })
 					.from(schema.module)
 					.where(inArray(schema.module.course, courseIds)),
 				[],
 			),
-			getVideoWatches(context.user.id),
+			getAPI(
+				"db-student-goal-activity",
+				db
+					.select({
+						videoClicks: schema.studentDailyActivity.videoClicks,
+						quizSubmits: schema.studentDailyActivity.quizSubmits,
+					})
+					.from(schema.studentDailyActivity)
+					.where(
+						and(
+							eq(schema.studentDailyActivity.studentId, context.user.id),
+							eq(schema.studentDailyActivity.day, getUtcDay()),
+						),
+					),
+				[],
+			),
 		]);
-
-		const videoIds = new Set(videos.map((video) => video.id));
-		const watchedVideo = watches.some(
-			(watch) => watch.progress > 0 && videoIds.has(watch.videoId),
-		);
-		const quizModuleIds = modules
-			.filter((module) => (module.quiz ?? []).length > 0)
-			.map((module) => module.id);
-
-		const answers =
-			quizModuleIds.length === 0
-				? []
-				: await getAPI(
-						"db-student-goal-quiz-answers",
-						db
-							.select({ moduleId: schema.moduleAnwser.moduleId })
-							.from(schema.moduleAnwser)
-							.where(
-								and(
-									eq(schema.moduleAnwser.studentId, context.user.id),
-									inArray(schema.moduleAnwser.moduleId, quizModuleIds),
-								),
-							)
-							.limit(1),
-						[],
-					);
+		const today = activity[0];
 
 		return {
-			watchedVideo,
-			hasQuiz: quizModuleIds.length > 0,
-			quizDone: answers.length > 0,
+			watchedVideo: (today?.videoClicks ?? 0) > 0,
+			hasQuiz: modules.some((module) => (module.quiz ?? []).length > 0),
+			quizDone: (today?.quizSubmits ?? 0) > 0,
 		};
 	}),
 	getCourseContext: studentProcedure
@@ -709,6 +691,11 @@ export const studentRouter = {
 			if (isEnrollmentExpired(enrollment)) return { success: false };
 
 			await recordPauseTry(context.user.id);
+			await awardPoints({
+				studentId: context.user.id,
+				action: "pauseTry",
+				keys: [input.videoId],
+			});
 			return { success: true };
 		}),
 	getActivity: studentProcedure

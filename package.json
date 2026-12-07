@@ -48,7 +48,7 @@
 		"skills": "^1.7.2",
 		"typescript": "catalog:",
 		"varlock": "catalog:",
-		"vite-plus": "0.3.1"
+		"vite-plus": ">=1.5.1"
 	},
 	"overrides": {
 		"@next/env": "npm:@varlock/nextjs-integration@1.2.2",

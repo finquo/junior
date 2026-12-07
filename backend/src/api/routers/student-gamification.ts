@@ -1,4 +1,4 @@
-import { eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import {
 	calculatePoints,
 	getNextStreak,
@@ -93,38 +93,56 @@ export async function recordPauseTry(studentId: string) {
 export async function awardPoints({
 	studentId,
 	action,
-	count = 1,
+	keys,
 }: {
 	studentId: string;
 	action: PointAction;
-	count?: number;
+	// One award per key, ever. Without keys it awards once per call.
+	keys?: string[];
 }) {
-	if (count < 1) return [];
+	if (keys?.length === 0) return [];
 
 	return await tryAPI(
 		"db-student-award-points",
 		db.transaction(async (tx) => {
-			const student = await tx.query.student.findFirst({
-				where: { id: studentId },
-				columns: { streak: true, lastActivity: true },
-			});
+			// Row lock, so two quick requests cannot both pass the key check.
+			const [student] = await tx
+				.select({
+					streak: schema.student.streak,
+					lastActivity: schema.student.lastActivity,
+				})
+				.from(schema.student)
+				.where(eq(schema.student.id, studentId))
+				.for("update");
 			if (!student) return [];
 
 			const streak = getNextStreak({
 				streak: student.streak,
 				lastActivity: student.lastActivity,
 			});
-			const point = calculatePoints({ action, streak });
+			const point = calculatePoints(action);
+			const { type } = pointActions[action];
+			const types = keys?.map((key) => `${type}:${key}`) ?? [type];
+
+			const awarded = keys
+				? await tx
+						.select({ type: schema.studentPoints.type })
+						.from(schema.studentPoints)
+						.where(
+							and(
+								eq(schema.studentPoints.studentId, studentId),
+								inArray(schema.studentPoints.type, types),
+							),
+						)
+				: [];
+			const pending = types.filter(
+				(item) => !awarded.some((row) => row.type === item),
+			);
+			if (pending.length === 0) return [];
 
 			const entries = await tx
 				.insert(schema.studentPoints)
-				.values(
-					Array.from({ length: count }, () => ({
-						studentId,
-						type: pointActions[action].type,
-						point,
-					})),
-				)
+				.values(pending.map((item) => ({ studentId, type: item, point })))
 				.returning();
 
 			const total = entries.reduce((sum, entry) => sum + entry.point, 0);

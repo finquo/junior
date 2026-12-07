@@ -25,6 +25,7 @@ export function useVideoTracking({
 	// Activity tracking is best-effort; playback should keep working on errors.
 	const recordPauseTry = useMutation(
 		api.student.recordPauseTry.mutationOptions({
+			onSuccess: () => refetchAPIs([api.student.get.queryKey()]),
 			onError: () => {},
 		}),
 	);

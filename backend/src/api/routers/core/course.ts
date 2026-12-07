@@ -181,6 +181,7 @@ export const courseRouter = {
 						studentId: schema.courseAnwser.studentId,
 						courseId: schema.courseAnwser.courseId,
 						status: schema.courseAnwser.status,
+						questionId: sql<string>`${schema.courseAnwser.answer}->>'questionId'`,
 					})
 					.from(schema.courseAnwser)
 					.innerJoin(
@@ -213,7 +214,8 @@ export const courseRouter = {
 			if (input.status === "correct" && target.status !== "correct") {
 				await awardPoints({
 					studentId: target.studentId,
-					action: "quizCorrect",
+					action: "courseQuizCorrect",
+					keys: [`${target.courseId}:${target.questionId}`],
 				});
 			}
 
@@ -280,7 +282,7 @@ export const courseRouter = {
 				);
 			}
 
-			let correctCount = 0;
+			const correctKeys: string[] = [];
 
 			for (const item of input.answers) {
 				const question = questions.find((row) => row.id === item.questionId);
@@ -317,7 +319,7 @@ export const courseRouter = {
 
 				const match = existing?.[0];
 				if (status === "correct" && match?.status !== "correct") {
-					correctCount += 1;
+					correctKeys.push(`${input.courseId}:${item.questionId}`);
 				}
 
 				if (match) {
@@ -344,8 +346,8 @@ export const courseRouter = {
 			await recordQuizSubmit(context.user.id);
 			await awardPoints({
 				studentId: context.user.id,
-				action: "quizCorrect",
-				count: correctCount,
+				action: "courseQuizCorrect",
+				keys: correctKeys,
 			});
 
 			await updateStudentCourseCompletion(context.user.id, input.courseId);

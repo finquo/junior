@@ -452,6 +452,7 @@ export const moduleRouter = {
 						studentId: schema.moduleAnwser.studentId,
 						moduleId: schema.moduleAnwser.moduleId,
 						status: schema.moduleAnwser.status,
+						questionId: sql<string>`${schema.moduleAnwser.answer}->>'questionId'`,
 						courseId: schema.module.course,
 					})
 					.from(schema.moduleAnwser)
@@ -490,6 +491,7 @@ export const moduleRouter = {
 				await awardPoints({
 					studentId: target.studentId,
 					action: "quizCorrect",
+					keys: [`${target.moduleId}:${target.questionId}`],
 				});
 			}
 
@@ -567,7 +569,7 @@ export const moduleRouter = {
 				);
 			}
 
-			let correctCount = 0;
+			const correctKeys: string[] = [];
 
 			for (const item of input.answers) {
 				const question = questions.find((row) => row.id === item.questionId);
@@ -604,7 +606,7 @@ export const moduleRouter = {
 
 				const match = existing?.[0];
 				if (status === "correct" && match?.status !== "correct") {
-					correctCount += 1;
+					correctKeys.push(`${input.moduleId}:${item.questionId}`);
 				}
 
 				if (match) {
@@ -632,7 +634,7 @@ export const moduleRouter = {
 			await awardPoints({
 				studentId: context.user.id,
 				action: "quizCorrect",
-				count: correctCount,
+				keys: correctKeys,
 			});
 
 			if (module.course) {
