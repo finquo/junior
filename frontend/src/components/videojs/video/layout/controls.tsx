@@ -162,6 +162,18 @@ export function DefaultVideoControls({
 						<VideoSettingsMenu
 							className={"media-lg:ms-px media-max-3xs:hidden"}
 						/>
+						<ButtonTooltip side="top">
+							<CastButton />
+						</ButtonTooltip>
+						<ButtonTooltip side="top">
+							<AirPlayButton />
+						</ButtonTooltip>
+						<ButtonTooltip side="top">
+							<PiPButton />
+						</ButtonTooltip>
+						<ButtonTooltip side="top">
+							<FullscreenButton />
+						</ButtonTooltip>
 					</Controls.Group>
 
 					<Controls.Group
@@ -179,20 +191,7 @@ export function DefaultVideoControls({
 							"media-max-lg:group-[:not([data-visible])]/controls:-translate-y-media-hidden-offset",
 							"media-max-4xs:hidden",
 						)}
-					>
-						<ButtonTooltip side="top">
-							<CastButton />
-						</ButtonTooltip>
-						<ButtonTooltip side="top">
-							<AirPlayButton />
-						</ButtonTooltip>
-						<ButtonTooltip side="top">
-							<PiPButton />
-						</ButtonTooltip>
-						<ButtonTooltip side="top">
-							<FullscreenButton />
-						</ButtonTooltip>
-					</Controls.Group>
+					/>
 				</Tooltip.Provider>
 			</Controls.Content>
 		</Controls.Root>

@@ -1,16 +1,13 @@
 "use client";
 
 import { cn } from "cn";
-import { Badge } from "design/ui/badge";
-import { SparkleIcon } from "lucide-react";
+import { Tooltip, TooltipContent, TooltipTrigger } from "design/ui/tooltip";
 import { Fragment } from "react";
 
-export function SegmentProgress({
+function SegmentProgressRaw({
 	segments,
 	progress,
 	ariaLabel = "Progress",
-	icon = <SparkleIcon className="size-3.5" />,
-	iconWrapperClassName,
 	pendingClassName,
 	completedClassName,
 	dividerClassName,
@@ -39,24 +36,16 @@ export function SegmentProgress({
 	const fraction = clamped - activeStep;
 	const activeIndex = activeStep - 1;
 	const pendingLine = cn(
-		"mx-auto h-3 w-1 shrink-0 rounded-full bg-foreground/25",
+		"mx-auto h-3 w-0.5 shrink-0 rounded-full bg-foreground/25 md:w-1",
 		pendingClassName,
 	);
 	const completedLine = cn("h-4 shrink-0 bg-main", completedClassName);
 	const divider = cn(
-		"mx-1.5 h-5 w-1.5 shrink-0 rounded-full bg-foreground/40",
+		"mx-1.5 h-5 w-1 shrink-0 rounded-full bg-foreground/40 md:w-1.5",
 		dividerClassName,
 	);
 	const marker = (
-		<Badge
-			variant="main"
-			className={cn(
-				"shrink-0 -translate-x-1 rounded-md border-none px-3 py-2",
-				iconWrapperClassName,
-			)}
-		>
-			{icon}
-		</Badge>
+		<span className="mx-1.5 ms-0 h-5 w-1 shrink-0 scale-150 rounded-full bg-foreground/40 bg-main md:w-1.5" />
 	);
 
 	return (
@@ -77,13 +66,11 @@ export function SegmentProgress({
 				const done = isActive
 					? Math.min(Math.floor(fraction * count + 1e-9), count)
 					: 0;
-				const pending = isDone ? 0 : count - done;
+				const pending = count - done;
 
 				return (
 					// biome-ignore lint/suspicious/noArrayIndexKey: segments are a fixed, ordered track
 					<Fragment key={index}>
-						{/* Only tick the boundary once it is past the fill point, so a
-						    divider never cuts across the solid progress run. */}
 						{index > activeIndex && (
 							<span aria-hidden="true" className={divider} />
 						)}
@@ -103,7 +90,7 @@ export function SegmentProgress({
 										<span
 											aria-hidden="true"
 											className={completedLine}
-											style={{ flexBasis: 0, flexGrow: done }}
+											style={{ flexBasis: 0 }}
 										/>
 									)}
 									{isActive && marker}
@@ -138,3 +125,20 @@ export function SegmentProgress({
 		</div>
 	);
 }
+export const SegmentProgress = (
+	props: Parameters<typeof SegmentProgressRaw>[0],
+) => (
+	<Tooltip>
+		<TooltipTrigger render={<div />}>
+			<SegmentProgressRaw {...props} />
+		</TooltipTrigger>
+		<TooltipContent>
+			<p>
+				{props.ariaLabel}:{" "}
+				<span className="text-main">
+					{props.progress}/{props.segments.length}
+				</span>
+			</p>
+		</TooltipContent>
+	</Tooltip>
+);
