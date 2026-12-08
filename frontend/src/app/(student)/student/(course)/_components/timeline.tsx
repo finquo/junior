@@ -145,7 +145,12 @@ export function Timeline({
 					</TimelineHeader>
 					{allModulesDone && (
 						<TimelineContent className="pt-3">
-							<CourseQuizItem courseId={courseId} quiz={quiz} canAttempt />
+							<CourseQuizItem
+								courseId={courseId}
+								quiz={quiz}
+								canAttempt
+								thumbnail
+							/>
 						</TimelineContent>
 					)}
 				</TimelineItem>

@@ -16,6 +16,7 @@ import { Spinner } from "design/ui/spinner";
 import { RefreshCwIcon, TrophyIcon } from "lucide-react";
 import { api } from "@/hooks/api";
 import type { API_Returns } from "@/lib/api";
+import { refreshProgress } from "../../_components/refresh-progress";
 
 type Group = API_Returns["student"]["getCourseVideoGroups"][number];
 
@@ -80,7 +81,7 @@ export function CourseProgress({ modules }: { modules: Group[] }) {
 
 // Same query key as the timeline, so a refetch here updates it in place.
 export function RefreshModules({ courseId }: { courseId: string }) {
-	const { refetch, isFetching } = useQuery(
+	const { isFetching } = useQuery(
 		api.student.getCourseVideoGroups.queryOptions({ input: { courseId } }),
 	);
 	const icon = isFetching ? <Spinner /> : <RefreshCwIcon />;
@@ -90,7 +91,7 @@ export function RefreshModules({ courseId }: { courseId: string }) {
 			variant="neutral"
 			size="icon-xs"
 			disabled={isFetching}
-			onClick={() => refetch()}
+			onClick={refreshProgress}
 		>
 			{icon}
 		</Button>

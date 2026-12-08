@@ -11,6 +11,7 @@ import {
 	StudentStateCard,
 } from "../../../../_components/state-card";
 import { ContinueLearningCard } from "../../../_components/continue-learning-card";
+import { CourseRoadmap } from "../../../_components/course-roadmap";
 import { CourseCertificateDialog } from "../_components/certificate-dialog";
 import { CourseQuizItem } from "../_components/course-quiz-item";
 import { Details } from "../_components/details";
@@ -59,6 +60,32 @@ export default function Page() {
 							>
 								{(modules) => <CourseProgress modules={modules} />}
 							</LoadQuery>
+							{course.quiz.length > 0 && (
+								<LoadQuery
+									label="Course quiz"
+									api={api.student.getCourseVideoGroups.queryOptions({
+										input: { courseId: id },
+									})}
+									wrapper={(c) => (
+										<div className="[&>:nth-child(1)]:w-full">{c}</div>
+									)}
+								>
+									{(modules) => {
+										const allDone = modules.every(
+											(module) => module.status === "attended",
+										);
+										if (!allDone) return null;
+
+										return (
+											<CourseQuizItem
+												courseId={course.id}
+												quiz={course.quiz}
+												canAttempt
+											/>
+										);
+									}}
+								</LoadQuery>
+							)}
 						</Details>
 						<CardFooter className="!flex-wrap justify-between">
 							{course.completed && (
@@ -75,30 +102,7 @@ export default function Page() {
 							</Button>
 						</CardFooter>
 					</Card>
-					{course.quiz.length > 0 && (
-						<LoadQuery
-							label="Course quiz"
-							api={api.student.getCourseVideoGroups.queryOptions({
-								input: { courseId: id },
-							})}
-							// wrapper={(c) => <div>{c}</div>}
-						>
-							{(modules) => {
-								const allDone = modules.every(
-									(module) => module.status === "attended",
-								);
-								if (!allDone) return null;
-
-								return (
-									<CourseQuizItem
-										courseId={course.id}
-										quiz={course.quiz}
-										canAttempt
-									/>
-								);
-							}}
-						</LoadQuery>
-					)}
+					<CourseRoadmap input={{ courseId: id }} />
 				</>
 			)}
 		</LoadQuery>

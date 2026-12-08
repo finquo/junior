@@ -7,6 +7,7 @@ export function refreshProgress() {
 		api.student.getCourseVideoGroups.key(),
 		api.student.getModulePage.key(),
 		api.student.getVideoPage.key(),
+		api.student.getCourseStepper.key(),
 		api.student.getCourseMeta.key(),
 		api.student.getCourses.key(),
 		api.student.getTodayGoal.key(),

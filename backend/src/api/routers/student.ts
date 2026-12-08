@@ -391,8 +391,7 @@ export const studentRouter = {
 
 			return {
 				modules: modules.map((module) => ({
-					position: module.position,
-					name: module.name,
+					...module,
 					videoCount: module.videos.length,
 				})),
 				value,

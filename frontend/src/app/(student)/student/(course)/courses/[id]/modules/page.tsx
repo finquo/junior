@@ -27,7 +27,7 @@ export default function Page() {
 	);
 
 	return (
-		<>
+		<div className="space-y-4">
 			{course?.completed && (
 				<CertificateItemCard enrollmentId={course.enrollmentId} />
 			)}
@@ -49,7 +49,7 @@ export default function Page() {
 					/>
 				)}
 				wrapper={(children) => (
-					<Card className="mt-4">
+					<Card>
 						<CardHeader>
 							<CardTitle>Course modules</CardTitle>
 							<CardDescription>
@@ -73,6 +73,6 @@ export default function Page() {
 					/>
 				)}
 			</LoadQuery>
-		</>
+		</div>
 	);
 }

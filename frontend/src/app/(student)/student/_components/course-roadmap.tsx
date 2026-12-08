@@ -21,7 +21,7 @@ import { CheckIcon, ChevronDownIcon } from "lucide-react";
 import Link from "next/link";
 import { Fragment, useState } from "react";
 import { api } from "@/hooks/api";
-import type { API_Returns } from "@/lib/api";
+import type { API_Params, API_Returns } from "@/lib/api";
 
 type Module = API_Returns["student"]["getCourseVideoGroups"][number];
 type State = "done" | "now" | "next" | "soon";
@@ -117,36 +117,28 @@ function Lessons({ module, videoId }: { module: Module; videoId?: string }) {
 	);
 }
 
-/** Detailed course progress. Pass `videoId` on video pages, else `courseId`. */
+/** Detailed course progress. Takes any course, module or video id. */
 export function CourseRoadmap({
-	courseId = "",
-	videoId,
+	input,
 }: {
-	courseId?: string;
-	videoId?: string;
+	input: API_Params["student"]["getCourseStepper"];
 }) {
 	const [open, setOpen] = useState(false);
-	const videoPage = useQuery(
-		api.student.getVideoPage.queryOptions({
-			input: { videoId: videoId ?? "" },
-			enabled: !!videoId,
-		}),
+	const { data, isPending } = useQuery(
+		api.student.getCourseStepper.queryOptions({ input }),
 	);
-	const groups = useQuery(
-		api.student.getCourseVideoGroups.queryOptions({
-			input: { courseId },
-			enabled: !videoId,
-		}),
-	);
+	if (isPending) return <Skeleton className="h-48 w-full" />;
 
-	const query = videoId ? videoPage : groups;
-	if (query.isPending) return <Skeleton className="h-48 w-full" />;
-
-	const modules = (videoId ? videoPage.data?.modules : groups.data) ?? [];
+	const modules = data?.modules ?? [];
+	const videoId = "videoId" in input ? input.videoId : undefined;
+	const moduleId = "moduleId" in input ? input.moduleId : undefined;
 	const filled = modules.filter((module) => !isEmpty(module));
+	// The opened video or module wins; a course id shows where the student is.
 	const current =
-		filled.find((module) =>
-			module.videos.some((video) => video.id === videoId),
+		filled.find(
+			(module) =>
+				module.id === moduleId ||
+				module.videos.some((video) => video.id === videoId),
 		) ??
 		filled.find((module) => module.status !== "attended") ??
 		filled.at(-1);

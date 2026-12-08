@@ -143,10 +143,12 @@ export function CourseQuizItem({
 	courseId,
 	quiz,
 	canAttempt,
+	thumbnail,
 }: {
 	courseId: string;
 	quiz: QuizQuestion[];
 	canAttempt: boolean;
+	thumbnail?: boolean;
 }) {
 	// Same key as the dialog, so submitting there flips this item to done.
 	const { data: answers = [] } = useQuery({
@@ -169,8 +171,11 @@ export function CourseQuizItem({
 
 	return (
 		<CourseQuizDialog courseId={courseId} canAttempt={canAttempt} quiz={quiz}>
-			<Attachment variant={"main"} orientation="horizontal">
-				<AttachmentMedia>
+			<Attachment
+				variant={thumbnail ? "main-inverted" : "main"}
+				orientation={thumbnail ? "thumbnail" : "horizontal"}
+			>
+				<AttachmentMedia variant={thumbnail ? "thumbnail" : "icon"}>
 					<ListChecksIcon />
 				</AttachmentMedia>
 				<AttachmentContent className="flex flex-col">
