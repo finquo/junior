@@ -3,6 +3,7 @@
 import { Button } from "design/ui/button";
 import {
 	Card,
+	CardAction,
 	CardContent,
 	CardDescription,
 	CardFooter,
@@ -12,6 +13,7 @@ import {
 import { Field, FieldGroup, FieldLabel } from "design/ui/field";
 import { Input } from "design/ui/input";
 import { Spinner } from "design/ui/spinner";
+import Link from "next/link";
 import { useQueryState } from "nuqs";
 import { useState } from "react";
 import { MutationButton } from "@/hooks/button";
@@ -115,7 +117,14 @@ export default function Page() {
 				children={
 					<>
 						<LoginFields {...fields} />
-						<CardFooter className="justify-end">
+						<CardFooter className="justify-between">
+							<Button
+								variant="neutral"
+								render={<Link href="/forgot" />}
+								nativeButton={false}
+							>
+								Forgot password
+							</Button>
 							<Button type="submit" disabled={!canSubmit}>
 								Sign In
 							</Button>
@@ -141,8 +150,15 @@ export default function Page() {
 				isError={
 					<>
 						<LoginFields {...fields} defaultVisible />
-						<CardFooter className="justify-end">
-							<Button type="submit" variant="orange" disabled={!canSubmit}>
+						<CardFooter className="justify-between">
+							<Button
+								variant="neutral"
+								render={<Link href="/forgot" />}
+								nativeButton={false}
+							>
+								Forgot password
+							</Button>
+							<Button type="submit" variant="red" disabled={!canSubmit}>
 								Error! Try Again
 							</Button>
 						</CardFooter>

@@ -1,10 +1,12 @@
 import { drizzleAdapter } from "@better-auth/drizzle-adapter/relations-v2";
 import { betterAuth } from "better-auth";
 import { admin as adminPlugin, phoneNumber } from "better-auth/plugins";
+import { OtpTemplate } from "@/chat/template/otp";
 import type { Database } from "@/db";
 import * as schema from "@/db/schema/auth";
 import { getAllowedHosts } from "./origin";
 import { ac, roles } from "./permissions";
+import { normalizePhoneNumberMiddleware } from "./phone";
 
 export * from "./permissions";
 
@@ -52,6 +54,9 @@ export function createAuth(db: Database) {
 				enabled: true,
 			},
 		},
+		hooks: {
+			before: normalizePhoneNumberMiddleware,
+		},
 		plugins: [
 			adminPlugin({
 				defaultRole: "user",
@@ -60,6 +65,13 @@ export function createAuth(db: Database) {
 			}),
 			phoneNumber({
 				sendOTP: () => {},
+				sendPasswordResetOTP: async ({ phoneNumber, code }) => {
+					try {
+						await OtpTemplate(phoneNumber.replace(/\D/g, ""), code);
+					} catch (error) {
+						console.error("[password-reset-otp]", error);
+					}
+				},
 			}),
 		],
 	});
