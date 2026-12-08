@@ -303,6 +303,54 @@ export const programRouter = {
 					.returning(),
 			);
 		}),
+	updateMaterial: getRolesProcedure(["admin"])
+		.input(
+			z
+				.object({ id: z.string(), materialId: z.string() })
+				.extend(ProgramMaterialZod.omit({ id: true }).shape),
+		)
+		.handler(async ({ input }) => {
+			const program = await tryAPI(
+				"db-core-update-program-material-get-program",
+				db.query.program.findFirst({
+					where: { id: input.id },
+				}),
+			);
+
+			if (!program) throw getError("NOT_FOUND", "Program not found");
+
+			if (!program.materials.some((material) => material.id === input.materialId))
+				throw getError("NOT_FOUND", "Material not found");
+
+			const outsideLessons = input.lessons.filter(
+				(lessonId) => !program.lessons.includes(lessonId),
+			);
+
+			if (outsideLessons.length > 0)
+				throw getError(
+					"INPUT_VALIDATION_FAILED",
+					"Materials can only use lessons from this program",
+				);
+
+			return await tryAPI(
+				"db-core-update-program-material",
+				db
+					.update(schema.program)
+					.set({
+						materials: program.materials.map((material) =>
+							material.id === input.materialId
+								? {
+										...material,
+										name: input.name,
+										lessons: input.lessons,
+									}
+								: material,
+						),
+					})
+					.where(eq(schema.program.id, input.id))
+					.returning(),
+			);
+		}),
 	removeMaterial: getRolesProcedure(["admin"])
 		.input(z.object({ id: z.string(), materialId: z.string() }))
 		.handler(async ({ input }) => {

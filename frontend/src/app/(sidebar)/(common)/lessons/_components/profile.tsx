@@ -9,7 +9,9 @@ import {
 	LanguagesIcon,
 	ListChecksIcon,
 	PenIcon,
+	TrashIcon,
 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { getDurationFromInterval } from "utils";
 import { CopyButton } from "@/components/copy";
 import { BadgeGroup } from "@/components/custom/badge-group";
@@ -36,12 +38,14 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { RenderWhenRole } from "@/hooks/role";
 import type { API_Returns } from "@/lib/api";
 import { formatDate } from "@/lib/utils";
+import { DeleteLessonDialog } from "./delete-dialog";
 import { EditLessonDrawer } from "./edit-drawer";
 import { LessonQuizTab } from "./lesson-quiz";
 
 type LessonData = NonNullable<API_Returns["core"]["lesson"]["get"]>;
 
 export function LessonProfile({ data }: { data: LessonData }) {
+	const router = useRouter();
 	const quiz = data.quiz ?? [];
 	const program = data.programInfo?.name ?? data.program;
 
@@ -77,6 +81,17 @@ export function LessonProfile({ data }: { data: LessonData }) {
 									Edit
 								</Button>
 							</EditLessonDrawer>
+						</RenderWhenRole>
+						<RenderWhenRole role={["admin", "scheduler"]}>
+							<DeleteLessonDialog
+								lesson={data}
+								onDeleted={() => router.push("/lessons")}
+							>
+								<Button variant="destructive" size="sm">
+									<TrashIcon />
+									Delete
+								</Button>
+							</DeleteLessonDialog>
 						</RenderWhenRole>
 					</ButtonGroup>
 				</CardAction>

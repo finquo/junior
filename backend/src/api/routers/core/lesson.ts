@@ -136,4 +136,31 @@ export const lessonRouter = {
 					.returning(),
 			);
 		}),
+	// Slots and quiz answers of the lesson are removed by the FK cascade.
+	delete: getRolesProcedure(["admin", "scheduler"])
+		.input(SelectLessonSchema.pick({ id: true }))
+		.handler(async ({ input }) => {
+			return await tryAPI(
+				"db-core-delete-lesson",
+				db.transaction(async (tx) => {
+					const lessons = await tx
+						.delete(schema.lesson)
+						.where(eq(schema.lesson.id, input.id))
+						.returning();
+
+					const lesson = lessons[0];
+
+					if (lesson?.program) {
+						await tx
+							.update(schema.program)
+							.set({
+								lessons: sql`array_remove(${schema.program.lessons}, ${lesson.id})`,
+							})
+							.where(eq(schema.program.id, lesson.program));
+					}
+
+					return lessons;
+				}),
+			);
+		}),
 };

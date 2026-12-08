@@ -151,6 +151,20 @@ export const materialRouter = {
 			if (input.schedulerId !== undefined && context.role !== "admin")
 				throw getError("FORBIDDEN", "Only admins can change the scheduler");
 
+			if (context.role !== "admin") {
+				const owner = await tryAPI(
+					"db-core-material-get-owner",
+					db.query.material.findFirst({
+						where: { id: input.id },
+						columns: { schedulerId: true },
+					}),
+				);
+
+				if (!owner) throw getError("NOT_FOUND", "Material not found");
+				if (owner.schedulerId !== context.user.id)
+					throw getError("FORBIDDEN", "You can only edit materials you created");
+			}
+
 			const programMaterial =
 				input.programMaterialId === undefined
 					? undefined

@@ -14,6 +14,8 @@ import {
 } from "@/components/ui/card";
 import { DrawerTrigger } from "@/components/ui/drawer";
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
+import { useAuth } from "@/hooks/auth";
+import { useHasRole } from "@/hooks/role";
 import type { API_Returns } from "@/lib/api";
 import { formatDate, snakeToTitleCase } from "@/lib/utils";
 import { LessonProfile } from "../../lessons/_components/profile";
@@ -22,6 +24,10 @@ import { EditMaterialDrawer } from "./edit-drawer";
 type MaterialData = NonNullable<API_Returns["core"]["material"]["get"]>;
 
 export function MaterialProfile({ data }: { data: MaterialData }) {
+	const isAdmin = useHasRole("admin");
+	const { data: user } = useAuth();
+	const canEdit = isAdmin || data.schedulerId === user?.id;
+
 	return (
 		<>
 			<Card>
@@ -29,14 +35,16 @@ export function MaterialProfile({ data }: { data: MaterialData }) {
 					<CardTitle>{data.name}</CardTitle>
 					<CardDescription>{data.id}</CardDescription>
 					<CardAction>
-						<EditMaterialDrawer material={data}>
-							<DrawerTrigger asChild>
-								<Button variant="outline" size="sm">
-									<PenIcon />
-									Edit
-								</Button>
-							</DrawerTrigger>
-						</EditMaterialDrawer>
+						{canEdit && (
+							<EditMaterialDrawer material={data}>
+								<DrawerTrigger asChild>
+									<Button variant="outline" size="sm">
+										<PenIcon />
+										Edit
+									</Button>
+								</DrawerTrigger>
+							</EditMaterialDrawer>
+						)}
 					</CardAction>
 				</CardHeader>
 				<CardContent>

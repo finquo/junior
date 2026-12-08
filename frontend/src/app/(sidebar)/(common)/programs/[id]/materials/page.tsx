@@ -5,6 +5,7 @@ import { type ColumnDef, createColumnHelper } from "@tanstack/react-table";
 import {
 	ArrowLeftIcon,
 	MoreHorizontalIcon,
+	PenIcon,
 	PlusIcon,
 	Trash2Icon,
 } from "lucide-react";
@@ -53,6 +54,7 @@ import { useDataTable } from "@/hooks/use-data-table";
 import type { API_Returns } from "@/lib/api";
 import type { DataTableFeatures } from "@/lib/data-table-features";
 import { AddProgramMaterialDialog } from "./_components/add-material-dialog";
+import { EditProgramMaterialDialog } from "./_components/edit-material-dialog";
 
 type ProgramMaterialRecord =
 	API_Returns["core"]["program"]["materials"][number];
@@ -118,7 +120,7 @@ const columnHelper = createColumnHelper<
 	ProgramMaterialRecord
 >();
 
-const createColumns = (programId: string) =>
+const createColumns = (programId: string, lessonIds: string[]) =>
 	columnHelper.columns([
 		columnHelper.accessor("name", {
 			id: "name",
@@ -175,6 +177,16 @@ const createColumns = (programId: string) =>
 						</Button>
 					</DropdownMenuTrigger>
 					<DropdownMenuContent align="end">
+						<EditProgramMaterialDialog
+							programId={programId}
+							lessonIds={lessonIds}
+							material={row.original}
+						>
+							<DropdownMenuActionItem>
+								<PenIcon />
+								Edit Material
+							</DropdownMenuActionItem>
+						</EditProgramMaterialDialog>
 						<DeleteMaterialDialog
 							programId={programId}
 							materialId={row.original.id}
@@ -198,7 +210,7 @@ function ProgramMaterials({ programId }: { programId: string }) {
 		api.core.program.materials.queryOptions({ input: { id: programId } }),
 	);
 
-	const columns = createColumns(programId);
+	const columns = createColumns(programId, program?.lessons ?? []);
 
 	const { table } = useDataTable({
 		data,

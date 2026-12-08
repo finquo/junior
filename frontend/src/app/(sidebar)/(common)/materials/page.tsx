@@ -39,7 +39,9 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { api } from "@/hooks/api";
+import { useAuth } from "@/hooks/auth";
 import { FetchLesson } from "@/hooks/lesson";
+import { useHasRole } from "@/hooks/role";
 import { useDataTable } from "@/hooks/use-data-table";
 import type { API_Returns } from "@/lib/api";
 import type { DataTableFeatures } from "@/lib/data-table-features";
@@ -54,30 +56,36 @@ const orderOptions = OrderStatusZod.options.map((value) => ({
 }));
 
 function MaterialActions({ material }: { material: MaterialRecord }) {
+	const isAdmin = useHasRole("admin");
+	const { data: user } = useAuth();
+	const canEdit = isAdmin || material.schedulerId === user?.id;
+
 	return (
-		<EditMaterialDrawer material={material}>
-			<DropdownMenu>
-				<DropdownMenuTrigger asChild>
-					<Button variant="outline" size="icon-sm">
-						<MoreHorizontalIcon />
-					</Button>
-				</DropdownMenuTrigger>
-				<DropdownMenuContent align="end">
-					<DropdownMenuItem asChild>
-						<Link href={`/materials/${material.id}` as "/"}>
-							<ExternalLinkIcon />
-							View Material
-						</Link>
-					</DropdownMenuItem>
-					<DrawerTrigger asChild>
-						<DropdownMenuActionItem>
-							<PenIcon />
-							Edit Material
-						</DropdownMenuActionItem>
-					</DrawerTrigger>
-				</DropdownMenuContent>
-			</DropdownMenu>
-		</EditMaterialDrawer>
+		<DropdownMenu>
+			<DropdownMenuTrigger asChild>
+				<Button variant="outline" size="icon-sm">
+					<MoreHorizontalIcon />
+				</Button>
+			</DropdownMenuTrigger>
+			<DropdownMenuContent align="end">
+				<DropdownMenuItem asChild>
+					<Link href={`/materials/${material.id}` as "/"}>
+						<ExternalLinkIcon />
+						View Material
+					</Link>
+				</DropdownMenuItem>
+				{canEdit && (
+					<EditMaterialDrawer material={material}>
+						<DrawerTrigger asChild>
+							<DropdownMenuActionItem>
+								<PenIcon />
+								Edit Material
+							</DropdownMenuActionItem>
+						</DrawerTrigger>
+					</EditMaterialDrawer>
+				)}
+			</DropdownMenuContent>
+		</DropdownMenu>
 	);
 }
 

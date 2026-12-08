@@ -7,6 +7,7 @@ import {
 	MoreHorizontalIcon,
 	PenIcon,
 	PlusIcon,
+	TrashIcon,
 } from "lucide-react";
 import Link from "next/link";
 import {
@@ -59,9 +60,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { api } from "@/hooks/api";
+import { RenderWhenRole } from "@/hooks/role";
 import { useDataTable } from "@/hooks/use-data-table";
 import type { API_Returns } from "@/lib/api";
 import type { DataTableFeatures } from "@/lib/data-table-features";
+import { DeleteLessonDialog } from "./_components/delete-dialog";
 
 type LessonRecord = API_Returns["core"]["lesson"]["list"][number];
 
@@ -92,6 +95,14 @@ function LessonActions({ lesson }: { lesson: LessonRecord }) {
 							Quick View
 						</DropdownMenuActionItem>
 					</DrawerTrigger>
+					<RenderWhenRole role={["admin", "scheduler"]}>
+						<DeleteLessonDialog lesson={lesson}>
+							<DropdownMenuActionItem variant="destructive">
+								<TrashIcon />
+								Delete Lesson
+							</DropdownMenuActionItem>
+						</DeleteLessonDialog>
+					</RenderWhenRole>
 				</DropdownMenuContent>
 			</DropdownMenu>
 
