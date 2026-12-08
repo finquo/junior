@@ -11,7 +11,7 @@ export async function summarizeTranscript(
 		: "";
 
 	const { object } = await generateObject({
-		model: openrouter("google/gemini-2.5-flash") as LanguageModel,
+		model: openrouter("openai/gpt-oss-20b") as LanguageModel,
 		temperature: 0.2,
 		maxOutputTokens: 3000,
 		schema: meetingSummarySchema,

@@ -4,7 +4,7 @@ export const MEDIA_CONVERT_ENDPOINT = `https://mediaconvert.${AWS_REGION}.amazon
 
 export const ACCOUNT_ID = process.env.AWS_ACCOUNT_ID;
 
-const ENVIRONMENT = process.env.ENVIRONMENT ?? "development";
+export const ENVIRONMENT = process.env.ENVIRONMENT ?? "development";
 
 export const MEDIA_BUCKET = `finquo-junior-media-${ENVIRONMENT}`;
 

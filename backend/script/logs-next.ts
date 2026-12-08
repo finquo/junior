@@ -1,12 +1,23 @@
 import { spawn } from "node:child_process";
+import { AWS_REGION, ENVIRONMENT } from "@/aws/config";
 
-const logGroup = "/aws/lambda/finquo-junior-next-development";
-const region = "ap-south-1";
+const logGroup = `/aws/lambda/finquo-junior-next-${ENVIRONMENT}`;
+const region = AWS_REGION;
 const since = process.argv[2] ?? "1h";
 
 const child = spawn(
 	"aws",
-	["logs", "tail", logGroup, "--region", region, "--since", since, "--format", "short"],
+	[
+		"logs",
+		"tail",
+		logGroup,
+		"--region",
+		region,
+		"--since",
+		since,
+		"--format",
+		"short",
+	],
 	{
 		shell: process.platform === "win32",
 		stdio: ["ignore", "pipe", "pipe"],
@@ -52,7 +63,9 @@ const noisy = entries.filter((entry) =>
 if (noisy.length === 0) {
 	console.log(`No errors/warnings in ${logGroup} since ${since}`);
 } else {
-	console.log(`${noisy.length} error/warning event(s) in ${logGroup} since ${since}:\n`);
+	console.log(
+		`${noisy.length} error/warning event(s) in ${logGroup} since ${since}:\n`,
+	);
 	for (const entry of noisy) {
 		console.log(`${entry.join("\n")}\n`);
 	}
