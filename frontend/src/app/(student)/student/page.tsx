@@ -1,9 +1,13 @@
-"use client";
+﻿"use client";
 
+import { useQuery } from "@tanstack/react-query";
+import { Badge } from "design/ui/badge";
+import { Button } from "design/ui/button";
 import {
 	Card,
 	CardContent,
 	CardDescription,
+	CardFooter,
 	CardHeader,
 	CardTitle,
 } from "design/ui/card";
@@ -15,7 +19,8 @@ import {
 	ItemMedia,
 	ItemTitle,
 } from "design/ui/item";
-import { GraduationCapIcon, SparklesIcon } from "lucide-react";
+import { ArrowRightIcon, GraduationCapIcon, SparklesIcon } from "lucide-react";
+import Link from "next/link";
 import { api } from "@/hooks/api";
 import type { API_Returns } from "@/lib/api";
 import { LoadQuery } from "../_components/load-query";
@@ -26,6 +31,7 @@ import { StudentStatsCard } from "./_components/student-stats-card";
 import { TodayGoalCard } from "./_components/today-goal-card";
 
 type Course = API_Returns["student"]["getCourses"][number];
+type ProgramData = NonNullable<API_Returns["student"]["getProgram"]>;
 
 function WelcomeCard() {
 	return (
@@ -69,6 +75,41 @@ function WelcomeCard() {
 	);
 }
 
+function ProgramBrief({ program }: { program: ProgramData }) {
+	const description =
+		program.description ?? "See your classes, schedule, and upcoming lessons.";
+
+	return (
+		<Card>
+			<CardHeader>
+				<CardTitle>{program.name}</CardTitle>
+				<CardDescription>{description}</CardDescription>
+			</CardHeader>
+			<CardContent>
+				<Item className="bg-secondary-background">
+					<ItemMedia variant="icon">
+						<GraduationCapIcon />
+					</ItemMedia>
+					<ItemContent>
+						<ItemTitle>Your program</ItemTitle>
+						<ItemDescription>
+							Open your program to see past classes, your schedule, and what's
+							next.
+						</ItemDescription>
+					</ItemContent>
+					<Badge variant="main">Program</Badge>
+				</Item>
+			</CardContent>
+			<CardFooter className="justify-end">
+				<Button nativeButton={false} render={<Link href="/student/program" />}>
+					Open program
+					<ArrowRightIcon />
+				</Button>
+			</CardFooter>
+		</Card>
+	);
+}
+
 function UpcomingClass() {
 	return (
 		<LoadQuery
@@ -98,15 +139,38 @@ function UpcomingClass() {
 }
 
 function HomeView({ courses }: { courses: Course[] }) {
+	const { data: program } = useQuery(api.student.getProgram.queryOptions());
+
 	return (
 		<div className="flex flex-col gap-4">
 			<StudentStatsCard />
-			<div className="grid items-start gap-4 lg:grid-cols-2">
+			<div className="columns-1 gap-4 space-y-4 *:break-inside-avoid md:columns-2">
 				<UpcomingClass />
 				<ContinueLearningCard courses={courses} />
+				{program ? <ProgramBrief program={program} /> : null}
 				<TodayGoalCard />
 			</div>
 		</div>
+	);
+}
+
+function HomeWithProgram() {
+	return (
+		<LoadQuery
+			label="Program"
+			api={api.student.getProgram.queryOptions()}
+			empty={() => <WelcomeCard />}
+			error={() => <WelcomeCard />}
+		>
+			{(program) => (
+				<div className="flex flex-col gap-4">
+					<div className="columns-1 gap-4 space-y-4 *:break-inside-avoid md:columns-2">
+						<ProgramBrief program={program} />
+						<UpcomingClass />
+					</div>
+				</div>
+			)}
+		</LoadQuery>
 	);
 }
 
@@ -115,7 +179,7 @@ export default function Page() {
 		<LoadQuery
 			label="Courses"
 			api={api.student.getCourses.queryOptions()}
-			empty={() => <WelcomeCard />}
+			empty={() => <HomeWithProgram />}
 			error={() => (
 				<StudentErrorCard
 					title="We couldn't load your courses"

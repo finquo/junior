@@ -1,15 +1,15 @@
-"use client";
+﻿"use client";
 
 import { api } from "@/hooks/api";
 import type { API_Returns } from "@/lib/api";
 import { LoadQuery } from "../../_components/load-query";
-import { NextClass } from "../../_components/next-class";
 import {
 	StudentErrorCard,
 	StudentStateCard,
 } from "../../_components/state-card";
 import { Journey } from "./_components/journey";
-import { MentorCard } from "./_components/mentor";
+import { MaterialsCard } from "./_components/materials-card";
+import { ProgramSchedule } from "./_components/program-schedule";
 
 type ProgramData = NonNullable<API_Returns["student"]["getProgram"]>;
 type LessonRecord = API_Returns["student"]["getLessons"][number];
@@ -24,21 +24,11 @@ function ProgramView({
 	lessons: LessonRecord[];
 	slots: SlotRecord[];
 }) {
-	const now = Date.now();
-	const upcoming = slots
-		.filter((slot) => new Date(slot.expectedEndTime).getTime() >= now)
-		.sort(
-			(a, b) =>
-				new Date(a.startTime).getTime() - new Date(b.startTime).getTime(),
-		);
-
 	return (
-		<div className="flex flex-col gap-4">
-			<div className="flex flex-col gap-4">
-				{upcoming[0] && <NextClass slot={upcoming[0]} />}
-				<MentorCard />
-			</div>
-			<Journey program={program} lessons={lessons} upcoming={upcoming} />
+		<div className="space-y-4">
+			<Journey program={program} lessons={lessons} />
+			<ProgramSchedule slots={slots} />
+			<MaterialsCard program={program} />
 		</div>
 	);
 }

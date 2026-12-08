@@ -1,11 +1,9 @@
-"use client";
+﻿"use client";
 
-import { format } from "date-fns";
 import { Badge } from "design/ui/badge";
 import { Button } from "design/ui/button";
 import {
 	Card,
-	CardAction,
 	CardContent,
 	CardDescription,
 	CardHeader,
@@ -13,8 +11,10 @@ import {
 } from "design/ui/card";
 import {
 	Dialog,
+	DialogClose,
 	DialogContent,
 	DialogDescription,
+	DialogFooter,
 	DialogHeader,
 	DialogTitle,
 	DialogTrigger,
@@ -36,87 +36,27 @@ import {
 	ItemTitle,
 } from "design/ui/item";
 import { Progress } from "design/ui/progress";
+import { ScrollArea } from "design/ui/scroll-area";
 import { langFlag, langName } from "language-emoji";
-import {
-	BookOpenIcon,
-	CalendarClockIcon,
-	CircleCheckBigIcon,
-	PackageIcon,
-} from "lucide-react";
+import { BookOpenIcon, CircleCheckBigIcon, ListIcon } from "lucide-react";
+import { LoadQuery } from "@/app/(student)/_components/load-query";
+import { api } from "@/hooks/api";
 import type { API_Returns } from "@/lib/api";
-import { slotLabel, slotVariant } from "../../../_components/slot-status";
+import { Mentor } from "./mentor";
 
 type ProgramData = NonNullable<API_Returns["student"]["getProgram"]>;
 type LessonRecord = API_Returns["student"]["getLessons"][number];
-type SlotRecord = API_Returns["student"]["getSlots"][number];
 
-function MaterialsDialog({ program }: { program: ProgramData }) {
-	return (
-		<Dialog>
-			<DialogTrigger render={<Button variant="amber" />}>
-				<PackageIcon />
-				Materials
-			</DialogTrigger>
-			<DialogContent>
-				<DialogHeader>
-					<DialogTitle>Your Materials</DialogTitle>
-					<DialogDescription>
-						Worksheets and other things you'll use in your classes.
-					</DialogDescription>
-				</DialogHeader>
-				<ItemGroup>
-					{program.materials.map((material) => {
-						const lessonWord =
-							material.lessons.length === 1 ? "lesson" : "lessons";
-
-						return (
-							<Item key={material.id} className="bg-secondary-background">
-								<ItemMedia variant="icon">
-									<PackageIcon />
-								</ItemMedia>
-								<ItemContent>
-									<ItemTitle>{material.name}</ItemTitle>
-								</ItemContent>
-								<ItemActions>
-									<Badge variant="main">
-										{material.lessons.length} {lessonWord}
-									</Badge>
-								</ItemActions>
-							</Item>
-						);
-					})}
-				</ItemGroup>
-			</DialogContent>
-		</Dialog>
-	);
-}
-
-function LessonStep({
-	lesson,
-	slot,
-}: {
-	lesson: LessonRecord;
-	slot: SlotRecord | undefined;
-}) {
-	const bookedAt = slot
-		? format(new Date(slot.startTime), "EEE, MMM d • p")
-		: undefined;
+function LessonStep({ lesson }: { lesson: LessonRecord }) {
 	const details = [
 		lesson.description,
 		`${langFlag(lesson.language)} ${langName(lesson.language)}`,
-		bookedAt,
 	]
 		.filter(Boolean)
 		.join(" · ");
 
 	let icon = <BookOpenIcon />;
 	let badge = <Badge variant="neutral">Not booked yet</Badge>;
-	if (slot) {
-		icon = <CalendarClockIcon />;
-		badge = (
-			<Badge variant={slotVariant[slot.status]}>{slotLabel[slot.status]}</Badge>
-		);
-	}
 	if (lesson.attended) {
 		icon = <CircleCheckBigIcon />;
 		badge = <Badge variant="teal">Done</Badge>;
@@ -134,43 +74,46 @@ function LessonStep({
 	);
 }
 
-export function Journey({
-	program,
-	lessons,
-	upcoming,
-}: {
-	program: ProgramData;
-	lessons: LessonRecord[];
-	upcoming: SlotRecord[];
-}) {
-	const doneCount = lessons.filter((lesson) => lesson.attended).length;
-	const progressValue =
-		lessons.length > 0 ? (doneCount / lessons.length) * 100 : 0;
-	const description =
-		program.description ?? "Every lesson you finish is one step forward!";
-
+function UpcomingLessonDialog({ lesson }: { lesson: LessonRecord }) {
 	return (
-		<Card>
-			<CardHeader>
-				<CardTitle>{program.name}</CardTitle>
-				<CardDescription>{description}</CardDescription>
-				<CardAction>
-					<MaterialsDialog program={program} />
-				</CardAction>
-			</CardHeader>
-			<CardContent>
+		<Dialog>
+			<DialogTrigger render={<Button size="sm" />}>
+				<BookOpenIcon />
+				Upcoming Lesson
+			</DialogTrigger>
+			<DialogContent>
+				<DialogHeader>
+					<DialogTitle>Upcoming lesson</DialogTitle>
+					<DialogDescription>
+						Your next unattended lesson in this program.
+					</DialogDescription>
+				</DialogHeader>
 				<ItemGroup>
-					<Item className="bg-secondary-background">
-						<ItemContent>
-							<ItemTitle>Your journey</ItemTitle>
-							<ItemDescription>
-								You finished {doneCount} of {lessons.length} lessons
-							</ItemDescription>
-						</ItemContent>
-						<ItemActions>
-							<Progress value={progressValue} className="w-32" />
-						</ItemActions>
-					</Item>
+					<LessonStep lesson={lesson} />
+				</ItemGroup>
+				<DialogFooter>
+					<DialogClose render={<Button variant="neutral" />}>Close</DialogClose>
+				</DialogFooter>
+			</DialogContent>
+		</Dialog>
+	);
+}
+
+function LessonsDialog({ lessons }: { lessons: LessonRecord[] }) {
+	return (
+		<Dialog>
+			<DialogTrigger render={<Button size="sm" variant="neutral" />}>
+				<ListIcon />
+				See all lessons
+			</DialogTrigger>
+			<DialogContent className="max-w-2xl">
+				<DialogHeader>
+					<DialogTitle>All lessons</DialogTitle>
+					<DialogDescription>
+						Every lesson in your program, in order.
+					</DialogDescription>
+				</DialogHeader>
+				<ScrollArea className="h-96 pr-3">
 					{lessons.length === 0 ? (
 						<Empty>
 							<EmptyHeader>
@@ -183,14 +126,78 @@ export function Journey({
 								</EmptyDescription>
 							</EmptyHeader>
 						</Empty>
+					) : (
+						<ItemGroup>
+							{lessons.map((lesson) => (
+								<LessonStep key={lesson.id} lesson={lesson} />
+							))}
+						</ItemGroup>
+					)}
+				</ScrollArea>
+				<DialogFooter>
+					<DialogClose render={<Button variant="neutral" />}>Close</DialogClose>
+				</DialogFooter>
+			</DialogContent>
+		</Dialog>
+	);
+}
+
+export function Journey({
+	program,
+	lessons,
+}: {
+	program: ProgramData;
+	lessons: LessonRecord[];
+}) {
+	const doneCount = lessons.filter((lesson) => lesson.attended).length;
+	const progressValue =
+		lessons.length > 0 ? (doneCount / lessons.length) * 100 : 0;
+	const nextLesson = lessons.find((lesson) => !lesson.attended);
+	const description =
+		program.description ?? "Every lesson you finish is one step forward!";
+
+	return (
+		<Card>
+			<CardHeader>
+				<CardTitle>{program.name}</CardTitle>
+				<CardDescription>{description}</CardDescription>
+			</CardHeader>
+			<CardContent>
+				<ItemGroup>
+					<Item variant="main">
+						<ItemContent>
+							<ItemTitle>Your journey</ItemTitle>
+							<ItemDescription>
+								You finished {doneCount} of {lessons.length} lessons
+							</ItemDescription>
+						</ItemContent>
+						<ItemActions>
+							<LessonsDialog lessons={lessons} />
+						</ItemActions>
+						<Progress value={progressValue} className="w-full" />
+					</Item>
+					{nextLesson ? (
+						<Item>
+							<ItemMedia variant="icon">
+								<BookOpenIcon />
+							</ItemMedia>
+							<ItemContent>
+								<ItemTitle>{`Next up: Lesson ${nextLesson.position}`}</ItemTitle>
+								<ItemDescription>{nextLesson.name}</ItemDescription>
+							</ItemContent>
+							<ItemActions>
+								<UpcomingLessonDialog lesson={nextLesson} />
+							</ItemActions>
+						</Item>
 					) : null}
-					{lessons.map((lesson) => (
-						<LessonStep
-							key={lesson.id}
-							lesson={lesson}
-							slot={upcoming.find((slot) => slot.lessonId === lesson.id)}
-						/>
-					))}
+					<LoadQuery
+						label="Student Profile"
+						api={api.core.self.student.queryOptions()}
+						empty={() => <Mentor mentorId={null} />}
+						error={() => <></>}
+					>
+						{(student) => <Mentor mentorId={student.mentorId} />}
+					</LoadQuery>
 				</ItemGroup>
 			</CardContent>
 		</Card>

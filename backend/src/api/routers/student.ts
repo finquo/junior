@@ -71,6 +71,23 @@ export const studentRouter = {
 			[],
 		);
 	}),
+	requestReschedule: studentProcedure
+		.input(z.object({ id: z.string() }))
+		.handler(async ({ context, input }) => {
+			return await tryAPI(
+				"db-student-request-reschedule-slot",
+				db
+					.update(schema.slot)
+					.set({ status: "request_reschedule" })
+					.where(
+						and(
+							eq(schema.slot.id, input.id),
+							eq(schema.slot.studentId, context.user.id),
+						),
+					)
+					.returning(),
+			);
+		}),
 	getProgram: studentProcedure.handler(async ({ context }) => {
 		if (!context?.data?.program) return null;
 

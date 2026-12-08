@@ -87,7 +87,6 @@ export function NextClass({ slot }: { slot: SlotRecord | undefined }) {
 			</CardContent>
 			<CardFooter className="justify-end">
 				<Button
-					variant="teal"
 					nativeButton={false}
 					render={
 						<Link

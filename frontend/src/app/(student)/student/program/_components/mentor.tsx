@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { type Availability, dayKeys } from "backend/config";
 import { format } from "date-fns";
@@ -6,13 +6,6 @@ import { Avatar, AvatarFallback, AvatarImage } from "design/ui/avatar";
 import { Badge } from "design/ui/badge";
 import { Button } from "design/ui/button";
 import { ButtonGroup } from "design/ui/button-group";
-import {
-	Card,
-	CardContent,
-	CardDescription,
-	CardHeader,
-	CardTitle,
-} from "design/ui/card";
 import {
 	Dialog,
 	DialogClose,
@@ -51,10 +44,6 @@ import { api } from "@/hooks/api";
 import type { API_Returns } from "@/lib/api";
 import { BadgeGroup } from "../../../_components/badge-group";
 import { LoadQuery } from "../../../_components/load-query";
-import {
-	StudentErrorCard,
-	StudentStateCard,
-} from "../../../_components/state-card";
 
 type MentorData = NonNullable<API_Returns["common"]["getUser"]>;
 
@@ -79,7 +68,7 @@ export function MentorDetailsDialog({ mentor }: { mentor: MentorData }) {
 				{availableDays.length > 0 ? (
 					<ItemGroup>
 						{availableDays.map((day) => (
-							<Item key={day} size="sm" className="bg-secondary-background">
+							<Item key={day} size="sm">
 								<ItemMedia variant="icon">
 									<CalendarDaysIcon />
 								</ItemMedia>
@@ -89,7 +78,7 @@ export function MentorDetailsDialog({ mentor }: { mentor: MentorData }) {
 									</ItemTitle>
 									<ItemDescription>
 										{availability[day]?.ranges
-											.map((range) => `${range.start} – ${range.end}`)
+											.map((range) => `${range.start} - ${range.end}`)
 											.join(", ")}
 									</ItemDescription>
 								</ItemContent>
@@ -117,7 +106,7 @@ export function MentorDetailsDialog({ mentor }: { mentor: MentorData }) {
 									<ItemTitle>{experience.title}</ItemTitle>
 									<ItemDescription>
 										{experience.organization} ·{" "}
-										{format(new Date(experience.startedAt), "MMM yyyy")} –{" "}
+										{format(new Date(experience.startedAt), "MMM yyyy")} -{" "}
 										{experience.endedAt
 											? format(new Date(experience.endedAt), "MMM yyyy")
 											: "Now"}
@@ -138,127 +127,92 @@ export function MentorDetailsDialog({ mentor }: { mentor: MentorData }) {
 	);
 }
 
-function MentorView({ mentor }: { mentor: MentorData }) {
+function MentorItem({ mentor }: { mentor: MentorData }) {
 	const languages = mentor.teacherData?.languages ?? [];
 	const mentorFallback = mentor.name.trim().charAt(0).toUpperCase() || "M";
 
 	return (
-		<Card>
-			<CardHeader>
-				<CardTitle>Your Mentor</CardTitle>
-				<CardDescription>
+		<Item>
+			<ItemMedia>
+				<Avatar size="lg">
+					<AvatarImage src={mentor.image ?? undefined} alt={mentor.name} />
+					<AvatarFallback>{mentorFallback}</AvatarFallback>
+				</Avatar>
+			</ItemMedia>
+			<ItemContent>
+				<ItemTitle className="capitalize">{mentor.name}</ItemTitle>
+				<ItemDescription>
 					Stuck on something? Your mentor is here to help you.
-				</CardDescription>
-			</CardHeader>
-			<CardContent>
-				<Item>
-					<ItemMedia>
-						<Avatar size="lg">
-							<AvatarImage src={mentor.image ?? undefined} alt={mentor.name} />
-							<AvatarFallback>{mentorFallback}</AvatarFallback>
-						</Avatar>
-					</ItemMedia>
-					<ItemContent>
-						<ItemTitle>{mentor.name}</ItemTitle>
-						{languages.length > 0 ? (
-							<BadgeGroup>
-								{languages.map((language) => (
-									<Badge key={language} variant="violet">
-										{langFlag(language)} {langName(language)}
-									</Badge>
-								))}
-							</BadgeGroup>
-						) : null}
-					</ItemContent>
-					<ItemActions>
-						<ButtonGroup>
-							{mentor.phoneNumber ? (
-								<Button
-									variant="teal"
-									size="sm"
-									nativeButton={false}
-									render={<a href={`tel:${mentor.phoneNumber}`} />}
-								>
-									<PhoneIcon />
-									Call
-								</Button>
-							) : null}
-							{mentor.phoneNumber ? (
-								<Button
-									variant="teal"
-									size="sm"
-									nativeButton={false}
-									render={
-										<a
-											href={getWhatsappLink(mentor.phoneNumber)}
-											target="_blank"
-											rel="noopener noreferrer"
-										/>
-									}
-								>
-									<MessageCircleIcon />
-									WhatsApp
-								</Button>
-							) : null}
-							<MentorDetailsDialog mentor={mentor} />
-						</ButtonGroup>
-					</ItemActions>
-				</Item>
-			</CardContent>
-		</Card>
+				</ItemDescription>
+				{languages.length > 0 ? (
+					<BadgeGroup>
+						{languages.map((language) => (
+							<Badge key={language} variant="violet">
+								{langFlag(language)} {langName(language)}
+							</Badge>
+						))}
+					</BadgeGroup>
+				) : null}
+			</ItemContent>
+			<ItemActions>
+				<ButtonGroup>
+					{mentor.phoneNumber ? (
+						<Button
+							variant="teal"
+							size="sm"
+							nativeButton={false}
+							render={<a href={`tel:${mentor.phoneNumber}`} />}
+						>
+							<PhoneIcon />
+							Call
+						</Button>
+					) : null}
+					{mentor.phoneNumber ? (
+						<Button
+							variant="teal"
+							size="sm"
+							nativeButton={false}
+							render={
+								<a
+									href={getWhatsappLink(mentor.phoneNumber)}
+									target="_blank"
+									rel="noopener noreferrer"
+								/>
+							}
+						>
+							<MessageCircleIcon />
+							WhatsApp
+						</Button>
+					) : null}
+					<MentorDetailsDialog mentor={mentor} />
+				</ButtonGroup>
+			</ItemActions>
+		</Item>
 	);
 }
 
-function MentorProfile({ mentorId }: { mentorId: string }) {
+export function Mentor({ mentorId }: { mentorId: string | null }) {
+	if (!mentorId) {
+		return (
+			<Item>
+				<ItemContent>
+					<ItemTitle>Your mentor is on the way</ItemTitle>
+					<ItemDescription>
+						You'll meet your mentor here as soon as one is picked for you.
+					</ItemDescription>
+				</ItemContent>
+			</Item>
+		);
+	}
+
 	return (
 		<LoadQuery
 			label="Mentor"
 			api={api.common.getUser.queryOptions({ input: { id: mentorId } })}
-			empty={() => (
-				<StudentStateCard
-					title="We can't find your mentor"
-					description="Ask a grown-up to check with your scheduler."
-				/>
-			)}
-			error={() => (
-				<StudentErrorCard
-					title="We couldn't load your mentor"
-					description="Please try again in a moment."
-				/>
-			)}
+			empty={() => <></>}
+			error={() => <></>}
 		>
-			{(mentor) => <MentorView mentor={mentor} />}
-		</LoadQuery>
-	);
-}
-
-function Mentor({ mentorId }: { mentorId: string | null }) {
-	if (!mentorId) {
-		return (
-			<StudentStateCard
-				title="Your mentor is on the way"
-				description="You'll meet your mentor here as soon as one is picked for you."
-			/>
-		);
-	}
-
-	return <MentorProfile mentorId={mentorId} />;
-}
-
-export function MentorCard() {
-	return (
-		<LoadQuery
-			label="Student Profile"
-			api={api.core.self.student.queryOptions()}
-			empty={() => <Mentor mentorId={null} />}
-			error={() => (
-				<StudentErrorCard
-					title="We couldn't load your mentor"
-					description="Please try again in a moment."
-				/>
-			)}
-		>
-			{(student) => <Mentor mentorId={student.mentorId} />}
+			{(mentor) => <MentorItem mentor={mentor} />}
 		</LoadQuery>
 	);
 }
