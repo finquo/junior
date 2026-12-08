@@ -12,7 +12,7 @@ Scope: the shared workspace packages under `packages/` (`utils`, `example`). Mon
 - Result helpers in `try.ts`: `trys`, `triedAsync`, `tryAsync`.
   - `triedAsync(promise, tag?)` returns `{ data, error, isSuccess }` and logs failures under the optional `tag`.
   - `tryAsync` returns a `[error, data]` tuple.
-- Time formatting in `time.ts`: `getRelateTime`, `getRangeTime`, `formatTimeString`, `mergeDateWithTimeString`, `getDurationFromInterval` (built on the `ms` canary package).
+- Time formatting in `time.ts`: `getRelateTime`, `getRangeTime`, `formatTimeString`, `mergeDateWithTimeString`, `getDurationFromInterval`, `formatSeconds` (built on the `ms` canary package).
 - `SwitchFunc` in `switch.ts`.
 - Shared data and dictionaries imported by the frontend (`Currencies`, `Countries`, `CurrencyZod`, ...). When UI and API need the same list, export it here instead of duplicating it in a page or component.
 

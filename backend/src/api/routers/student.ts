@@ -756,17 +756,13 @@ async function getCourseVideoGroupsFor(userId: string, courseId: string) {
 		quiz: (item.module.quiz ?? []).map(
 			({ anwser: _anwser, ...question }) => question,
 		),
-		videos: [] as {
-			id: string;
-			name: string;
-			description: string | null;
+		videos: [] as ((typeof videos)[number] & {
 			position: number;
 			status: "watched" | "unwatched";
 			progress: number;
 			canWatch: boolean;
 			thumbnailUrl: string | null;
-			duration: number | null;
-		}[],
+		})[],
 	}));
 	const groupById = new Map(groups.map((group) => [group.id, group]));
 	const order = orderedModules.flatMap((module) => module.videos ?? []);
@@ -791,9 +787,7 @@ async function getCourseVideoGroupsFor(userId: string, courseId: string) {
 		if (!group) continue;
 
 		group.videos.push({
-			id: video.id,
-			name: video.name,
-			description: video.description,
+			...video,
 			position: group.videos.length + 1,
 			status:
 				(watchByVideo.get(video.id)?.progress ?? 0) >= 100
@@ -802,7 +796,6 @@ async function getCourseVideoGroupsFor(userId: string, courseId: string) {
 			progress: watchByVideo.get(video.id)?.progress ?? 0,
 			canWatch: group.canWatch,
 			thumbnailUrl: thumbnails.get(video.id) ?? null,
-			duration: video.duration,
 		});
 	}
 

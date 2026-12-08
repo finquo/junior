@@ -49,3 +49,11 @@ export const minutesToTimeString = (minutes: number) => {
 		clamped % 60,
 	).padStart(2, "0")}`;
 };
+
+/** "45 sec" under a minute, otherwise "2 min 30 sec" ("2 min" when there are no leftover seconds). */
+export const formatSeconds = (seconds: number) => {
+	if (seconds < 60) return `${seconds} sec`;
+	const rest = seconds % 60;
+	const minutes = `${Math.floor(seconds / 60)} min`;
+	return rest ? `${minutes} ${rest} sec` : minutes;
+};

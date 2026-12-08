@@ -35,7 +35,7 @@ export function Details({
 	course: Course;
 	children?: React.ReactNode;
 }) {
-	const language = `${langFlag(course.language)} ${langName(course.language)}`;
+	const language = `${langFlag(course.language) ?? ""} ${langName(course.language) ?? course.language}`;
 	const accessLabel = getAccessLabel(course);
 	const accessVariant = course.isExpired ? "orange" : "teal";
 

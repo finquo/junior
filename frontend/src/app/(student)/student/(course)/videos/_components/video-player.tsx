@@ -56,12 +56,6 @@ export function StudentVideoPlayer({
 		setCompletion(null);
 	}, [videoId]);
 
-	useEffect(() => {
-		if (!completion) return;
-		const t = window.setTimeout(() => setCompletion(null), 20000);
-		return () => window.clearTimeout(t);
-	}, [completion]);
-
 	const showCompletion = (next: Completion) => {
 		if (shown.current === videoId) return;
 		shown.current = videoId;
@@ -69,7 +63,12 @@ export function StudentVideoPlayer({
 			toast.add({
 				title: next.title,
 				description: next.description,
-				timeout: 20000,
+				id: `completion-${videoId}`,
+				timeout: 0,
+				actionProps: {
+					children: "Close",
+					onClick: () => toast.close(`completion-${videoId}`),
+				},
 			});
 			return;
 		}
@@ -108,14 +107,14 @@ export function StudentVideoPlayer({
 	});
 
 	return (
-		<div className="space-y-4">
+		<div className="h-auto space-y-4">
 			<VideoPlayer
 				key={videoId}
 				sourceUrl={playback.sourceUrl}
 				manifestUrl={playback.manifestUrl}
 				initialProgress={playback.progress}
 				tryAt={playback.tryAt}
-				onPauseAtTry={tracking.handlePauseAtTry}
+				onTryAt={tracking.handleTryAt}
 				autoPlay={autoPlay}
 				onEnded={() => {
 					tracking.markWatched();
@@ -136,7 +135,7 @@ export function StudentVideoPlayer({
 							variant="neutral"
 							onClick={() => setCompletion(null)}
 						>
-							Continue
+							Close
 						</Button>
 					</CardContent>
 				</Card>

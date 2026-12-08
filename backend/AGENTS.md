@@ -53,6 +53,10 @@ The two groups are a deliberate split, not duplicates:
 - Postgres needs the `btree_gist` (slot no-overlap `EXCLUDE` constraint) and `pg_trgm` (fuzzy search) extensions. Helpers `enableConstraint` / `enableTrigramExtension` create them; fuzzy search uses raw `sql` `${col} % ${q}` + `similarity(...)`.
 - New migrations go in `backend/migrations` via `db:generate`.
 
+## Code style tips
+
+- Return the whole table row (`...video`) from procedures instead of picking columns one by one, so a new column reaches the frontend without an API edit. Strip only secrets (for example quiz answers).
+
 ## Shared `utils` workspace package
 
 - The `utils` package is documented in `packages/AGENTS.md`. Import from `"utils"`; `tsdown` bundles it into backend output via `alwaysBundle: ["utils"]`, so edits are picked up on the next backend build.

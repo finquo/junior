@@ -10,6 +10,7 @@ import {
 	ItemTitle,
 } from "design/ui/item";
 import { ClapperboardIcon } from "lucide-react";
+import { formatSeconds } from "utils";
 import type { API_Returns } from "@/lib/api";
 import { formatVideoDuration } from "@/lib/utils";
 
@@ -18,6 +19,7 @@ type Video =
 
 export function VideoDetails({ video }: { video: Video }) {
 	const durationLabel = formatVideoDuration(video.duration);
+	const tryAtLabel = video.tryAt != null ? formatSeconds(video.tryAt) : null;
 
 	return (
 		<Item className="gap-2" orientation={"vertical"} variant={"main"}>
@@ -32,9 +34,12 @@ export function VideoDetails({ video }: { video: Video }) {
 					{video.description}
 				</ItemDescription>
 			)}
-			{durationLabel && (
+			{(durationLabel || tryAtLabel) && (
 				<ItemActions>
-					<Badge variant="neutral">{durationLabel}</Badge>
+					{durationLabel && <Badge variant="neutral">{durationLabel}</Badge>}
+					{tryAtLabel && (
+						<Badge variant="neutral">Pause & Try at {tryAtLabel}</Badge>
+					)}
 				</ItemActions>
 			)}
 		</Item>

@@ -22,7 +22,7 @@ export function useVideoTracking({
 	}) => void;
 }) {
 	const [askTryFor, setAskTryFor] = useState<string | null>(null);
-	const tryDismissed = useRef<string | null>(null);
+	const tryShown = useRef<string | null>(null);
 	const clickedVideo = useRef<string | null>(null);
 
 	// Activity tracking is best-effort; playback should keep working on errors.
@@ -63,13 +63,14 @@ export function useVideoTracking({
 	);
 
 	const dismissTry = () => {
-		tryDismissed.current = videoId;
 		setAskTryFor(null);
 		recordPauseTry.mutate({ videoId });
 	};
 
-	const handlePauseAtTry = (isFullscreen: boolean) => {
-		if (tryDismissed.current === videoId) return;
+	const handleTryAt = (isFullscreen: boolean) => {
+		// Called on every time update, so the prompt is raised only once.
+		if (tryShown.current === videoId) return;
+		tryShown.current = videoId;
 
 		if (isFullscreen) {
 			const id = `pause-try-${videoId}`;
@@ -81,7 +82,6 @@ export function useVideoTracking({
 				actionProps: {
 					children: "I tried it",
 					onClick: () => {
-						tryDismissed.current = videoId;
 						toast.close(id);
 						recordPauseTry.mutate({ videoId });
 					},
@@ -105,7 +105,7 @@ export function useVideoTracking({
 	return {
 		askTryFor,
 		dismissTry,
-		handlePauseAtTry,
+		handleTryAt,
 		handleProgress,
 		handleWatchTime: (seconds: number) =>
 			recordWatchTime.mutate({ videoId, seconds }),

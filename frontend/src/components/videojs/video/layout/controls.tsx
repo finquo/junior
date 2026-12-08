@@ -178,6 +178,7 @@ export function DefaultVideoControls({
 
 					<Controls.Group
 						className={cn(
+							"!hidden",
 							"absolute top-2 right-2 z-30 flex origin-top items-center gap-px rounded-media-controls p-0.5 rtl:flex-row-reverse",
 							"media-max-lg:bg-media-popover media-max-lg:text-media-popover-foreground",
 							"media-max-lg:surface-media media-max-lg:after:surface-media-inset",

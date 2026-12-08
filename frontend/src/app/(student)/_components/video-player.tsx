@@ -21,9 +21,6 @@ import { useLowData } from "./low-data";
 
 /** Neo copy of `@/components/custom/video-player` for the student area. */
 
-/** Seconds after `tryAt` during which pausing still shows the prompt. */
-const TRY_WINDOW_SECONDS = 10;
-
 function getPlaybackMessage(reason: string) {
 	switch (reason) {
 		case "expired":
@@ -59,7 +56,7 @@ export function VideoPlayer({
 	initialProgress = 0,
 	autoPlay = false,
 	tryAt,
-	onPauseAtTry,
+	onTryAt,
 	onEnded,
 	onProgress,
 	onWatchTime,
@@ -69,7 +66,7 @@ export function VideoPlayer({
 	initialProgress?: number;
 	autoPlay?: boolean;
 	tryAt?: number | null;
-	onPauseAtTry?: (isFullscreen: boolean) => void;
+	onTryAt?: (isFullscreen: boolean) => void;
 	onEnded?: () => void;
 	onProgress?: (progress: number) => void;
 	onWatchTime?: (seconds: number) => void;
@@ -121,6 +118,7 @@ export function VideoPlayer({
 	const handleTimeUpdate = (event: React.SyntheticEvent<HTMLMediaElement>) => {
 		const media = event.currentTarget;
 		trackWatchTime(media);
+		checkTryAt(media);
 
 		if (!onProgress) return;
 		if (!Number.isFinite(media.duration) || media.duration <= 0) return;
@@ -135,17 +133,9 @@ export function VideoPlayer({
 		onProgress(step);
 	};
 
-	const handlePause = (event: React.SyntheticEvent<HTMLMediaElement>) => {
-		if (tryAt == null || !onPauseAtTry) return;
-
-		const media = event.currentTarget;
-		if (media.ended) return;
-		if (
-			media.currentTime < tryAt ||
-			media.currentTime > tryAt + TRY_WINDOW_SECONDS
-		) {
-			return;
-		}
+	const checkTryAt = (media: HTMLMediaElement) => {
+		if (tryAt == null || !onTryAt) return;
+		if (media.paused || media.currentTime < tryAt) return;
 
 		const safariMedia = media as HTMLVideoElement & {
 			isFullscreen?: boolean;
@@ -161,7 +151,7 @@ export function VideoPlayer({
 			safariMedia.isFullscreen === true ||
 			safariMedia.webkitPresentationMode === "fullscreen";
 
-		onPauseAtTry(isFullscreen);
+		onTryAt(isFullscreen);
 	};
 
 	return (
@@ -182,7 +172,7 @@ export function VideoPlayer({
 
 				return (
 					<VideoPlayerPrimitive>
-						<VideoSkin className="w-full overflow-hidden rounded-xl border-2 border-border after:border-0">
+						<VideoSkin className="h-auto w-full overflow-hidden rounded-xl border-2 border-border after:border-0">
 							{hasHls ? (
 								<HlsJsVideo
 									source={hlsSource}
@@ -192,7 +182,6 @@ export function VideoPlayer({
 									crossOrigin={crossOrigin}
 									onLoadedMetadata={handleLoadedMetadata}
 									onTimeUpdate={handleTimeUpdate}
-									onPause={handlePause}
 									onEnded={onEnded}
 								/>
 							) : (
@@ -203,7 +192,6 @@ export function VideoPlayer({
 									preload="metadata"
 									onLoadedMetadata={handleLoadedMetadata}
 									onTimeUpdate={handleTimeUpdate}
-									onPause={handlePause}
 									onEnded={onEnded}
 								/>
 							)}
