@@ -10,35 +10,12 @@ import {
 } from "design/ui/attachment";
 import { Badge } from "design/ui/badge";
 import { Progress, ProgressLabel, ProgressValue } from "design/ui/progress";
-import { LockIcon } from "lucide-react";
 import Link from "next/link";
 import type { API_Returns } from "@/lib/api";
 import { formatVideoDuration } from "@/lib/utils";
 
 type Video =
 	API_Returns["student"]["getCourseVideoGroups"][number]["videos"][number];
-
-export function ModuleLockedItem({
-	unlockAt,
-}: {
-	unlockAt: Date | string | null;
-}) {
-	const description = unlockAt
-		? "This module opens soon. Keep going!"
-		: "Finish the module before to open this.";
-
-	return (
-		<Attachment className="w-full border-dashed" orientation="horizontal">
-			<AttachmentMedia>
-				<LockIcon />
-			</AttachmentMedia>
-			<AttachmentContent className="flex flex-col">
-				<AttachmentTitle>This module is locked</AttachmentTitle>
-				<AttachmentDescription>{description}</AttachmentDescription>
-			</AttachmentContent>
-		</Attachment>
-	);
-}
 
 export function VideoItem({ video }: { video: Video }) {
 	const isWatched = video.status === "watched";
@@ -55,6 +32,9 @@ export function VideoItem({ video }: { video: Video }) {
 			<AttachmentMedia variant="thumbnail">
 				<img src={thumbnailSrc} alt={video.name} />
 				{isWatched && <Badge variant="main">Watched</Badge>}
+				{!video.canWatch && !isWatched && (
+					<Badge variant="orange">Locked</Badge>
+				)}
 			</AttachmentMedia>
 			<AttachmentContent>
 				<AttachmentTitle>{video.name}</AttachmentTitle>
@@ -74,10 +54,12 @@ export function VideoItem({ video }: { video: Video }) {
 					)}
 				</div>
 			</AttachmentContent>
-			<AttachmentTrigger
-				aria-label={`Watch ${video.name}`}
-				render={<Link href={`/student/videos/${video.id}`} />}
-			/>
+			{video.canWatch && (
+				<AttachmentTrigger
+					aria-label={`Watch ${video.name}`}
+					render={<Link href={`/student/videos/${video.id}`} />}
+				/>
+			)}
 		</Attachment>
 	);
 }

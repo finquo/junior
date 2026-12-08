@@ -78,31 +78,25 @@ export function StudentVideoPlayer({
 
 	const tracking = useVideoTracking({
 		videoId,
-		courseId: page?.courseId,
 		onVideoCompleted: (result) => {
-			const videoDone = (id: string) =>
-				id === videoId ||
-				module?.videos.find((v) => v.id === id)?.status === "watched";
-			const moduleDone =
-				result.moduleCompleted ||
-				(module != null && module.videos.every((v) => videoDone(v.id)));
-			const courseDone =
-				moduleDone &&
-				(page?.modules ?? []).every((m) =>
-					m.id === module?.id ? true : m.status === "attended",
-				);
-
-			if (courseDone) {
+			if (result.courseCompleted) {
 				showCompletion({
 					title: "Course completed!",
 					description: "You finished this course. Great work!",
 				});
 				return;
 			}
-			if (moduleDone) {
+			if (result.moduleCompleted) {
 				showCompletion({
 					title: "Module completed!",
 					description: `You finished "${module?.name ?? "this module"}". Keep going!`,
+				});
+				return;
+			}
+			if (result.videosCompleted) {
+				showCompletion({
+					title: "All videos watched!",
+					description: "Pass the module quiz to complete this module.",
 				});
 				return;
 			}

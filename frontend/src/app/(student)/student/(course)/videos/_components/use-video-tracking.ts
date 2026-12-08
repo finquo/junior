@@ -3,7 +3,8 @@
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "design/ui/toast";
 import { useRef, useState } from "react";
-import { api, refetchAPIs } from "@/hooks/api";
+import { api } from "@/hooks/api";
+import { refreshProgress } from "../../_components/refresh-progress";
 
 export const TRY_TITLE = "Pause & Try";
 export const TRY_DESCRIPTION =
@@ -11,12 +12,14 @@ export const TRY_DESCRIPTION =
 
 export function useVideoTracking({
 	videoId,
-	courseId,
 	onVideoCompleted,
 }: {
 	videoId: string;
-	courseId?: string;
-	onVideoCompleted?: (result: { moduleCompleted: boolean }) => void;
+	onVideoCompleted?: (result: {
+		videosCompleted: boolean;
+		moduleCompleted: boolean;
+		courseCompleted: boolean;
+	}) => void;
 }) {
 	const [askTryFor, setAskTryFor] = useState<string | null>(null);
 	const tryDismissed = useRef<string | null>(null);
@@ -25,7 +28,7 @@ export function useVideoTracking({
 	// Activity tracking is best-effort; playback should keep working on errors.
 	const recordPauseTry = useMutation(
 		api.student.recordPauseTry.mutationOptions({
-			onSuccess: () => refetchAPIs([api.student.get.queryKey()]),
+			onSuccess: refreshProgress,
 			onError: () => {},
 		}),
 	);
@@ -37,21 +40,15 @@ export function useVideoTracking({
 	const markWatchedMutation = useMutation(
 		api.student.markVideoWatched.mutationOptions({
 			onSuccess: (data) => {
-				void refetchAPIs([
-					api.student.getVideoPage.queryKey({ input: { videoId } }),
-				]);
-				if (courseId) {
-					void refetchAPIs([
-						api.student.getCourseVideoGroups.queryKey({
-							input: { courseId },
-						}),
-						api.student.getCourseMeta.queryKey({ input: { courseId } }),
-					]);
-				}
-				void refetchAPIs([api.student.getCourses.queryKey()]);
-				onVideoCompleted?.({ moduleCompleted: data.moduleCompleted });
+				refreshProgress();
+				if (data.success) onVideoCompleted?.(data);
 			},
-			onError: () => {},
+			onError: (error) =>
+				toast.add({
+					title: "Could not save your progress",
+					description: error.message,
+					type: "error",
+				}),
 		}),
 	);
 	const recordClick = useMutation(

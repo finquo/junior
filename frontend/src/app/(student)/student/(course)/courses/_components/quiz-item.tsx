@@ -27,6 +27,7 @@ import { useState } from "react";
 import { api, refetchAPIs } from "@/hooks/api";
 import type { API_Returns } from "@/lib/api";
 import { LoadQuery } from "../../../../_components/load-query";
+import { refreshProgress } from "../../_components/refresh-progress";
 import { QuizAnswerForm } from "./quiz";
 import { getQuizState, QuizScoreCard, ReadOnlyQuiz } from "./quiz-result";
 
@@ -49,8 +50,8 @@ function ModuleQuizForm({
 			onSuccess: () => {
 				void refetchAPIs([
 					api.core.module.quizAnswers.queryKey({ input: { moduleId } }),
-					api.student.getCourseVideoGroups.queryKey({ input: { courseId } }),
 				]);
+				refreshProgress();
 				onSubmitted?.();
 				toast.add({ title: "Answers submitted", type: "success" });
 			},

@@ -1,5 +1,6 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import { useParams } from "next/navigation";
 import { api } from "@/hooks/api";
 import { LoadQuery } from "../../../../_components/load-query";
@@ -8,9 +9,20 @@ import {
 	StudentStateCard,
 } from "../../../../_components/state-card";
 import { PlaybackNotice } from "../../../../_components/video-player";
+import { ModuleLockedItem } from "../../courses/_components/module-lock";
 import { VideoDetails } from "../_components/video-details";
 import { findNeighbors } from "../_components/video-neighbors";
 import { StudentVideoPlayer } from "../_components/video-player";
+
+function LockedVideo({ videoId }: { videoId: string }) {
+	const { data } = useQuery(
+		api.student.getVideoPage.queryOptions({ input: { videoId } }),
+	);
+	const module = findNeighbors(data?.modules ?? [], videoId).module;
+	if (!module?.locked) return <PlaybackNotice reason="locked" />;
+
+	return <ModuleLockedItem module={module} />;
+}
 
 export default function Page() {
 	const id = useParams<{ id: string }>().id;
@@ -30,6 +42,8 @@ export default function Page() {
 						!playback.sourceUrl ||
 						!playback.manifestUrl
 					) {
+						if (playback.reason === "locked")
+							return <LockedVideo videoId={id} />;
 						return <PlaybackNotice reason={playback.reason ?? "unavailable"} />;
 					}
 

@@ -17,6 +17,7 @@ import {
 import { db } from "@/services";
 import { MapRole } from "@/utils/role";
 import {
+	getCourseState,
 	getStudentEnrollment,
 	isEnrollmentExpired,
 	updateStudentCourseCompletion,
@@ -496,7 +497,9 @@ export const moduleRouter = {
 			}
 
 			if (target.courseId) {
-				await updateStudentCourseCompletion(target.studentId, target.courseId);
+				await updateStudentCourseCompletion(target.studentId, target.courseId, {
+					revoke: input.status !== "correct",
+				});
 			}
 			return { success: true };
 		}),
@@ -555,6 +558,14 @@ export const moduleRouter = {
 			if (!enrollment) throw getError("FORBIDDEN", "Course not assigned");
 			if (isEnrollmentExpired(enrollment)) return { success: false };
 
+			const state = await getCourseState(context.user.id, module.course);
+			const current = state?.modules.find(
+				(item) => item.module.id === input.moduleId,
+			);
+			if (!current || current.locked || current.videosLeft > 0) {
+				throw getError("FORBIDDEN", "Finish this module's videos first");
+			}
+
 			const questions = module.quiz ?? [];
 			const incomingIds = new Set(input.answers.map((item) => item.questionId));
 			if (
@@ -605,7 +616,9 @@ export const moduleRouter = {
 				);
 
 				const match = existing?.[0];
-				if (status === "correct" && match?.status !== "correct") {
+				// A retake never undoes an answer that already passed.
+				if (match?.status === "correct") continue;
+				if (status === "correct") {
 					correctKeys.push(`${input.moduleId}:${item.questionId}`);
 				}
 

@@ -29,7 +29,7 @@ function getPlaybackMessage(reason: string) {
 		case "expired":
 			return "Your access to this course has expired. You can still view the course details.";
 		case "locked":
-			return "This module is locked. Watch the previous module and wait for its unlock gap.";
+			return "This module is not open yet.";
 		case "not_enrolled":
 			return "This course is not assigned to your account.";
 		case "not_found":
@@ -111,7 +111,8 @@ export function VideoPlayer({
 		event: React.SyntheticEvent<HTMLMediaElement>,
 	) => {
 		const media = event.currentTarget;
-		if (resumeProgress <= 0) return;
+		// A finished video starts over instead of jumping to its end.
+		if (resumeProgress <= 0 || resumeProgress >= 100) return;
 		if (!Number.isFinite(media.duration) || media.duration <= 0) return;
 
 		media.currentTime = (media.duration * resumeProgress) / 100;

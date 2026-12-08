@@ -36,14 +36,13 @@ export function ModuleTimeline({
 	const hasQuiz = module.quiz.length > 0;
 	const quizStep = module.videos.length + 1;
 	const completeStep = hasQuiz ? quizStep + 1 : quizStep;
-	const isModuleComplete =
-		module.videos.every((video) => video.status === "watched") &&
-		(!hasQuiz || module.status === "attended");
-	const activeStep =
-		module.videos.find((video) => video.status !== "watched")?.position ??
-		(hasQuiz && module.status !== "attended" ? quizStep : completeStep + 1);
-	const moduleHref =
-		`/student/modules/${module.id}?courseId=${encodeURIComponent(courseId)}` as "/";
+	const isModuleComplete = module.status === "attended";
+	const nextVideo = module.videos.find((video) => video.status !== "watched");
+	const afterVideos =
+		hasQuiz && module.quizState !== "passed" ? quizStep : completeStep + 1;
+	const activeStep = module.videosCompleted
+		? afterVideos
+		: (nextVideo?.position ?? afterVideos);
 
 	if (module.videos.length === 0 && !hasQuiz) return null;
 
@@ -64,7 +63,7 @@ export function ModuleTimeline({
 					<TimelineHeader>
 						<TimelineTitle>
 							<Link
-								href={moduleHref}
+								href={`/student/modules/${module.id}`}
 								className="block rounded-base focus-visible:outline-2"
 							>
 								Quiz

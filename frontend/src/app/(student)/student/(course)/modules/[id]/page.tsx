@@ -26,12 +26,10 @@ import {
 	StudentErrorCard,
 	StudentStateCard,
 } from "../../../../_components/state-card";
+import { ModuleLockedItem } from "../../courses/_components/module-lock";
 import { ModuleProgress } from "../../courses/_components/module-progress";
 import { ModuleQuizItem } from "../../courses/_components/quiz-item";
-import {
-	ModuleLockedItem,
-	VideoItem,
-} from "../../courses/_components/video-item";
+import { VideoItem } from "../../courses/_components/video-item";
 
 type ModulePage = NonNullable<API_Returns["student"]["getModulePage"]>;
 type Module = ModulePage["modules"][number];
@@ -119,9 +117,7 @@ export default function Page() {
 					);
 				}
 
-				const videosAttended =
-					module.videos.length > 0 &&
-					module.videos.every((video) => video.status === "watched");
+				const videosAttended = module.videosCompleted;
 
 				return (
 					<div className="flex flex-col gap-4">
@@ -156,9 +152,7 @@ export default function Page() {
 								</CardDescription>
 							</CardHeader>
 							<CardContent className="flex flex-col gap-3">
-								{module.locked && (
-									<ModuleLockedItem unlockAt={module.unlockAt} />
-								)}
+								{module.locked && <ModuleLockedItem module={module} />}
 								{module.videos.map((video) => (
 									<VideoItem key={video.id} video={video} />
 								))}

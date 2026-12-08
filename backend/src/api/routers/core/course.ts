@@ -11,6 +11,7 @@ import {
 import { db } from "@/services";
 import { MapRole } from "@/utils/role";
 import {
+	getCourseState,
 	getStudentEnrollment,
 	isEnrollmentExpired,
 	updateStudentCourseCompletion,
@@ -219,7 +220,9 @@ export const courseRouter = {
 				});
 			}
 
-			await updateStudentCourseCompletion(target.studentId, target.courseId);
+			await updateStudentCourseCompletion(target.studentId, target.courseId, {
+				revoke: input.status !== "correct",
+			});
 			return { success: true };
 		}),
 	quizAnswers: getRolesProcedure(["student"])
@@ -267,6 +270,11 @@ export const courseRouter = {
 			);
 			if (!enrollment) throw getError("FORBIDDEN", "Course not assigned");
 			if (isEnrollmentExpired(enrollment)) return { success: false };
+
+			const state = await getCourseState(context.user.id, input.courseId);
+			if (!state?.modulesDone) {
+				throw getError("FORBIDDEN", "Finish every module first");
+			}
 
 			const questions = course.quiz ?? [];
 			const incomingIds = new Set(input.answers.map((item) => item.questionId));
@@ -318,7 +326,9 @@ export const courseRouter = {
 				);
 
 				const match = existing?.[0];
-				if (status === "correct" && match?.status !== "correct") {
+				// A retake never undoes an answer that already passed.
+				if (match?.status === "correct") continue;
+				if (status === "correct") {
 					correctKeys.push(`${input.courseId}:${item.questionId}`);
 				}
 

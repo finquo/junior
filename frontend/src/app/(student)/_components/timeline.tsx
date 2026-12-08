@@ -152,7 +152,7 @@ function TimelineIndicator({
 			aria-hidden="true"
 			data-slot="timeline-indicator"
 			className={cn(
-				"absolute size-5 rounded-full border-2 border-border bg-secondary-background group-data-[orientation=horizontal]/timeline:-top-6 group-data-[orientation=vertical]/timeline:top-0 group-data-[orientation=horizontal]/timeline:left-0 group-data-[orientation=vertical]/timeline:-left-6 group-data-[orientation=vertical]/timeline:-translate-x-1/2 group-data-[orientation=horizontal]/timeline:-translate-y-1/2 group-data-completed/timeline-item:bg-main group-data-completed/timeline-item:shadow-shadow",
+				"absolute size-5 rounded-full border-2 border-border bg-secondary-background group-data-[orientation=horizontal]/timeline:-top-6 group-data-[orientation=vertical]/timeline:top-0 group-data-[orientation=horizontal]/timeline:left-0 group-data-[orientation=vertical]/timeline:-left-6 group-data-[orientation=vertical]/timeline:-translate-x-1/2 group-data-[orientation=horizontal]/timeline:-translate-y-1/2 [[data-completed]>&]:bg-main [[data-completed]>&]:shadow-shadow",
 				className,
 			)}
 			{...props}
