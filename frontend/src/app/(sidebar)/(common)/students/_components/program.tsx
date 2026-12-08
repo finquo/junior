@@ -4,7 +4,7 @@ import { useForm } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
 import { GraduationCapIcon, Trash2Icon } from "lucide-react";
 import { sileo as toast } from "sileo";
-import { type CountryCodes, CountryCurrencies } from "utils";
+import { type CountryCodes, CountryCurrencies, formatDateTime } from "utils";
 import { z } from "zod";
 import { ProgramLink } from "@/components/program";
 import {
@@ -37,12 +37,18 @@ import {
 } from "@/components/ui/empty";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Item, ItemContent, ItemTitle } from "@/components/ui/item";
+import {
+	Item,
+	ItemContent,
+	ItemDescription,
+	ItemTitle,
+} from "@/components/ui/item";
 import { Spinner } from "@/components/ui/spinner";
 import { api, refetchAPIs } from "@/hooks/api";
 import type { API_Returns } from "@/lib/api";
 import type { GetFormZod } from "@/lib/utils";
 import { ProgramSelector } from "./selector";
+import { StartAtPicker } from "./start-at-picker";
 
 type StudentData = NonNullable<API_Returns["core"]["student"]["get"]>;
 
@@ -50,6 +56,7 @@ const programFormSchema = z.object({
 	program: z.string().min(1, "Select a program"),
 	amount: z.number().int().min(0),
 	remaining: z.number().int().min(0),
+	startAt: z.date().nullable(),
 });
 
 export function StudentProgram({ student }: { student: StudentData }) {
@@ -85,6 +92,8 @@ export function StudentProgram({ student }: { student: StudentData }) {
 
 	const form = useForm({
 		defaultValues: {
+			program: student.program ?? undefined,
+			startAt: student.startAt,
 			amount: student.amount,
 			remaining: student.remaining,
 		} as z.infer<typeof programFormSchema>,
@@ -97,6 +106,7 @@ export function StudentProgram({ student }: { student: StudentData }) {
 				program: value.program,
 				amount: value.amount,
 				remaining: value.remaining,
+				startAt: value.startAt,
 			});
 		},
 	});
@@ -159,6 +169,14 @@ export function StudentProgram({ student }: { student: StudentData }) {
 									name={student.programInfo?.name}
 								/>
 							</ItemContent>
+							{student.startAt && (
+								<ItemContent>
+									<ItemTitle>First lesson</ItemTitle>
+									<ItemDescription>
+										{formatDateTime(student.startAt)}
+									</ItemDescription>
+								</ItemContent>
+							)}
 						</Item>
 					) : (
 						<Empty>
@@ -269,6 +287,16 @@ export function StudentProgram({ student }: { student: StudentData }) {
 									)}
 								/>
 							</div>
+							<form.Field
+								name="startAt"
+								children={(field) => (
+									<StartAtPicker
+										value={field.state.value}
+										onChange={field.handleChange}
+										disabled={assign.isPending}
+									/>
+								)}
+							/>
 						</FieldGroup>
 						<CardFooter>
 							<form.Subscribe
@@ -280,7 +308,7 @@ export function StudentProgram({ student }: { student: StudentData }) {
 										disabled={!canSubmit || !isDirty || assign.isPending}
 									>
 										{assign.isPending ? <Spinner /> : null}
-										{student.program ? "Change Program" : "Assign Program"}
+										{student.program ? "Save Changes" : "Assign Program"}
 									</Button>
 								)}
 							</form.Subscribe>

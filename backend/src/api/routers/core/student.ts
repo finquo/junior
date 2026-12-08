@@ -361,6 +361,7 @@ export const studentRouter = {
 		.input(
 			SelectStudentSchema.pick({ id: true }).extend({
 				program: z.string(),
+				startAt: z.date().nullable().optional(),
 				amount: z.number().int().min(0).optional(),
 				remaining: z.number().int().min(0).optional(),
 			}),
@@ -399,6 +400,7 @@ export const studentRouter = {
 					.update(schema.student)
 					.set({
 						program: input.program,
+						startAt: input.startAt,
 						amount,
 						remaining,
 						paid: remaining <= 0,

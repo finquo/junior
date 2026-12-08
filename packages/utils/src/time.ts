@@ -50,6 +50,19 @@ export const minutesToTimeString = (minutes: number) => {
 	).padStart(2, "0")}`;
 };
 
+/** Date and time in the viewer's locale, e.g. "8 Dec 2026, 9:00 am". */
+export const formatDateTime = (date: Date) =>
+	date.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+
+/** Time left as "5d 3h 20m 10s". */
+export const formatCountdown = (ms: number) => {
+	const total = Math.max(0, Math.ceil(ms / 1000));
+	const days = Math.floor(total / 86400);
+	const hours = Math.floor((total % 86400) / 3600);
+	const minutes = Math.floor((total % 3600) / 60);
+	return `${days}d ${hours}h ${minutes}m ${total % 60}s`;
+};
+
 /** "45 sec" under a minute, otherwise "2 min 30 sec" ("2 min" when there are no leftover seconds). */
 export const formatSeconds = (seconds: number) => {
 	if (seconds < 60) return `${seconds} sec`;

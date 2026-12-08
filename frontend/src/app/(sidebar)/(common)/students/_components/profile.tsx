@@ -83,6 +83,7 @@ import { StudentCourses } from "./courses";
 import { EditStudentDrawer } from "./edit-drawer";
 import { StudentPaymentsList } from "./payments-list";
 import { StudentProgram } from "./program";
+import { StartAtCountdown } from "./start-at-countdown";
 
 type StudentData = NonNullable<API_Returns["core"]["student"]["get"]>;
 
@@ -309,6 +310,8 @@ export function StudentProfile({ data }: { data: StudentData }) {
 					</TabsList>
 
 					<TabsContent value="overview" className="flex flex-col gap-4">
+						{data.startAt && <StartAtCountdown startAt={data.startAt} />}
+
 						<Card size="sm">
 							<CardHeader>
 								<CardTitle>Mentorship</CardTitle>

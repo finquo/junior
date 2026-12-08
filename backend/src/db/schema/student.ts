@@ -8,6 +8,7 @@ import {
 	pgTable,
 	smallint,
 	text,
+	timestamp,
 } from "drizzle-orm/pg-core";
 import type { CountryCodes, CurrencyCodes, LanguageCodes } from "utils";
 import type { Address, Note, Schooling } from "@/config/profile";
@@ -50,6 +51,7 @@ export const student = pgTable(
 			.$default(() => []),
 
 		program: getTempId().references(() => program.id),
+		startAt: timestamp({ withTimezone: true, mode: "date" }),
 		attendedLessons: getId().array().default([]),
 
 		currency: char({ length: 3 })

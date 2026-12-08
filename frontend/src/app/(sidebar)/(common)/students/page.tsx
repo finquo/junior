@@ -10,7 +10,12 @@ import {
 	WalletIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { Countries, getLanguageName, getRelateTime } from "utils";
+import {
+	Countries,
+	formatDateTime,
+	getLanguageName,
+	getRelateTime,
+} from "utils";
 import { DataTable } from "@/components/data-table/data-table";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar";
@@ -199,6 +204,17 @@ const columns: ColumnDef<DataTableFeatures, StudentRecord>[] =
 			},
 			cell: ({ getValue }) => <ProgramLink id={getValue()} />,
 		}),
+		columnHelper.accessor("startAt", {
+			id: "startAt",
+			header: ({ column }) => (
+				<DataTableColumnHeader column={column} label="First Lesson" />
+			),
+			enableSorting: true,
+			cell: ({ getValue }) => {
+				const value = getValue();
+				return value ? formatDateTime(value) : null;
+			},
+		}),
 		columnHelper.accessor("schooling", {
 			id: "schooling",
 			header: ({ column }) => (
@@ -330,6 +346,167 @@ const columns: ColumnDef<DataTableFeatures, StudentRecord>[] =
 				);
 			},
 		}),
+		columnHelper.display({
+			id: "mentor",
+			header: () => (
+				<Tooltip>
+					<TooltipTrigger className="cursor-help">Mentor</TooltipTrigger>
+					<TooltipContent>Assigned teacher mentor</TooltipContent>
+				</Tooltip>
+			),
+			cell: ({ row }) => {
+				const mentorId = row.original.mentorId;
+				if (!mentorId) {
+					return <Badge variant="outline">Not Assigned</Badge>;
+				}
+				return (
+					<HoverCard>
+						<HoverCardTrigger asChild>
+							<Button variant="link" asChild>
+								<Link href={`/teachers/${mentorId}` as "/"}>
+									<FetchUser id={mentorId} isPending={<UserInlineSkeleton />}>
+										{(mentor) => mentor.name}
+									</FetchUser>
+								</Link>
+							</Button>
+						</HoverCardTrigger>
+						<HoverCardContent className="w-64">
+							<FetchUser id={mentorId} isPending={<UserCellSkeleton />}>
+								{(mentor) => (
+									<Item>
+										<ItemMedia>
+											<Avatar size="sm">
+												<AvatarImage
+													src={mentor.image ?? undefined}
+													alt={mentor.name}
+												/>
+												<AvatarFallback>
+													{mentor.name?.[0] ?? "M"}
+												</AvatarFallback>
+											</Avatar>
+										</ItemMedia>
+										<ItemContent>
+											<ItemTitle>{mentor.name}</ItemTitle>
+											<ItemDescription>{mentor.email}</ItemDescription>
+											{mentor.phoneNumber && (
+												<ItemDescription>{mentor.phoneNumber}</ItemDescription>
+											)}
+										</ItemContent>
+									</Item>
+								)}
+							</FetchUser>
+						</HoverCardContent>
+					</HoverCard>
+				);
+			},
+		}),
+		columnHelper.accessor("paid", {
+			id: "paid",
+			header: ({ column }) => (
+				<DataTableColumnHeader column={column} label="Payment" />
+			),
+			enableSorting: true,
+			cell: ({ getValue }) => {
+				const variant = getValue() ? "secondary" : "outline";
+				const text = getValue() ? "Paid" : "Pending";
+				return <Badge variant={variant}>{text}</Badge>;
+			},
+		}),
+		columnHelper.accessor("amount", {
+			id: "amount",
+			header: ({ column }) => (
+				<DataTableColumnHeader column={column} label="Amount" />
+			),
+			enableColumnFilter: true,
+			enableSorting: true,
+			meta: { label: "Amount", variant: "number" },
+			cell: ({ getValue }) => getValue(),
+		}),
+		columnHelper.accessor("remaining", {
+			id: "remaining",
+			header: ({ column }) => (
+				<DataTableColumnHeader column={column} label="Remaining" />
+			),
+			enableColumnFilter: true,
+			enableSorting: true,
+			meta: { label: "Remaining", variant: "number" },
+			cell: ({ getValue }) => getValue(),
+		}),
+		columnHelper.accessor("onboarded", {
+			id: "onboarded",
+			header: ({ column }) => (
+				<DataTableColumnHeader column={column} label="Onboarded" />
+			),
+			enableSorting: true,
+			cell: ({ getValue }) => {
+				const variant = getValue() ? "secondary" : "outline";
+				const text = getValue() ? "Yes" : "No";
+				return <Badge variant={variant}>{text}</Badge>;
+			},
+		}),
+		columnHelper.accessor("points", {
+			id: "points",
+			header: ({ column }) => (
+				<DataTableColumnHeader column={column} label="Points" />
+			),
+			enableColumnFilter: true,
+			enableSorting: true,
+			meta: { label: "Points", variant: "number" },
+			cell: ({ getValue }) => getValue(),
+		}),
+		columnHelper.accessor("streak", {
+			id: "streak",
+			header: ({ column }) => (
+				<DataTableColumnHeader column={column} label="Streak" />
+			),
+			enableColumnFilter: true,
+			enableSorting: true,
+			meta: { label: "Streak", variant: "number" },
+			cell: ({ getValue }) => getValue(),
+		}),
+		columnHelper.accessor("lastActivity", {
+			id: "lastActivity",
+			header: ({ column }) => (
+				<DataTableColumnHeader column={column} label="Last Activity" />
+			),
+			enableSorting: true,
+			cell: ({ getValue }) => {
+				const value = getValue();
+				return value ? `${getRelateTime(value)} ago` : null;
+			},
+		}),
+		columnHelper.display({
+			id: "address",
+			header: "Address",
+			cell: ({ row }) => {
+				const address = row.original.address;
+				return address ? `${address.city}, ${address.state}` : null;
+			},
+		}),
+		columnHelper.display({
+			id: "currentAddress",
+			header: "Current Address",
+			cell: ({ row }) => {
+				const address = row.original.currentAddress;
+				return address ? `${address.city}, ${address.state}` : null;
+			},
+		}),
+		columnHelper.display({
+			id: "notes",
+			header: "Notes",
+			cell: ({ row }) => row.original.notes.length,
+		}),
+		columnHelper.accessor("updatedAt", {
+			id: "updatedAt",
+			header: ({ column }) => (
+				<DataTableColumnHeader column={column} label="Updated" />
+			),
+			enableSorting: true,
+			cell: ({ getValue }) => {
+				const value = getValue();
+				return value ? `${getRelateTime(value)} ago` : null;
+			},
+		}),
 		columnHelper.accessor("createdAt", {
 			id: "createdAt",
 			header: ({ column }) => (
@@ -363,8 +540,16 @@ export default function Page() {
 				id: false,
 				schooling: false,
 				grade: false,
-				currency: false,
 				languages: false,
+				amount: false,
+				onboarded: false,
+				points: false,
+				streak: false,
+				lastActivity: false,
+				address: false,
+				currentAddress: false,
+				notes: false,
+				updatedAt: false,
 			},
 		},
 		getRowId: (row) => row.id,

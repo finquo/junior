@@ -1,0 +1,1 @@
+ALTER TABLE "student" ADD COLUMN "startAt" timestamp with time zone;
