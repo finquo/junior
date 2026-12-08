@@ -91,7 +91,7 @@ export function DefaultVideoControls({
 					"duration-media-controls-enter ease-out",
 					"not-data-started:[visibility:var(--media-controls-before-start,hidden)]",
 					"media-before-start-fade:not-data-started:opacity-0",
-					"contents p-1 transition-[filter,opacity,scale,translate]",
+					"media-max-lg:contents p-1 transition-[filter,opacity,scale,translate]",
 					"media-lg:absolute media-lg:inset-x-2 media-lg:bottom-2 media-lg:z-30",
 					"media-lg:flex media-lg:items-center media-lg:rounded-media-controls media-lg:rtl:flex-row-reverse",
 					"media-lg:bg-media-popover media-lg:text-media-popover-foreground",
@@ -106,7 +106,7 @@ export function DefaultVideoControls({
 				<Tooltip.Provider>
 					<Controls.Group
 						className={cn(
-							"absolute inset-x-2 bottom-2 z-30 flex origin-bottom items-center rounded-media-controls p-0.5 rtl:flex-row-reverse",
+							"absolute inset-x-2 bottom-2 z-30 media-max-lg:flex origin-bottom items-center rounded-media-controls p-0.5 rtl:flex-row-reverse",
 							"media-max-lg:bg-media-popover media-max-lg:text-media-popover-foreground",
 							"media-max-lg:surface-media media-max-lg:after:surface-media-inset",
 							"media-lg:contents",
