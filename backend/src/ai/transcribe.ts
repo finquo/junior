@@ -3,7 +3,7 @@ import { normalizeKey } from "unstorage";
 import { CHUNK_FILE, mediaKey, mediaStorage } from "@/media/config";
 import { openrouter } from "./index";
 
-function toSegments(result: {
+export function toSegments(result: {
 	text: string;
 	segments: { text: string; startSecond: number; endSecond: number }[];
 	durationInSeconds?: number;
@@ -35,7 +35,7 @@ export async function transcribeAudio(key: string) {
 	if (!audio) throw new Error(`Missing media object: ${key}`);
 
 	const result = await transcribe({
-		model: openrouter.transcription("google/gemini-3.5-transcribe"),
+		model: openrouter.transcription("elevenlabs/scribe-v2"),
 		audio,
 	});
 
@@ -74,7 +74,7 @@ export async function transcribeAudioChunk(key: string) {
 	if (!audio) throw new Error(`Missing media object: ${key}`);
 
 	const result = await transcribe({
-		model: openrouter.transcription("google/gemini-3.5-transcribe"),
+		model: openrouter.transcription("elevenlabs/scribe-v2"),
 		audio,
 	});
 
