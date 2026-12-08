@@ -22,6 +22,7 @@ import { Spinner } from "design/ui/spinner";
 import { Switch } from "design/ui/switch";
 import { toast } from "design/ui/toast";
 import {
+	KeyRoundIcon,
 	LogOutIcon,
 	MessageSquarePlusIcon,
 	MoonIcon,
@@ -34,6 +35,7 @@ import { api, refetchAPIs } from "@/hooks/api";
 import { authClient, useAuth } from "@/hooks/auth";
 import { FeedbackDialog } from "../../../_components/feedback-dialog";
 import { useLowData } from "../../../_components/low-data";
+import { ChangePasswordDialog } from "./change-password";
 
 async function stopImpersonating() {
 	await authClient.admin.stopImpersonating(
@@ -118,7 +120,7 @@ export function SettingsCard() {
 				<CardDescription>Make Finquo just the way you like it</CardDescription>
 			</CardHeader>
 			<CardContent>
-				<ItemGroup>
+				<ItemGroup className="grid grid-cols-1 lg:grid-cols-2">
 					<Item>
 						<ItemMedia variant="icon">
 							<ThemeIcon />
@@ -167,10 +169,24 @@ export function SettingsCard() {
 						</ItemContent>
 						<ItemActions>
 							<FeedbackDialog type="dashboard">
-								<Button size="sm" variant="violet">
-									Send
-								</Button>
+								<Button size="sm">Send</Button>
 							</FeedbackDialog>
+						</ItemActions>
+					</Item>
+					<Item>
+						<ItemMedia variant="icon">
+							<KeyRoundIcon />
+						</ItemMedia>
+						<ItemContent>
+							<ItemTitle>Password</ItemTitle>
+							<ItemDescription>
+								Change the password you log in with.
+							</ItemDescription>
+						</ItemContent>
+						<ItemActions>
+							<ChangePasswordDialog>
+								<Button size="sm">Change</Button>
+							</ChangePasswordDialog>
 						</ItemActions>
 					</Item>
 					<ResetOnboardingItem />
@@ -185,7 +201,7 @@ export function SettingsCard() {
 						<ItemActions>
 							<Button
 								size="sm"
-								variant="orange"
+								variant="red"
 								onClick={() => void sessionAction()}
 							>
 								<LogOutIcon />
