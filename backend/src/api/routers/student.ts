@@ -99,6 +99,7 @@ export const studentRouter = {
 					name: true,
 					description: true,
 					materials: true,
+					lessons: true,
 				},
 			}),
 		);

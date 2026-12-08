@@ -56,14 +56,14 @@ function LessonStep({ lesson }: { lesson: LessonRecord }) {
 		.join(" · ");
 
 	let icon = <BookOpenIcon />;
-	let badge = <Badge variant="neutral">Not booked yet</Badge>;
+	let badge = <Badge variant="amber">Not scheduled yet</Badge>;
 	if (lesson.attended) {
 		icon = <CircleCheckBigIcon />;
-		badge = <Badge variant="teal">Done</Badge>;
+		badge = <Badge variant="main">Done</Badge>;
 	}
 
 	return (
-		<Item>
+		<Item variant={"neutral"}>
 			<ItemMedia variant="icon">{icon}</ItemMedia>
 			<ItemContent>
 				<ItemTitle>{`Lesson ${lesson.position}: ${lesson.name}`}</ItemTitle>
@@ -99,7 +99,7 @@ function UpcomingLessonDialog({ lesson }: { lesson: LessonRecord }) {
 	);
 }
 
-function LessonsDialog({ lessons }: { lessons: LessonRecord[] }) {
+export function LessonsDialog({ lessons }: { lessons: LessonRecord[] }) {
 	return (
 		<Dialog>
 			<DialogTrigger render={<Button size="sm" variant="neutral" />}>

@@ -11,6 +11,7 @@ Finquo ("junior") monorepo: Bun workspaces driven by Vite+ (`vp`). Frontend is N
 ## General code style tips (accumulated from developer feedback)
 
 - Prefer flat, repetitive code over clever abstractions: "just copy it" beats shared hooks/helpers. No premature extraction.
+- Before building a component, search for an existing one. If it exists, export it and import it where it lives; do not rewrite it and do not move it to a new file.
 - Formatting logic (time, durations, and the like) is the exception: check `packages/utils` first, add the function there if it is missing, and call it. Never write it inline in a component.
 - A single source of truth can be one file, not one variable per token. Keep composed paths/regexes together in that file; do not explode `course`, `source`, `mp4`, etc. into separate constants. Repeating short literals inside the owning file is fine.
 - Never duplicate a backend Zod schema, type, or lookup dictionary on the frontend; import it from `backend/config` / `backend/db` / `utils` as the single source of truth.

@@ -193,8 +193,8 @@ function SlotDetailsDialog({ slot }: { slot: SlotRecord }) {
 					<DialogDescription>Starts {startsIn}.</DialogDescription>
 				</DialogHeader>
 				<ItemGroup>
-					<Item>
-						<ItemMedia variant="icon">
+					<Item variant={"neutral"}>
+						<ItemMedia variant="image">
 							<BookOpenIcon />
 						</ItemMedia>
 						<ItemContent>
@@ -210,8 +210,8 @@ function SlotDetailsDialog({ slot }: { slot: SlotRecord }) {
 							</FetchLesson>
 						</ItemContent>
 					</Item>
-					<Item>
-						<ItemMedia variant="icon">
+					<Item variant={"neutral"}>
+						<ItemMedia variant="image">
 							<CalendarClockIcon />
 						</ItemMedia>
 						<ItemContent>
@@ -219,8 +219,8 @@ function SlotDetailsDialog({ slot }: { slot: SlotRecord }) {
 							<ItemDescription>{slotTime(slot)}</ItemDescription>
 						</ItemContent>
 					</Item>
-					<Item>
-						<ItemMedia variant="icon">
+					<Item variant={"neutral"}>
+						<ItemMedia variant="image">
 							<UserRoundIcon />
 						</ItemMedia>
 						<ItemContent>
@@ -234,8 +234,8 @@ function SlotDetailsDialog({ slot }: { slot: SlotRecord }) {
 							</FetchUser>
 						</ItemContent>
 					</Item>
-					<Item>
-						<ItemMedia variant="icon">
+					<Item variant={"neutral"}>
+						<ItemMedia variant="image">
 							<ClockIcon />
 						</ItemMedia>
 						<ItemContent>

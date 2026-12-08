@@ -102,7 +102,9 @@ export default function Layout({
 				<StudentSidebar />
 				<SidebarInset className="min-w-0 bg-background font-base">
 					<StudentHeader />
-					<Container className="pb-24 md:pb-6">{children}</Container>
+					<Container className="min-h-screen pb-24 md:pb-6">
+						{children}
+					</Container>
 					<StudentBottomNav />
 				</SidebarInset>
 			</SidebarProvider>
