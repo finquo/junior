@@ -140,6 +140,20 @@ export const quizRouter = {
 					anwser: item.anwser,
 				});
 
+				// options/choices are graded here; text stays "answered" for staff.
+				let status: "answered" | "correct" | "partially_correct" | "wrong" =
+					"answered";
+				if (question.type === "options" && answer.type === "options")
+					status = answer.anwser === question.anwser ? "correct" : "wrong";
+				if (question.type === "choices" && answer.type === "choices") {
+					const picked = new Set(answer.anwser);
+					const hits = question.anwser.filter((a) => picked.has(a)).length;
+					if (hits === 0) status = "wrong";
+					else if (hits === question.anwser.length && picked.size === hits)
+						status = "correct";
+					else status = "partially_correct";
+				}
+
 				const existing = await tryAPI(
 					"db-core-quiz-submit-find",
 					db
@@ -163,7 +177,7 @@ export const quizRouter = {
 						"db-core-quiz-submit-update",
 						db
 							.update(schema.lessonAnwser)
-							.set({ answer, status: "answered" })
+							.set({ answer, status })
 							.where(eq(schema.lessonAnwser.id, match.id)),
 					);
 				} else {
@@ -172,7 +186,7 @@ export const quizRouter = {
 						db.insert(schema.lessonAnwser).values({
 							studentId: context.user.id,
 							lessonId: input.lessonId,
-							status: "answered",
+							status,
 							answer,
 						}),
 					);

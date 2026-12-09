@@ -27,6 +27,7 @@ import { ContinueLearningCard } from "./_components/continue-learning-card";
 import { ProgramCard } from "./_components/program-card";
 import { ProgramProgressCard } from "./_components/program-progress-card";
 import { ProgramSummaryCard } from "./_components/program-summary-card";
+import { RecentClassCard } from "./_components/recent-class-card";
 import { StudentStatsCard } from "./_components/student-stats-card";
 import { TodayGoalCard } from "./_components/today-goal-card";
 
@@ -112,6 +113,7 @@ function HomeView({ courses }: { courses: Course[] }) {
 			<StudentStatsCard />
 			<div className="columns-1 gap-4 space-y-4 *:break-inside-avoid md:columns-2">
 				<UpcomingClass />
+				<RecentClassCard />
 				<ContinueLearningCard courses={courses} />
 				{program ? <ProgramSummaryCard program={program} /> : null}
 				<TodayGoalCard />
@@ -143,6 +145,7 @@ function HomeWithProgram() {
 					<ProgramCard program={program} />
 					<ProgramProgressCard />
 					<UpcomingClass />
+					<RecentClassCard />
 				</div>
 			)}
 		</LoadQuery>

@@ -267,7 +267,7 @@ function SlotDetailsDialog({ slot }: { slot: SlotRecord }) {
 	);
 }
 
-function PastSlotItem({ slot }: { slot: SlotRecord }) {
+export function PastSlotItem({ slot }: { slot: SlotRecord }) {
 	const canReschedule = slot.status !== "request_reschedule";
 
 	return (

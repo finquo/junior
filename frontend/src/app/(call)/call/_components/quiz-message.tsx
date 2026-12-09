@@ -54,9 +54,11 @@ export function parseQuizAnswerMessage(text: string): QuizAnswerMessage | null {
 export function QuizMessageCard({
 	message,
 	onSend,
+	onSubmitted,
 }: {
 	message: QuizMessage;
 	onSend?: (text: string) => void;
+	onSubmitted?: () => void;
 }) {
 	const { data: questions, isPending } = useQuery(
 		api.core.quiz.get.queryOptions({
@@ -86,7 +88,12 @@ export function QuizMessageCard({
 			role="student"
 			fallback={<QuizReadonly questions={questions} />}
 		>
-			<QuizAnswer message={message} questions={questions} onSend={onSend} />
+			<QuizAnswer
+				message={message}
+				questions={questions}
+				onSend={onSend}
+				onSubmitted={onSubmitted}
+			/>
 		</RenderWhenRole>
 	);
 }
@@ -155,10 +162,12 @@ function QuizAnswer({
 	message,
 	questions,
 	onSend,
+	onSubmitted,
 }: {
 	message: QuizMessage;
 	questions: QuizQuestion[];
 	onSend?: (text: string) => void;
+	onSubmitted?: () => void;
 }) {
 	const submit = useMutation(
 		api.core.quiz.submit.mutationOptions({
@@ -201,6 +210,8 @@ function QuizAnswer({
 				} satisfies QuizAnswerMessage),
 			);
 		}
+
+		onSubmitted?.();
 	}
 
 	return (

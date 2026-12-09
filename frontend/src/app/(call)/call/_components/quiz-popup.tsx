@@ -15,16 +15,22 @@ import { parseQuizMessage, QuizMessageCard } from "./quiz-message";
 
 /** Students get this dialog the moment a quiz arrives in chat; they can close it and answer later from the chat drawer. */
 export function QuizPopup() {
-	const { messages, myself, sendChat } = useCall();
+	const { messages, myself, sendChat, connected } = useCall();
+	const historyLoaded = useRef(false);
 	const myUserId = myself?.userId.toString();
 	const [queue, setQueue] = useState<QuizMessage[]>([]);
 	const initial = useRef<Set<string> | null>(null);
 	const seen = useRef(new Set<string>());
 
 	useEffect(() => {
-		if (messages.length === 0) return;
+		if (!connected) return;
 
-		// The first batch is the chat history loaded on connect; only messages that arrive after it pop up.
+		// On connect the chat history replaces `messages` one render later (even when empty), so skip the first run and snapshot the second.
+		// Only messages that arrive after that snapshot pop up, including the very first quiz of an empty chat.
+		if (!historyLoaded.current) {
+			historyLoaded.current = true;
+			return;
+		}
 		if (initial.current === null) {
 			initial.current = new Set(messages.map((message) => message.id));
 			return;
@@ -39,7 +45,7 @@ export function QuizPopup() {
 			const quiz = parseQuizMessage(message.text);
 			if (quiz) setQueue((pending) => [...pending, quiz]);
 		}
-	}, [messages, myUserId]);
+	}, [messages, myUserId, connected]);
 
 	const quiz = queue[0];
 
@@ -59,7 +65,13 @@ export function QuizPopup() {
 								A quiz was sent in the chat. You can also find it there.
 							</DialogDescription>
 						</DialogHeader>
-						<QuizMessageCard message={quiz} onSend={sendChat} />
+						<QuizMessageCard
+							message={quiz}
+							onSend={sendChat}
+							onSubmitted={() =>
+								setTimeout(() => setQueue((pending) => pending.slice(1)), 5000)
+							}
+						/>
 					</DialogContent>
 				)}
 			</Dialog>
