@@ -1,29 +1,28 @@
 import type { InferRouterOutputs } from "@orpc/server";
 import type { analyticsRouter } from "backend/api";
-import { PdfGraph } from "@/components/pdf/graph/graph";
-import { Section } from "@/components/pdf/section/section";
-import { Text } from "@/components/pdf/text/text";
-import { usePdfcnTheme } from "@/components/pdf/theme-provider";
-import { Document, Page, StyleSheet, View } from "@/lib/pdf-primitives";
+import { Document, Image, Page, Text, View } from "@/lib/pdf-primitives";
 import { Path, Svg } from "@/lib/pdf-svg";
+import {
+	ACCENTS,
+	Badge,
+	Label,
+	NEO,
+	NeoCard,
+	onColor,
+	SectionTitle,
+	tint,
+} from "./neo";
 
 type SlotReportData = InferRouterOutputs<typeof analyticsRouter>["slotReport"];
 
+export const SLOT_REPORT_LOGO_SRC = "/logo-with-text.png";
+
+// A4 in points. Pages stay flow-paginated (no viewport option, which would clip to one page).
+const PAGE_SIZE = { height: 841.89, width: 595.28 };
+
 const NOT_PROVIDED = "Not provided";
 
-const PALETTE = [
-	"#6366F1",
-	"#10B981",
-	"#F59E0B",
-	"#F43F5E",
-	"#0EA5E9",
-	"#8B5CF6",
-];
-
-const tint = (color: string) => ({
-	backgroundColor: `${color}1A`,
-	borderColor: color,
-});
+const CLOUD_COLORS = [NEO.main, NEO.violet, NEO.teal, NEO.orange];
 
 const formatDate = (value: Date | string) =>
 	new Date(value).toLocaleDateString("en-IN", {
@@ -38,137 +37,42 @@ const formatTime = (value: Date | string) =>
 		minute: "2-digit",
 	});
 
-export const SlotSummaryReport = ({ data }: { data: SlotReportData }) => {
-	const theme = usePdfcnTheme();
-	const { summary, slot, program, nextLesson, history } = data;
+const pageStyle = {
+	backgroundColor: NEO.background,
+	boxSizing: "border-box",
+	gap: 11,
+	height: PAGE_SIZE.height,
+	margin: 0,
+	paddingBottom: 22,
+	paddingLeft: 32,
+	paddingRight: 32,
+	paddingTop: 22,
+	width: PAGE_SIZE.width,
+};
 
-	const styles = StyleSheet.create({
-		page: {
-			backgroundColor: theme.colors.background,
-			boxSizing: "border-box",
-			paddingBottom: 10,
-			paddingLeft: 10,
-			paddingRight: 10,
-			paddingTop: 10,
-			position: "relative",
-		},
-		brand: {
-			color: theme.colors.mutedForeground,
+const body = { color: NEO.ink, flex: 1, fontSize: 8, lineHeight: 1.4 };
+
+const bodyLarge = { ...body, fontSize: 9 };
+
+const row = { alignItems: "flex-start", flexDirection: "row", gap: 7 } as const;
+
+const Footer = () => (
+	<Text
+		style={{
+			color: NEO.ink,
 			fontSize: 7,
-			letterSpacing: 1,
+			fontWeight: 600,
+			letterSpacing: 0.6,
+			textAlign: "center",
 			textTransform: "uppercase",
-		},
-		rule: {
-			backgroundColor: theme.colors.border,
-			height: 1,
-			marginBottom: 12,
-			marginTop: 4,
-			width: "100%",
-		},
-		studentName: {
-			color: theme.colors.foreground,
-			fontSize: 18,
-			fontWeight: theme.primitives.fontWeights.bold,
-		},
-		subHeader: {
-			marginBottom: 6,
-		},
-		factsRow: {
-			flexDirection: "row",
-			gap: 12,
-			marginTop: 10,
-		},
-		fact: {
-			flex: 1,
-		},
-		factLabel: {
-			color: theme.colors.mutedForeground,
-			fontSize: 7,
-			marginBottom: 2,
-			textTransform: "uppercase",
-		},
-		factValue: {
-			color: theme.colors.foreground,
-			fontSize: 10,
-		},
-		card: {
-			borderRadius: theme.primitives.borderRadius.md,
-			borderStyle: "solid",
-			borderWidth: 0.5,
-			padding: 10,
-		},
-		cardBig: {
-			color: theme.colors.foreground,
-			fontSize: 22,
-			fontWeight: theme.primitives.fontWeights.bold,
-		},
-		col: {
-			flex: 1,
-		},
-		twoCol: {
-			flexDirection: "row",
-			gap: 10,
-		},
-		listRow: {
-			alignItems: "flex-start",
-			flexDirection: "row",
-			gap: 6,
-			marginBottom: 5,
-		},
-		listText: {
-			color: theme.colors.foreground,
-			fontSize: 8,
-			flex: 1,
-		},
-		listNumber: {
-			color: theme.colors.mutedForeground,
-			fontSize: 8,
-			fontWeight: theme.primitives.fontWeights.bold,
-		},
-		checkCircle: {
-			alignItems: "center",
-			backgroundColor: PALETTE[1],
-			borderRadius: 7,
-			height: 14,
-			justifyContent: "center",
-			width: 14,
-		},
-		openCircle: {
-			borderColor: PALETTE[2],
-			borderRadius: 7,
-			borderStyle: "solid",
-			borderWidth: 1,
-			height: 12,
-			width: 12,
-		},
-		voiceRow: {
-			alignItems: "center",
-			flexDirection: "row",
-			gap: 6,
-			marginTop: 0,
-		},
-		voiceDot: {
-			borderRadius: 4,
-			height: 8,
-			width: 8,
-		},
-		timelineRow: {
-			flexDirection: "row",
-			gap: 8,
-			marginBottom: 1,
-		},
-		timelineDot: {
-			backgroundColor: theme.colors.primary,
-			borderRadius: 3,
-			height: 6,
-			marginTop: 3,
-			width: 6,
-		},
-		wordsWrap: {
-			flexDirection: "row",
-			flexWrap: "wrap",
-		},
-	});
+		}}
+	>
+		finquo.ai · Finquo Junior
+	</Text>
+);
+
+export const SlotSummaryReport = ({ data }: { data: SlotReportData }) => {
+	const { summary, slot, program, nextLesson, history } = data;
 
 	const studentName = slot.student?.user?.name ?? NOT_PROVIDED;
 	const teacherName = slot.teacher?.user?.name ?? NOT_PROVIDED;
@@ -181,313 +85,344 @@ export const SlotSummaryReport = ({ data }: { data: SlotReportData }) => {
 	const endMs = new Date(slot.endTime ?? slot.expectedEndTime).getTime();
 	const durationText = `${Math.round((endMs - startMs) / 60000)} min`;
 
-	const voiceData = [
-		{ label: "Teacher", value: summary.voiceBalance.teacherPercentage },
-		{ label: "Student", value: summary.voiceBalance.studentPercentage },
-	];
+	const teacherPercent = summary.voiceBalance.teacherPercentage;
+	const studentPercent = summary.voiceBalance.studentPercentage;
 
 	const historyData = history.map((item) => ({
 		label: formatDate(item.startTime),
 		value: item.studentPercentage,
 	}));
 
+	const facts = [
+		{ color: NEO.white, label: "Date", value: formatDate(slot.startTime) },
+		{ color: NEO.white, label: "Time", value: formatTime(slot.startTime) },
+		{ color: NEO.white, label: "Duration", value: durationText },
+		{ color: NEO.white, label: "Teacher", value: teacherName },
+	];
+
 	return (
-		<Document title={summary.title}>
-			<Page size="A4" style={styles.page}>
-				<Text style={styles.brand} noMargin>
-					Finquo Junior
-				</Text>
-				<View style={styles.rule} />
-
-				<Text style={styles.studentName} noMargin>
-					{studentName}
-				</Text>
-				<View style={styles.factsRow}>
-					<View style={styles.fact}>
-						<Text style={styles.factLabel} noMargin>
-							Program
-						</Text>
-						<Text style={styles.factValue} noMargin>
-							{programName}
-						</Text>
-					</View>
-					<View style={styles.fact}>
-						<Text style={styles.factLabel} noMargin>
-							Lesson
-						</Text>
-						<Text style={styles.factValue} noMargin>
-							{lessonName}
+		<Document title={summary.title} style={{ margin: 0, padding: 0 }}>
+			<Page size={PAGE_SIZE} style={pageStyle}>
+				{/* Logo is 1268 x 501, so a 30pt height keeps its ratio at ~76pt wide. */}
+				<View style={{ alignItems: "center", flexDirection: "row" }}>
+					<Image src={SLOT_REPORT_LOGO_SRC} style={{ height: 30, width: 76 }} />
+					<View style={{ alignItems: "flex-end", flex: 1 }}>
+						<Label>Session summary</Label>
+						<Text style={{ fontSize: 9, fontWeight: 600 }}>
+							{summary.title}
 						</Text>
 					</View>
 				</View>
 
-				<View
-					style={[
-						styles.factsRow,
-						styles.card,
-						tint(PALETTE[4]),
-						{ marginTop: 12 },
-					]}
-				>
-					<View style={styles.fact}>
-						<Text style={styles.factLabel} noMargin>
-							Date
-						</Text>
-						<Text style={styles.factValue} noMargin>
-							{formatDate(slot.startTime)}
-						</Text>
-					</View>
-					<View style={styles.fact}>
-						<Text style={styles.factLabel} noMargin>
-							Time
-						</Text>
-						<Text style={styles.factValue} noMargin>
-							{formatTime(slot.startTime)}
-						</Text>
-					</View>
-					<View style={styles.fact}>
-						<Text style={styles.factLabel} noMargin>
-							Duration
-						</Text>
-						<Text style={styles.factValue} noMargin>
-							{durationText}
-						</Text>
-					</View>
-					<View style={styles.fact}>
-						<Text style={styles.factLabel} noMargin>
-							Teacher
-						</Text>
-						<Text style={styles.factValue} noMargin>
-							{teacherName}
-						</Text>
-					</View>
-				</View>
-
-				<Section padding="none" noWrap>
-					<Text variant="base" noMargin style={styles.subHeader}>
-						Voice Balance
+				<NeoCard color={NEO.main} style={{ padding: 14 }}>
+					<Label color={NEO.white}>Student</Label>
+					<Text style={{ color: NEO.white, fontSize: 22, fontWeight: 500 }}>
+						{studentName}
 					</Text>
-					<View style={styles.twoCol}>
-						<View style={[styles.col, styles.card, tint(PALETTE[0])]}>
-							<PdfGraph
-								variant="pie"
-								data={voiceData}
-								legend="none"
-								colors={[PALETTE[0], PALETTE[5]]}
-								width={150}
-								height={140}
-								containerPadding={8}
-								wrapperPadding={8}
-								style={{ marginBottom: 0 }}
-							/>
-							<View style={styles.voiceRow}>
-								<View
-									style={[styles.voiceDot, { backgroundColor: PALETTE[0] }]}
-								/>
-								<Text style={styles.listText} noMargin>
-									{`Teacher ${summary.voiceBalance.teacherPercentage}%`}
+					<View style={{ flexDirection: "row", gap: 16, marginTop: 7 }}>
+						<View style={{ flex: 1 }}>
+							<Label color={NEO.white}>Program</Label>
+							<Text style={{ color: NEO.white, fontSize: 10, fontWeight: 600 }}>
+								{programName}
+							</Text>
+						</View>
+						<View style={{ flex: 1 }}>
+							<Label color={NEO.white}>Lesson</Label>
+							<Text style={{ color: NEO.white, fontSize: 10, fontWeight: 600 }}>
+								{lessonName}
+							</Text>
+						</View>
+					</View>
+				</NeoCard>
+
+				<View style={{ flexDirection: "row", gap: 10 }}>
+					{facts.map((fact) => (
+						<NeoCard
+							key={fact.label}
+							color={fact.color}
+							style={{ flex: 1, padding: 8 }}
+						>
+							<Label color={onColor(fact.color)}>{fact.label}</Label>
+							<Text
+								style={{
+									color: onColor(fact.color),
+									fontSize: 10,
+									fontWeight: 600,
+								}}
+							>
+								{fact.value}
+							</Text>
+						</NeoCard>
+					))}
+				</View>
+
+				<View>
+					<SectionTitle>Voice balance</SectionTitle>
+					<NeoCard>
+						<View
+							style={{
+								borderColor: NEO.ink,
+								borderRadius: 8,
+								borderWidth: 1.5,
+								flexDirection: "row",
+								height: 24,
+								overflow: "hidden",
+							}}
+						>
+							<View
+								style={{
+									alignItems: "center",
+									backgroundColor: NEO.main,
+									justifyContent: "center",
+									width: `${teacherPercent}%`,
+								}}
+							>
+								<Text
+									style={{ color: NEO.white, fontSize: 8, fontWeight: 600 }}
+								>
+									{`Teacher ${teacherPercent}%`}
 								</Text>
 							</View>
-							<View style={styles.voiceRow}>
-								<View
-									style={[styles.voiceDot, { backgroundColor: PALETTE[5] }]}
-								/>
-								<Text style={styles.listText} noMargin>
-									{`Student ${summary.voiceBalance.studentPercentage}%`}
+							<View
+								style={{
+									alignItems: "center",
+									backgroundColor: NEO.amber,
+									borderColor: NEO.ink,
+									borderLeftWidth: 1.5,
+									flex: 1,
+									justifyContent: "center",
+								}}
+							>
+								<Text style={{ color: NEO.ink, fontSize: 8, fontWeight: 600 }}>
+									{`Student ${studentPercent}%`}
 								</Text>
 							</View>
 						</View>
 						{historyData.length > 0 ? (
-							<View style={[styles.col, styles.card, tint(PALETTE[5])]}>
-								<PdfGraph
-									variant="line"
-									data={historyData}
-									showValues
-									width={300}
-									height={160}
-									containerPadding={8}
-									wrapperPadding={8}
-									colors={[PALETTE[5]]}
-									style={{ marginBottom: 0 }}
-								/>
+							<View style={{ marginTop: 10 }}>
+								<Label>Student share, recent sessions</Label>
+								<View style={{ gap: 5 }}>
+									{historyData.map((item) => (
+										<View
+											key={item.label}
+											style={{
+												alignItems: "center",
+												flexDirection: "row",
+												gap: 8,
+											}}
+										>
+											<Text
+												style={{ fontSize: 7.5, fontWeight: 500, width: 52 }}
+											>
+												{item.label}
+											</Text>
+											<View
+												style={{
+													backgroundColor: NEO.white,
+													borderColor: NEO.ink,
+													borderRadius: 6,
+													borderWidth: 1.5,
+													flex: 1,
+													height: 12,
+													overflow: "hidden",
+												}}
+											>
+												<View
+													style={{
+														backgroundColor: NEO.main,
+														borderColor: NEO.ink,
+														borderRightWidth: 1.5,
+														height: "100%",
+														width: `${item.value}%`,
+													}}
+												/>
+											</View>
+											<Text style={{ fontSize: 8, fontWeight: 600, width: 24 }}>
+												{`${item.value}%`}
+											</Text>
+										</View>
+									))}
+								</View>
 							</View>
 						) : null}
-					</View>
-				</Section>
+					</NeoCard>
+				</View>
 
-				<Section padding="none" noWrap>
-					<Text variant="base" noMargin style={styles.subHeader}>
-						Participation
-					</Text>
-					<View style={styles.twoCol}>
-						<View style={[styles.col, styles.card, tint(PALETTE[2])]}>
-							<Text style={styles.factLabel} noMargin>
-								Questions asked by teacher
-							</Text>
-							<Text style={styles.cardBig} noMargin>
+				<View>
+					<SectionTitle>Participation</SectionTitle>
+					<View style={{ flexDirection: "row", gap: 10 }}>
+						<NeoCard style={{ flex: 1 }}>
+							<Label>Questions asked by teacher</Label>
+							<Text style={{ fontSize: 24, fontWeight: 500 }}>
 								{String(summary.participation.teacherQuestionCount)}
 							</Text>
-						</View>
-						<View style={[styles.col, styles.card, tint(PALETTE[1])]}>
-							<Text style={styles.factLabel} noMargin>
-								Meaningful answers by student
-							</Text>
-							<Text style={styles.cardBig} noMargin>
+						</NeoCard>
+						<NeoCard style={{ flex: 1 }}>
+							<Label>Meaningful answers by student</Label>
+							<Text style={{ fontSize: 24, fontWeight: 500 }}>
 								{String(summary.participation.studentMeaningfulAnswerCount)}
 							</Text>
-						</View>
+						</NeoCard>
 					</View>
-				</Section>
+				</View>
 
-				<Section padding="none" noWrap>
-					<Text variant="base" noMargin style={styles.subHeader}>
-						Topic Covered
-					</Text>
-					<View style={[styles.card, tint(PALETTE[0])]}>
-						<View style={styles.twoCol}>
-							<View style={styles.col}>
-								{summary.topicsCovered
-									.slice(0, Math.ceil(summary.topicsCovered.length / 2))
-									.map((topic, index) => (
-										<View key={index as number} style={styles.timelineRow}>
-											<View style={styles.timelineDot} />
-											<Text style={styles.listText} noMargin>
-												{topic}
-											</Text>
-										</View>
-									))}
-							</View>
-							<View style={styles.col}>
-								{summary.topicsCovered
-									.slice(Math.ceil(summary.topicsCovered.length / 2))
-									.map((topic, index) => (
-										<View key={index as number} style={styles.timelineRow}>
-											<View style={styles.timelineDot} />
-											<Text style={styles.listText} noMargin>
-												{topic}
-											</Text>
-										</View>
-									))}
-							</View>
+				<View>
+					<SectionTitle>Topics covered</SectionTitle>
+					<NeoCard>
+						<View style={{ flexDirection: "row", flexWrap: "wrap", gap: 5 }}>
+							{summary.topicsCovered.map((topic, index) => (
+								<View
+									key={index as number}
+									style={{
+										backgroundColor: tint(ACCENTS[index % ACCENTS.length]),
+										borderColor: NEO.ink,
+										borderRadius: 6,
+										borderWidth: 1,
+										paddingBottom: 3,
+										paddingLeft: 7,
+										paddingRight: 7,
+										paddingTop: 3,
+									}}
+								>
+									<Text style={{ fontSize: 8, fontWeight: 500 }}>{topic}</Text>
+								</View>
+							))}
 						</View>
-					</View>
-				</Section>
-				<Section padding="none" noWrap>
-					<View style={[styles.card, tint(PALETTE[3])]}>
-						<Text style={styles.factLabel} noMargin>
-							Next session
-						</Text>
-						<Text variant="base" noMargin>
-							{nextLessonName}
-						</Text>
-					</View>
-				</Section>
+					</NeoCard>
+				</View>
+
+				<NeoCard color={NEO.main} style={{ padding: 16 }}>
+					<Label color={NEO.white}>Next session</Label>
+					<Text style={{ color: NEO.white, fontSize: 11, fontWeight: 600 }}>
+						{nextLessonName}
+					</Text>
+				</NeoCard>
+
+				<Footer />
 			</Page>
 
-			<Page size="A4" style={styles.page}>
-				<Section padding="none" noWrap>
-					<Text variant="base" noMargin style={styles.subHeader}>
-						Session Highlights
-					</Text>
-					<View style={[styles.card, tint(PALETTE[4])]}>
-						{summary.highlights.map((item, index) => (
-							<View key={index as number} style={styles.listRow}>
-								<Text style={styles.listNumber} noMargin>
-									{`${index + 1}.`}
-								</Text>
-								<Text style={styles.listText} noMargin>
-									{item}
-								</Text>
-							</View>
-						))}
-					</View>
-				</Section>
+			<Page size={PAGE_SIZE} style={[pageStyle, { breakBefore: "page" }]}>
+				<View>
+					<SectionTitle>Session highlights</SectionTitle>
+					<NeoCard>
+						<View style={{ gap: 6 }}>
+							{summary.highlights.map((item, index) => (
+								<View key={index as number} style={row}>
+									<Badge color={NEO.main}>{String(index + 1)}</Badge>
+									<Text style={body}>{item}</Text>
+								</View>
+							))}
+						</View>
+					</NeoCard>
+				</View>
 
-				<Section padding="none" noWrap>
-					<Text variant="base" noMargin style={styles.subHeader}>
-						Words from the session
-					</Text>
-					<View style={[styles.card, tint(PALETTE[5])]}>
-						<View style={styles.wordsWrap}>
+				<View>
+					<SectionTitle>Words from the session</SectionTitle>
+					<NeoCard>
+						<View
+							style={{
+								alignItems: "center",
+								flexDirection: "row",
+								flexWrap: "wrap",
+								gap: 8,
+								justifyContent: "center",
+								paddingBottom: 6,
+								paddingLeft: 10,
+								paddingRight: 10,
+								paddingTop: 6,
+							}}
+						>
 							{summary.buzzwords.map((item, index) => (
 								<Text
 									key={index as number}
-									noMargin
 									style={{
-										color: PALETTE[index % PALETTE.length],
-										fontSize: ((8 + item.weight * 1.6) * 2) / 3,
-										fontWeight: theme.primitives.fontWeights.bold,
-										marginBottom: 4,
-										marginRight: 10,
+										color: CLOUD_COLORS[index % CLOUD_COLORS.length],
+										fontSize: (8 + item.weight * 1.6) * 0.9,
+										fontWeight: 600,
+										paddingLeft: 4,
+										paddingRight: 4,
 									}}
 								>
 									{item.word}
 								</Text>
 							))}
 						</View>
-					</View>
-				</Section>
+					</NeoCard>
+				</View>
 
-				<Section padding="none" noWrap>
-					<Text variant="base" noMargin style={styles.subHeader}>
-						Learning Outcomes
-					</Text>
-					<View style={[styles.card, tint(PALETTE[1])]}>
-						{summary.learningOutcomes.map((item, index) => (
-							<View key={index as number} style={styles.listRow}>
-								<View style={styles.checkCircle}>
-									<Svg width={8} height={8} viewBox="0 0 24 24">
-										<Path
-											d="M20 6 9 17l-5-5"
-											stroke="#FFFFFF"
-											strokeWidth={3}
-											fill="none"
-										/>
-									</Svg>
+				<View>
+					<SectionTitle>Learning outcomes</SectionTitle>
+					<NeoCard>
+						<View style={{ gap: 6 }}>
+							{summary.learningOutcomes.map((item, index) => (
+								<View key={index as number} style={row}>
+									<View
+										style={{
+											alignItems: "center",
+											backgroundColor: NEO.main,
+											borderColor: NEO.ink,
+											borderRadius: 999,
+											borderWidth: 1.5,
+											height: 15,
+											justifyContent: "center",
+											width: 15,
+										}}
+									>
+										<Svg width={10} height={10} viewBox="0 0 24 24">
+											<Path
+												d="M20 6 9 17l-5-5"
+												stroke={NEO.white}
+												strokeWidth={3}
+												fill="none"
+											/>
+										</Svg>
+									</View>
+									<Text style={bodyLarge}>{item}</Text>
 								</View>
-								<Text style={styles.listText} noMargin>
-									{item}
-								</Text>
+							))}
+						</View>
+					</NeoCard>
+				</View>
+
+				<View>
+					<SectionTitle>Activities</SectionTitle>
+					<View style={{ flexDirection: "row", gap: 10 }}>
+						<NeoCard style={{ flex: 1 }}>
+							<Label>Done in session</Label>
+							<View style={{ gap: 6 }}>
+								{summary.activitiesDone.map((item, index) => (
+									<View key={index as number} style={row}>
+										<Badge color={NEO.main}>{String(index + 1)}</Badge>
+										<Text style={bodyLarge}>{item}</Text>
+									</View>
+								))}
 							</View>
-						))}
+						</NeoCard>
+						<NeoCard style={{ flex: 1 }}>
+							<Label>Homework / to-do</Label>
+							<View style={{ gap: 6 }}>
+								{summary.homework.map((item, index) => (
+									<View key={index as number} style={row}>
+										<View
+											style={{
+												backgroundColor: NEO.white,
+												borderColor: NEO.main,
+												borderRadius: 4,
+												borderWidth: 1.5,
+												height: 13,
+												marginTop: 1,
+												width: 13,
+											}}
+										/>
+										<Text style={bodyLarge}>{item}</Text>
+									</View>
+								))}
+							</View>
+						</NeoCard>
 					</View>
-				</Section>
+				</View>
 
-				<Section padding="none" noWrap>
-					<Text variant="base" noMargin style={styles.subHeader}>
-						Activities
-					</Text>
-					<View style={styles.twoCol}>
-						<View style={[styles.col, styles.card, tint(PALETTE[0])]}>
-							<Text style={styles.factLabel} noMargin>
-								Done in session
-							</Text>
-							{summary.activitiesDone.map((item, index) => (
-								<View key={index as number} style={styles.listRow}>
-									<Text style={styles.listNumber} noMargin>
-										{`${index + 1}.`}
-									</Text>
-									<Text style={styles.listText} noMargin>
-										{item}
-									</Text>
-								</View>
-							))}
-						</View>
-						<View style={[styles.col, styles.card, tint(PALETTE[2])]}>
-							<Text style={styles.factLabel} noMargin>
-								Homework / to-do
-							</Text>
-							{summary.homework.map((item, index) => (
-								<View key={index as number} style={styles.listRow}>
-									<View style={styles.openCircle} />
-									<Text style={styles.listText} noMargin>
-										{item}
-									</Text>
-								</View>
-							))}
-						</View>
-					</View>
-				</Section>
+				<Footer />
 			</Page>
 		</Document>
 	);
