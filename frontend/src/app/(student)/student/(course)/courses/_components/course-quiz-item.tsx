@@ -107,6 +107,7 @@ function CourseQuizDialog({
 				{canAttempt && (
 					<LoadQuery
 						label="Quiz answers"
+						skeleton={{ className: "h-48 w-full" }}
 						api={api.core.course.quizAnswers.queryOptions({
 							input: { courseId },
 						})}

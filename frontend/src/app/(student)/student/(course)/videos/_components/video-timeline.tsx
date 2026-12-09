@@ -9,6 +9,8 @@ export function VideoTimeline({ videoId }: { videoId: string }) {
 	return (
 		<LoadQuery
 			label="Course videos"
+			skeleton={{ className: "h-14 w-full", count: 4 }}
+			errorWrapper={(c) => <div className="flex flex-col gap-3">{c}</div>}
 			api={api.student.getVideoPage.queryOptions({ input: { videoId } })}
 		>
 			{(page) => {

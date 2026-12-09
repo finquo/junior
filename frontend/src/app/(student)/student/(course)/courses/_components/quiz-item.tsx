@@ -122,6 +122,7 @@ function ModuleQuizDialog({
 				{videosAttended && moduleUnlocked && (
 					<LoadQuery
 						label="Quiz answers"
+						skeleton={{ className: "h-48 w-full" }}
 						api={api.core.module.quizAnswers.queryOptions({
 							input: { moduleId },
 						})}

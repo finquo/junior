@@ -102,8 +102,11 @@ function TodayGoal({ goal, compact }: { goal: Goal; compact: boolean }) {
 }
 
 export function TodayGoalCard({ compact = false }: { compact?: boolean }) {
+	const className = compact ? "h-40 w-64" : "h-56 w-full";
+
 	return (
 		<LoadQuery
+			skeleton={{ className }}
 			label="Today's goal"
 			api={api.student.getTodayGoal.queryOptions()}
 		>

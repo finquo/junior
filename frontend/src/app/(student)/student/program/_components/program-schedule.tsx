@@ -57,6 +57,7 @@ import { FetchLesson } from "@/hooks/lesson";
 import { FetchUser } from "@/hooks/user";
 import type { API_Returns } from "@/lib/api";
 import { slotLabel, slotVariant } from "../../../_components/slot-status";
+import { QuizResultsDialog } from "./quiz-results-dialog";
 
 type SlotRecord = API_Returns["student"]["getSlots"][number];
 type LessonData = NonNullable<API_Returns["common"]["getLesson"]>;
@@ -123,7 +124,7 @@ function LessonDetailsDialog({ lessonId }: { lessonId: string }) {
 	);
 }
 
-function RescheduleDialog({ slotId }: { slotId: string }) {
+export function RescheduleDialog({ slotId }: { slotId: string }) {
 	const { mutate, isPending } = useMutation(
 		api.student.requestReschedule.mutationOptions({
 			onSuccess: async () => {
@@ -292,6 +293,7 @@ function PastSlotItem({ slot }: { slot: SlotRecord }) {
 			</ItemMedia>
 			<ItemActions className="*:flex-1" style={{ flexBasis: "100%" }}>
 				{canReschedule && <RescheduleDialog slotId={slot.id} />}
+				<QuizResultsDialog slot={slot} />
 			</ItemActions>
 		</Item>
 	);
@@ -374,15 +376,14 @@ function PastClassesDialog({ slots }: { slots: SlotRecord[] }) {
 }
 
 export function ProgramSchedule({ slots }: { slots: SlotRecord[] }) {
-	const now = Date.now();
 	const pastSlots = slots
-		.filter((slot) => new Date(slot.expectedEndTime).getTime() < now)
+		.filter((slot) => slot.status === "attended")
 		.sort(
 			(a, b) =>
 				new Date(b.startTime).getTime() - new Date(a.startTime).getTime(),
 		);
 	const currentSlots = slots
-		.filter((slot) => new Date(slot.expectedEndTime).getTime() >= now)
+		.filter((slot) => slot.status !== "attended")
 		.sort(
 			(a, b) =>
 				new Date(a.startTime).getTime() - new Date(b.startTime).getTime(),

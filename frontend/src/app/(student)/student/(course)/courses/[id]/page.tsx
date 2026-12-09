@@ -53,6 +53,7 @@ export default function Page() {
 						<Details course={course}>
 							<LoadQuery
 								label="Course progress"
+								skeleton={{ className: "h-16 w-full" }}
 								api={api.student.getCourseVideoGroups.queryOptions({
 									input: { courseId: id },
 								})}
@@ -63,6 +64,7 @@ export default function Page() {
 							{course.quiz.length > 0 && (
 								<LoadQuery
 									label="Course quiz"
+									skeleton={{ className: "h-16 w-full" }}
 									api={api.student.getCourseVideoGroups.queryOptions({
 										input: { courseId: id },
 									})}

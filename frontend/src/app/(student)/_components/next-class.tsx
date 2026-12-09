@@ -26,6 +26,7 @@ import Link from "next/link";
 import { FetchLesson } from "@/hooks/lesson";
 import { FetchUser } from "@/hooks/user";
 import type { API_Returns } from "@/lib/api";
+import { RescheduleDialog } from "../student/program/_components/program-schedule";
 import { slotLabel, slotVariant } from "./slot-status";
 
 type SlotRecord = API_Returns["student"]["getSlots"][number];
@@ -36,6 +37,25 @@ export function NextClass({ slot }: { slot: SlotRecord | undefined }) {
 	const startsIn = formatDistanceToNow(new Date(slot.startTime), {
 		addSuffix: true,
 	});
+
+	const action =
+		slot.status === "attended" ? (
+			<RescheduleDialog slotId={slot.id} />
+		) : (
+			<Button
+				nativeButton={false}
+				render={
+					<Link
+						href={`/call/${slot.id}` as "/"}
+						target="_blank"
+						rel="noopener noreferrer"
+					/>
+				}
+			>
+				<VideoIcon />
+				Join Class
+			</Button>
+		);
 
 	return (
 		<Card>
@@ -85,21 +105,7 @@ export function NextClass({ slot }: { slot: SlotRecord | undefined }) {
 					</Item>
 				</ItemGroup>
 			</CardContent>
-			<CardFooter className="justify-end">
-				<Button
-					nativeButton={false}
-					render={
-						<Link
-							href={`/call/${slot.id}` as "/"}
-							target="_blank"
-							rel="noopener noreferrer"
-						/>
-					}
-				>
-					<VideoIcon />
-					Join Class
-				</Button>
-			</CardFooter>
+			<CardFooter className="justify-end">{action}</CardFooter>
 		</Card>
 	);
 }

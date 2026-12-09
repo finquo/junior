@@ -13,6 +13,8 @@ import {
 	EmptyMedia,
 	EmptyTitle,
 } from "design/ui/empty";
+import { cn } from "cn";
+import { Skeleton } from "design/ui/skeleton";
 import { CircleAlertIcon, SearchXIcon } from "lucide-react";
 import { Loader } from "./loader";
 
@@ -30,6 +32,7 @@ type LoadQueryProps<
 	wrapper?: (children: React.ReactElement) => React.ReactElement;
 	errorWrapper?: (children: React.ReactElement) => React.ReactElement;
 	pending?: React.ReactElement;
+	skeleton?: { className?: string; count?: number };
 	empty?: (type: EmptyType) => React.ReactElement;
 	error?: (error: TError) => React.ReactElement;
 };
@@ -75,10 +78,24 @@ function LoadQueryInner<
 	children,
 	errorWrapper = (c) => c,
 	pending = <Loader />,
+	skeleton,
 	empty,
 	error,
 }: LoadQueryProps<TQueryFnData, TData, TError, TQueryKey>) {
 	const { isPending, isError, error: queryError, data } = useQuery(api);
+
+	if (isPending && skeleton) {
+		return errorWrapper(
+			<>
+				{Array.from({ length: skeleton.count ?? 1 }, (_, i) => (
+					<Skeleton
+							key={i as number}
+							className={cn("bg-background", skeleton.className)}
+						/>
+				))}
+			</>,
+		);
+	}
 
 	if (isPending) return errorWrapper(pending);
 

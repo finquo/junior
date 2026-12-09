@@ -118,7 +118,25 @@ export const studentRouter = {
 			}),
 		);
 
-		const attended = new Set(context?.data?.attendedLessons ?? []);
+		// The meeting-end and zoom paths mark the slot attended without updating
+		// `student.attendedLessons`, so an attended slot also counts as attended.
+		const attendedSlots = await getAPI(
+			"db-student-get-lessons-attended-slots",
+			db
+				.select({ lessonId: schema.slot.lessonId })
+				.from(schema.slot)
+				.where(
+					and(
+						eq(schema.slot.studentId, context.user.id),
+						eq(schema.slot.status, "attended"),
+					),
+				),
+			[],
+		);
+		const attended = new Set([
+			...(context?.data?.attendedLessons ?? []),
+			...attendedSlots.map((slot) => slot.lessonId),
+		]);
 
 		return orderLessons(program?.lessonList ?? [], program?.lessons ?? []).map(
 			(lesson, index) => ({

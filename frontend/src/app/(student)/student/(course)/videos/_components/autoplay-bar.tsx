@@ -20,6 +20,7 @@ export function AutoPlayBar({ videoId }: { videoId: string }) {
 	return (
 		<LoadQuery
 			label="Course videos"
+			skeleton={{ className: "h-10 w-48" }}
 			api={api.student.getVideoPage.queryOptions({ input: { videoId } })}
 			wrapper={(c) => (
 				<Item size={"sm"} variant={"main"} className="justify-between">

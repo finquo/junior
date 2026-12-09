@@ -157,6 +157,7 @@ export function VideoPlayer({
 	return (
 		<LoadQuery
 			label="Course video"
+			skeleton={{ className: "aspect-video w-full" }}
 			api={{
 				queryKey: ["course-video-hls", manifestFullUrl] as const,
 				queryFn: async () => {

@@ -80,6 +80,7 @@ function UpcomingClass() {
 		<LoadQuery
 			label="Classes"
 			api={api.student.getSlots.queryOptions()}
+			skeleton={{ className: "h-44 w-full" }}
 			empty={() => <NextClass slot={undefined} />}
 			error={() => (
 				<StudentErrorCard

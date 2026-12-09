@@ -33,6 +33,8 @@ export default function Page() {
 			)}
 			<LoadQuery
 				label="Course timeline"
+				skeleton={{ className: "h-20 w-full", count: 4 }}
+				errorWrapper={(c) => <div className="flex flex-col gap-4">{c}</div>}
 				api={api.student.getCourseVideoGroups.queryOptions({
 					input: { courseId: id },
 				})}

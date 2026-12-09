@@ -31,6 +31,7 @@ export default function Page() {
 		<>
 			<LoadQuery
 				label="Course video access"
+				skeleton={{ className: "aspect-video w-full" }}
 				api={api.student.getPlayback.queryOptions({
 					input: { videoId: id },
 					refetchOnWindowFocus: false,
@@ -62,6 +63,7 @@ export default function Page() {
 			</LoadQuery>
 			<LoadQuery
 				label="Course videos"
+				skeleton={{ className: "h-40 w-full" }}
 				api={api.student.getVideoPage.queryOptions({
 					input: { videoId: id },
 				})}

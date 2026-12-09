@@ -28,6 +28,7 @@ export default function Page() {
 			<BadgesCard />
 			<LoadQuery
 				label="Activity"
+				skeleton={{ className: "h-80 w-full" }}
 				api={api.student.getActivity.queryOptions({ input: { days: 365 } })}
 				empty={() => <ActivitySection activity={[]} />}
 				error={() => (

@@ -208,6 +208,7 @@ export function Mentor({ mentorId }: { mentorId: string | null }) {
 	return (
 		<LoadQuery
 			label="Mentor"
+			skeleton={{ className: "h-16 w-full" }}
 			api={api.common.getUser.queryOptions({ input: { id: mentorId } })}
 			empty={() => <></>}
 			error={() => <></>}

@@ -44,6 +44,8 @@ function ProgramSlots({
 		<LoadQuery
 			label="Classes"
 			api={api.student.getSlots.queryOptions()}
+			skeleton={{ className: "h-56 w-full", count: 3 }}
+			errorWrapper={(c) => <div className="flex flex-col gap-4">{c}</div>}
 			empty={() => (
 				<ProgramView program={program} lessons={lessons} slots={[]} />
 			)}
@@ -83,6 +85,8 @@ export default function Page() {
 				<LoadQuery
 					label="Lessons"
 					api={api.student.getLessons.queryOptions()}
+					skeleton={{ className: "h-56 w-full", count: 3 }}
+					errorWrapper={(c) => <div className="flex flex-col gap-4">{c}</div>}
 					empty={() => <ProgramSlots program={program} lessons={[]} />}
 					error={() => (
 						<StudentErrorCard

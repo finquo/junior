@@ -103,7 +103,10 @@ function ProfileView({
 							{student.mentorId ? (
 								<LoadQuery
 									label="Mentor"
-									api={api.common.getUser.queryOptions({ input: { id: student.mentorId } })}
+									skeleton={{ className: "h-16 w-full" }}
+									api={api.common.getUser.queryOptions({
+										input: { id: student.mentorId },
+									})}
 								>
 									{(mentor) => (
 										<Item className="bg-secondary-background">
@@ -143,7 +146,10 @@ function ProfileView({
 							{student.supervisorId ? (
 								<LoadQuery
 									label="Supervisor"
-									api={api.common.getUser.queryOptions({ input: { id: student.supervisorId } })}
+									skeleton={{ className: "h-16 w-full" }}
+									api={api.common.getUser.queryOptions({
+										input: { id: student.supervisorId },
+									})}
 								>
 									{(supervisor) => (
 										<Item>
@@ -155,7 +161,9 @@ function ProfileView({
 												<ItemDescription>{supervisor.name}</ItemDescription>
 											</ItemContent>
 											<ItemActions>
-												<PhoneNumberBadge phoneNumber={supervisor.phoneNumber} />
+												<PhoneNumberBadge
+													phoneNumber={supervisor.phoneNumber}
+												/>
 												{supervisor.phoneNumber ? (
 													<Button
 														variant="teal"

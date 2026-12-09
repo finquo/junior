@@ -192,6 +192,7 @@ export function Journey({
 					) : null}
 					<LoadQuery
 						label="Student Profile"
+						skeleton={{ className: "h-16 w-full" }}
 						api={api.core.self.student.queryOptions()}
 						empty={() => <Mentor mentorId={null} />}
 						error={() => <></>}
