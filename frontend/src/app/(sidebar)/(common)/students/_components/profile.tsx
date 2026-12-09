@@ -12,6 +12,7 @@ import {
 	GraduationCapIcon,
 	LanguagesIcon,
 	LayersIcon,
+	ListChecksIcon,
 	MapPinIcon,
 	MoreHorizontalIcon,
 	NotebookPenIcon,
@@ -218,6 +219,12 @@ export function StudentProfile({ data }: { data: StudentData }) {
 							>
 								<VideoIcon />
 								Schedule Session
+							</Link>
+						</Button>
+						<Button variant="outline" size="sm" asChild>
+							<Link href={`/students/${data.id}/anwsers` as "/"}>
+								<ListChecksIcon />
+								Answers
 							</Link>
 						</Button>
 						<DropdownMenu>

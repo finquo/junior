@@ -8,6 +8,7 @@ import {
 	ExternalLinkIcon,
 	GraduationCapIcon,
 	LanguagesIcon,
+	ListChecksIcon,
 	PhoneOffIcon,
 	RefreshCwIcon,
 	ScrollTextIcon,
@@ -212,6 +213,12 @@ export function SessionProfile({ data }: { data: SlotData }) {
 								<VideoIcon />
 								Open Call
 							</a>
+						</Button>
+						<Button variant="outline" size="sm" asChild>
+							<Link href={`/students/${data.studentId}/anwsers` as "/"}>
+								<ListChecksIcon />
+								Answers
+							</Link>
 						</Button>
 						<RenderWhenRole role={["admin", "scheduler", "qa_auditor"]}>
 							<Button variant="outline" size="sm" asChild>

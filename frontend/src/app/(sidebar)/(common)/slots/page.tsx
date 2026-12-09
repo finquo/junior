@@ -240,7 +240,7 @@ const columns: ColumnDef<DataTableFeatures, SlotRecord>[] =
 				variant: "multiSelect",
 				options: statusOptions,
 			},
-			cell: ({ getValue }) => {
+			cell: ({ row, getValue }) => {
 				const status = getValue();
 				const variantMap: Record<
 					string,
@@ -253,9 +253,11 @@ const columns: ColumnDef<DataTableFeatures, SlotRecord>[] =
 					attended: "secondary",
 				};
 				return (
-					<Badge variant={variantMap[status] ?? "secondary"}>
-						{snakeToTitleCase(status)}
-					</Badge>
+					<Link href={`/slots/${row.original.id}` as "/"}>
+						<Badge variant={variantMap[status] ?? "secondary"}>
+							{snakeToTitleCase(status)}
+						</Badge>
+					</Link>
 				);
 			},
 		}),
