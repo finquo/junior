@@ -3,7 +3,10 @@ import z from "zod";
 import { type LessonContext, summarizeTranscript } from "@/ai/summarize";
 import { transcribeAudio, transcribeAudioChunk } from "@/ai/transcribe";
 import { notifySlotSummary } from "@/chat/notify";
-import { SummaryTemplate } from "@/chat/template/summary";
+import {
+	buildSimpleSummaryMessage,
+	SummaryTemplate,
+} from "@/chat/template/summary";
 import { schema } from "@/db";
 import {
 	byNumber,
@@ -92,6 +95,58 @@ async function getMissingTranscripts(id: string, keys: string[]) {
 	}
 
 	return missing;
+}
+
+// Same summary text for the PDF template and the link template.
+async function getSummaryMessage(
+	slot: {
+		lessonId: string;
+		startTime: Date;
+		lessonName?: string;
+		programId?: string | null;
+		mentor?: string;
+	},
+	studentName: string,
+	reportLink?: string,
+) {
+	const programId = slot.programId;
+	const program = programId
+		? await getAPI(
+				"db-media-summary-message-program",
+				db.query.program.findFirst({
+					where: { id: programId },
+					columns: { lessons: true },
+				}),
+				null,
+			)
+		: null;
+
+	const lessonIds = program?.lessons ?? [];
+	const lessonIndex = lessonIds.indexOf(slot.lessonId);
+	const nextLessonId =
+		lessonIndex >= 0 ? lessonIds[lessonIndex + 1] : undefined;
+
+	const nextLesson = nextLessonId
+		? await getAPI(
+				"db-media-summary-message-next-lesson",
+				db.query.lesson.findFirst({
+					where: { id: nextLessonId },
+					columns: { name: true },
+				}),
+				null,
+			)
+		: null;
+
+	return buildSimpleSummaryMessage({
+		name: studentName,
+		sessionNumber: lessonIndex >= 0 ? lessonIndex + 1 : undefined,
+		totalSessions: lessonIds.length || undefined,
+		topic: slot.lessonName ?? "Session",
+		startTime: slot.startTime,
+		mentor: slot.mentor ?? "Your mentor",
+		nextTopic: nextLesson?.name,
+		reportLink,
+	});
 }
 
 export const mediaRouter = {
@@ -466,9 +521,17 @@ export const mediaRouter = {
 				const link = appOrigin(context.req.url, "/analytics/slots/demo");
 
 				await notifySlotSummary({
-					name: "Demo",
 					phoneNumber: "+919846101882",
-					link,
+					message: buildSimpleSummaryMessage({
+						name: "Demo",
+						sessionNumber: 1,
+						totalSessions: 40,
+						topic: "Demo topic",
+						startTime: new Date(),
+						mentor: "Demo mentor",
+						nextTopic: "Next demo topic",
+						reportLink: link,
+					}),
 				});
 
 				return { link };
@@ -482,6 +545,8 @@ export const mediaRouter = {
 						scheduler: { id: input.id, schedulerId: context.user.id },
 					}),
 					with: {
+						lesson: { columns: { name: true, program: true } },
+						teacher: { with: { user: { columns: { name: true } } } },
 						student: {
 							with: { user: { columns: { name: true, phoneNumber: true } } },
 						},
@@ -508,10 +573,21 @@ export const mediaRouter = {
 
 			const link = appOrigin(context.req.url, `/analytics/slots/${input.id}`);
 
-			await notifySlotSummary({
-				name: student.name,
-				phoneNumber: student.phoneNumber,
+			const message = await getSummaryMessage(
+				{
+					lessonId: slot.lessonId,
+					startTime: slot.startTime,
+					lessonName: slot.lesson?.name,
+					programId: slot.lesson?.program,
+					mentor: slot.teacher?.user?.name,
+				},
+				student.name,
 				link,
+			);
+
+			await notifySlotSummary({
+				phoneNumber: student.phoneNumber,
+				message,
 			});
 
 			return { link };
@@ -531,10 +607,19 @@ export const mediaRouter = {
 
 				await tryAPI(
 					"whatsapp-send-summary-pdf-demo",
-					SummaryTemplate("919846101882", {
-						link,
-						fileName: "Demo - Session Summary.pdf",
-					}),
+					SummaryTemplate(
+						"919846101882",
+						{ link, fileName: "Demo - Session Summary.pdf" },
+						buildSimpleSummaryMessage({
+							name: "Demo",
+							sessionNumber: 1,
+							totalSessions: 40,
+							topic: "Demo topic",
+							startTime: new Date(),
+							mentor: "Demo mentor",
+							nextTopic: "Next demo topic",
+						}),
+					),
 				);
 
 				return { link };
@@ -548,6 +633,8 @@ export const mediaRouter = {
 						scheduler: { id: input.id, schedulerId: context.user.id },
 					}),
 					with: {
+						lesson: { columns: { name: true, program: true } },
+						teacher: { with: { user: { columns: { name: true } } } },
 						student: {
 							with: { user: { columns: { name: true, phoneNumber: true } } },
 						},
@@ -574,12 +661,24 @@ export const mediaRouter = {
 
 			const link = appOrigin(context.req.url, `/analytics/slots/${input.id}`);
 
+			const message = await getSummaryMessage(
+				{
+					lessonId: slot.lessonId,
+					startTime: slot.startTime,
+					lessonName: slot.lesson?.name,
+					programId: slot.lesson?.program,
+					mentor: slot.teacher?.user?.name,
+				},
+				student.name,
+			);
+
 			await tryAPI(
 				"whatsapp-send-summary-pdf",
-				SummaryTemplate(student.phoneNumber.replace(/\D/g, ""), {
-					link,
-					fileName: `${student.name} - Session Summary.pdf`,
-				}),
+				SummaryTemplate(
+					student.phoneNumber.replace(/\D/g, ""),
+					{ link, fileName: `${student.name} - Session Summary.pdf` },
+					message,
+				),
 			);
 
 			return { link };

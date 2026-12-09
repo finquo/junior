@@ -9,7 +9,7 @@ type SlotNotification = {
 	scheduler?: { name: string; phoneNumber: string | null };
 };
 
-const formatSlotTime = (date: Date) =>
+export const formatSlotTime = (date: Date) =>
 	new Intl.DateTimeFormat("en-IN", {
 		weekday: "short",
 		day: "numeric",
@@ -92,19 +92,17 @@ export const notifyStudentReport = async ({
 };
 
 export const notifySlotSummary = async ({
-	name,
 	phoneNumber,
-	link,
+	message,
 }: {
-	name: string;
 	phoneNumber: string;
-	link: string;
+	message: string;
 }) => {
 	await sendAll([
 		{
 			number: phoneNumber,
 			title: "Session summary",
-			message: `Hi ${name}, view the session summary anytime: ${link}`,
+			message,
 		},
 	]);
 };
