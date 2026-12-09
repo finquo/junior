@@ -3,15 +3,13 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import type { QuizAnswerMessage, QuizMessage } from "backend/config";
 import { quizAnswerMessageZod, quizMessageZod } from "backend/config";
-import { CheckIcon } from "lucide-react";
+import { useState } from "react";
 import { sileo as toast } from "sileo";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import {
 	Item,
-	ItemActions,
 	ItemContent,
 	ItemDescription,
-	ItemGroup,
 	ItemTitle,
 } from "@/components/ui/item";
 import {
@@ -30,8 +28,9 @@ import {
 	QuestionnaireTitle,
 } from "@/components/ui/questionnaire";
 import { Skeleton } from "@/components/ui/skeleton";
-import { api } from "@/hooks/api";
+import { api, refetchAPIs } from "@/hooks/api";
 import { RenderWhenRole } from "@/hooks/role";
+import { QuizResult, QuizStatusBadge } from "./quiz-result";
 
 export function parseQuizMessage(text: string): QuizMessage | null {
 	try {
@@ -54,11 +53,9 @@ export function parseQuizAnswerMessage(text: string): QuizAnswerMessage | null {
 export function QuizMessageCard({
 	message,
 	onSend,
-	onSubmitted,
 }: {
 	message: QuizMessage;
 	onSend?: (text: string) => void;
-	onSubmitted?: () => void;
 }) {
 	const { data: questions, isPending } = useQuery(
 		api.core.quiz.get.queryOptions({
@@ -88,12 +85,7 @@ export function QuizMessageCard({
 			role="student"
 			fallback={<QuizReadonly questions={questions} />}
 		>
-			<QuizAnswer
-				message={message}
-				questions={questions}
-				onSend={onSend}
-				onSubmitted={onSubmitted}
-			/>
+			<QuizAnswer message={message} questions={questions} onSend={onSend} />
 		</RenderWhenRole>
 	);
 }
@@ -162,16 +154,20 @@ function QuizAnswer({
 	message,
 	questions,
 	onSend,
-	onSubmitted,
 }: {
 	message: QuizMessage;
 	questions: QuizQuestion[];
 	onSend?: (text: string) => void;
-	onSubmitted?: () => void;
 }) {
+	const [submitted, setSubmitted] = useState(false);
 	const submit = useMutation(
 		api.core.quiz.submit.mutationOptions({
-			onSuccess: () => toast.success({ title: "Answers submitted" }),
+			onSuccess: async () => {
+				await refetchAPIs([
+					api.core.quiz.answers.queryKey({ input: { slotId: message.slotId } }),
+				]);
+				toast.success({ title: "Answers submitted" });
+			},
 			onError: (error) =>
 				toast.error({ title: "Could not submit", description: error.message }),
 		}),
@@ -211,7 +207,17 @@ function QuizAnswer({
 			);
 		}
 
-		onSubmitted?.();
+		setSubmitted(true);
+	}
+
+	if (submitted) {
+		return (
+			<QuizResult
+				slotId={message.slotId}
+				lessonId={message.lessonId}
+				quizIds={message.quizIds}
+			/>
+		);
 	}
 
 	return (
@@ -263,26 +269,14 @@ function QuizAnswer({
 	);
 }
 
-function AnswerCheck({ chosen, label }: { chosen: boolean; label: string }) {
-	return (
-		<Item variant={chosen ? "secondary" : "outline"} size="sm">
-			<ItemContent>
-				<ItemTitle>{label}</ItemTitle>
-			</ItemContent>
-			{chosen && (
-				<ItemActions>
-					<CheckIcon />
-				</ItemActions>
-			)}
-		</Item>
-	);
-}
-
 export function QuizAnswerCard({ message }: { message: QuizAnswerMessage }) {
 	const { data: questions, isPending } = useQuery(
 		api.core.quiz.get.queryOptions({
 			input: { lessonId: message.lessonId, quizIds: [message.questionId] },
 		}),
+	);
+	const { data: rows } = useQuery(
+		api.core.quiz.answers.queryOptions({ input: { slotId: message.slotId } }),
 	);
 
 	if (isPending) return <Skeleton className="h-4 w-full" />;
@@ -290,43 +284,21 @@ export function QuizAnswerCard({ message }: { message: QuizAnswerMessage }) {
 	const question = questions?.[0];
 	if (!question) return null;
 
-	const choices = question.type === "choices" ? question.choices : [];
-	const options = question.type === "options" ? question.options : [];
-	const pickedChoices =
-		question.type === "choices" && Array.isArray(message.anwser)
-			? message.anwser
-			: [];
-	const pickedOption =
-		question.type === "options" && typeof message.anwser === "string"
-			? message.anwser
-			: "";
+	const row = rows?.find((item) => item.answer?.questionId === question.id);
+	const values = [message.anwser].flat().filter(Boolean);
 
 	return (
-		<ItemGroup>
-			<Item variant="outline" size="sm">
-				<ItemContent>
-					<ItemTitle>{question.question}</ItemTitle>
-					<ItemDescription>
-						{question.type === "text"
-							? message.anwser
-							: "Answered by the student."}
-					</ItemDescription>
-				</ItemContent>
-			</Item>
-			{choices.map((choice) => (
-				<AnswerCheck
-					key={choice}
-					chosen={pickedChoices.includes(choice)}
-					label={choice}
-				/>
-			))}
-			{options.map((option) => (
-				<AnswerCheck
-					key={option}
-					chosen={pickedOption === option}
-					label={option}
-				/>
-			))}
-		</ItemGroup>
+		<Item variant="outline" size="sm">
+			<ItemContent>
+				<ItemTitle>{question.question}</ItemTitle>
+				{values.length === 0 && (
+					<ItemDescription>No answer given</ItemDescription>
+				)}
+				{values.map((value) => (
+					<ItemDescription key={value}>{value}</ItemDescription>
+				))}
+				<QuizStatusBadge status={row?.status ?? "pending"} />
+			</ItemContent>
+		</Item>
 	);
 }

@@ -150,6 +150,7 @@ export function QuizQuestionList<T extends QuizQuestion>({
 	children,
 	selector,
 	expanded,
+	single,
 	showAnswers = true,
 }: {
 	quiz: T[];
@@ -157,6 +158,7 @@ export function QuizQuestionList<T extends QuizQuestion>({
 	children?: (question: T) => React.ReactNode;
 	selector?: (question: T) => React.ReactNode;
 	expanded?: boolean;
+	single?: boolean;
 	showAnswers?: boolean;
 }) {
 	if (quiz.length === 0) {
@@ -179,8 +181,12 @@ export function QuizQuestionList<T extends QuizQuestion>({
 		? quiz.map((question) => question.id)
 		: undefined;
 
+	const accordionProps = single
+		? ({ type: "single", collapsible: true } as const)
+		: ({ type: "multiple", defaultValue: expandedItems } as const);
+
 	return (
-		<Accordion type="multiple" defaultValue={expandedItems}>
+		<Accordion {...accordionProps}>
 			{quiz.map((question, index) => (
 				<AccordionItem key={question.id} value={question.id}>
 					<AccordionTrigger
@@ -239,13 +245,15 @@ export function QuizList({
 	quiz,
 	children,
 	selector,
+	single,
 }: {
 	quiz: Quiz[];
+	single?: boolean;
 	children?: (question: Quiz) => React.ReactNode;
 	selector?: (question: Quiz) => React.ReactNode;
 }) {
 	return (
-		<QuizQuestionList quiz={quiz} selector={selector}>
+		<QuizQuestionList quiz={quiz} selector={selector} single={single}>
 			{children}
 		</QuizQuestionList>
 	);

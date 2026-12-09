@@ -5,6 +5,7 @@ import type { QuizMessage } from "backend/config";
 import { useState } from "react";
 import { QuizList } from "@/components/custom/quiz";
 import { Button } from "@/components/ui/button";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
 	Dialog,
@@ -69,17 +70,20 @@ export function QuizPicker({
 						Choose the questions to send to the student in this session.
 					</DialogDescription>
 				</DialogHeader>
-				<QuizList
-					quiz={questions}
-					selector={(question) => (
-						<Checkbox
-							id={question.id}
-							aria-label={question.question}
-							checked={selected.includes(question.id)}
-							onCheckedChange={(checked) => toggle(question.id, !!checked)}
-						/>
-					)}
-				/>
+				<ScrollArea className="h-80">
+					<QuizList
+						single
+						quiz={questions}
+						selector={(question) => (
+							<Checkbox
+								id={question.id}
+								aria-label={question.question}
+								checked={selected.includes(question.id)}
+								onCheckedChange={(checked) => toggle(question.id, !!checked)}
+							/>
+						)}
+					/>
+				</ScrollArea>
 				<DialogFooter>
 					<DialogClose asChild>
 						<Button variant="secondary">Close</Button>
