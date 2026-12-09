@@ -1,8 +1,6 @@
 import z from "zod";
 
 export const meetingSummarySchema = z.object({
-	title: z.string(),
-
 	voiceBalance: z.object({
 		teacherPercentage: z.number().min(0).max(100),
 		studentPercentage: z.number().min(0).max(100),

@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import z from "zod";
-import { summarizeTranscript } from "@/ai/summarize";
+import { type LessonContext, summarizeTranscript } from "@/ai/summarize";
 import { transcribeAudio, transcribeAudioChunk } from "@/ai/transcribe";
 import { notifySlotSummary } from "@/chat/notify";
 import { schema } from "@/db";
@@ -32,6 +32,49 @@ type TranscriptSegment = {
 };
 
 const videoIndex = z.number().int().min(0).default(0);
+
+// Previous summary plus the real lesson data, so the AI summary is grounded in the actual lesson.
+async function getSummaryContext(id: string, tag: string) {
+	const slot = await tryAPI(
+		tag,
+		db.query.slot.findFirst({
+			where: { id },
+			columns: { summary: true },
+			with: {
+				lesson: {
+					columns: { name: true, description: true, program: true, quiz: true },
+				},
+				student: { with: { user: { columns: { name: true } } } },
+				teacher: { with: { user: { columns: { name: true } } } },
+			},
+		}),
+	);
+
+	const programId = slot?.lesson?.program;
+	const program = programId
+		? await getAPI(
+				`${tag}-program`,
+				db.query.program.findFirst({
+					where: { id: programId },
+					columns: { name: true },
+				}),
+				null,
+			)
+		: null;
+
+	const lesson: LessonContext | undefined = slot?.lesson
+		? {
+				lessonName: slot.lesson.name,
+				lessonDescription: slot.lesson.description,
+				programName: program?.name,
+				studentName: slot.student?.user?.name,
+				teacherName: slot.teacher?.user?.name,
+				quizQuestions: slot.lesson.quiz?.map((item) => item.question),
+			}
+		: undefined;
+
+	return { previous: slot?.summary, lesson };
+}
 
 async function getMissingTranscripts(id: string, keys: string[]) {
 	const missing: string[] = [];
@@ -242,17 +285,14 @@ export const mediaRouter = {
 				)
 				.join("\n");
 
-			const previous = await tryAPI(
+			const { previous, lesson } = await getSummaryContext(
+				input.id,
 				"db-media-summarize-previous-slot",
-				db.query.slot.findFirst({
-					where: { id: input.id },
-					columns: { summary: true },
-				}),
 			);
 
 			const summary = await tryAPI(
 				"ai-summarize-transcript",
-				summarizeTranscript(transcript, previous?.summary),
+				summarizeTranscript(transcript, previous, lesson),
 			);
 			const outputKey = `${input.id}/summary/main.json`;
 
@@ -308,17 +348,14 @@ export const mediaRouter = {
 					`Transcript chunks not found for ${input.id}`,
 				);
 
-			const previous = await tryAPI(
+			const { previous, lesson } = await getSummaryContext(
+				input.id,
 				"db-media-summarize-chunks-previous-slot",
-				db.query.slot.findFirst({
-					where: { id: input.id },
-					columns: { summary: true },
-				}),
 			);
 
 			const summary = await tryAPI(
 				"ai-summarize-transcript-chunks",
-				summarizeTranscript(transcript, previous?.summary),
+				summarizeTranscript(transcript, previous, lesson),
 			);
 			const outputKey = `${input.id}/summary/chunks.json`;
 
@@ -394,17 +431,14 @@ export const mediaRouter = {
 					`Transcript chunks not found for ${input.id}`,
 				);
 
-			const previous = await tryAPI(
+			const { previous, lesson } = await getSummaryContext(
+				input.id,
 				"db-media-summarize-all-previous-slot",
-				db.query.slot.findFirst({
-					where: { id: input.id },
-					columns: { summary: true },
-				}),
 			);
 
 			const summary = await tryAPI(
 				"ai-summarize-transcript-all",
-				summarizeTranscript(transcript, previous?.summary),
+				summarizeTranscript(transcript, previous, lesson),
 			);
 
 			await tryAPI(

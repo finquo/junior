@@ -1,4 +1,5 @@
 import { call } from "@orpc/server";
+import { googleFonts } from "@takumi-rs/helpers";
 import { analyticsRouter } from "backend/api";
 import { getPDF } from "@/components/pdf";
 import { PdfcnThemeProvider } from "@/components/pdf/theme-provider";
@@ -7,6 +8,10 @@ import {
 	SLOT_REPORT_LOGO_SRC,
 	SlotSummaryReport,
 } from "../_components/slot-summary-report";
+import {
+	SLOT_REPORT_FONT_FAMILIES,
+	SLOT_REPORT_FONTS,
+} from "../_components/theme";
 
 export const dynamic = "force-dynamic";
 
@@ -21,7 +26,7 @@ export async function GET(
 		SLOT_REPORT_LOGO_SRC,
 		`${protocol}//${socials.domain}`,
 	);
-	const [data, logo] = await Promise.all([
+	const [data, logo, fonts] = await Promise.all([
 		call(analyticsRouter.slotReport, { id }, {}),
 		fetch(logoUrl).then((res) => {
 			if (!res.ok) {
@@ -31,12 +36,15 @@ export async function GET(
 			}
 			return res.arrayBuffer();
 		}),
+		googleFonts(SLOT_REPORT_FONTS),
 	]);
 	return await getPDF(
 		<PdfcnThemeProvider theme={undefined}>
 			<SlotSummaryReport data={data} />
 		</PdfcnThemeProvider>,
 		{
+			fonts,
+			fontFamilies: [...SLOT_REPORT_FONT_FAMILIES, "sans-serif"],
 			margin: 0,
 			images: [{ src: SLOT_REPORT_LOGO_SRC, data: logo }],
 		},

@@ -70,3 +70,15 @@ export const formatSeconds = (seconds: number) => {
 	const minutes = `${Math.floor(seconds / 60)} min`;
 	return rest ? `${minutes} ${rest} sec` : minutes;
 };
+
+/** "12m 27s" for a seconds count. */
+export const formatMinutesSeconds = (seconds: number) =>
+	`${Math.floor(seconds / 60)}m ${Math.round(seconds % 60)}s`;
+
+/** "1 hr 10 min", "1 hr" or "45 min" for a minutes count. */
+export const formatHoursMinutes = (minutes: number) => {
+	const hours = Math.floor(minutes / 60);
+	const rest = minutes % 60;
+	if (hours === 0) return `${rest} min`;
+	return rest ? `${hours} hr ${rest} min` : `${hours} hr`;
+};
