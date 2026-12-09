@@ -3,6 +3,7 @@ import z from "zod";
 import { type LessonContext, summarizeTranscript } from "@/ai/summarize";
 import { transcribeAudio, transcribeAudioChunk } from "@/ai/transcribe";
 import { notifySlotSummary } from "@/chat/notify";
+import { SummaryTemplate } from "@/chat/template/summary";
 import { schema } from "@/db";
 import {
 	byNumber,
@@ -515,6 +516,75 @@ export const mediaRouter = {
 
 			return { link };
 		}),
+
+	sendSummaryPdf: getRolesProcedure(["admin", "scheduler"])
+		.input(
+			z.object({
+				id: z.string().min(1),
+				source: z.enum(["main", "chunks"]).optional(),
+			}),
+		)
+		.handler(async ({ input, context }) => {
+			// Demo sandbox. Remove this branch before deploying.
+			if (input.id === "demo") {
+				const link = appOrigin(context.req.url, "/analytics/slots/demo");
+
+				await tryAPI(
+					"whatsapp-send-summary-pdf-demo",
+					SummaryTemplate("919846101882", {
+						link,
+						fileName: "Demo - Session Summary.pdf",
+					}),
+				);
+
+				return { link };
+			}
+
+			const slot = await tryAPI(
+				"db-media-send-summary-pdf-slot",
+				db.query.slot.findFirst({
+					where: MapRole(context.role, {
+						admin: { id: input.id },
+						scheduler: { id: input.id, schedulerId: context.user.id },
+					}),
+					with: {
+						student: {
+							with: { user: { columns: { name: true, phoneNumber: true } } },
+						},
+					},
+				}),
+			);
+
+			if (!slot) throw getError("NOT_FOUND", "Session not found");
+
+			const isChunks = input.source === "chunks";
+
+			const summaryMeta = await getMediaMeta(
+				`${input.id}/summary/${isChunks ? "chunks" : "main"}.json`,
+			);
+			if (!summaryMeta)
+				throw getError("NOT_FOUND", "Summary not generated yet");
+
+			const student = slot.student?.user;
+			if (!student) throw getError("NOT_FOUND", "Student not found");
+
+			if (!student.phoneNumber) {
+				throw getError("BAD_REQUEST", "Student has no phone number");
+			}
+
+			const link = appOrigin(context.req.url, `/analytics/slots/${input.id}`);
+
+			await tryAPI(
+				"whatsapp-send-summary-pdf",
+				SummaryTemplate(student.phoneNumber.replace(/\D/g, ""), {
+					link,
+					fileName: `${student.name} - Session Summary.pdf`,
+				}),
+			);
+
+			return { link };
+		}),
+
 	summarizeRaw: getRolesProcedure(["admin", "scheduler"])
 		.input(z.object({ text: z.string().min(1) }))
 		.handler(({ input }) =>

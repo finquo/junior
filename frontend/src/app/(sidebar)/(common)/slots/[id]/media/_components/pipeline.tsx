@@ -72,6 +72,7 @@ import { api, refetchAPIs } from "@/hooks/api";
 import { MutationButton } from "@/hooks/button";
 import { RenderWhenRole } from "@/hooks/role";
 import type { API_Returns } from "@/lib/api";
+import { SendPdfButton } from "./send-pdf-button";
 
 type SlotData = NonNullable<API_Returns["core"]["slot"]["get"]>;
 type MediaData = API_Returns["media"]["meta"];
@@ -946,11 +947,18 @@ export function MediaPipeline({
 										title="Send Report to Student"
 										description="Sends the report link to the student's phone."
 										actions={
-											<SendToParentButton
-												id={id}
-												source="chunks"
-												disabled={!media.chunkSummary}
-											/>
+											<>
+												<SendToParentButton
+													id={id}
+													source="chunks"
+													disabled={!media.chunkSummary}
+												/>
+												<SendPdfButton
+													id={id}
+													source="chunks"
+													disabled={!media.chunkSummary}
+												/>
+											</>
 										}
 									/>
 								</Timeline>
