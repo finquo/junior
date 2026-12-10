@@ -9,6 +9,9 @@ import {
 	CctvIcon,
 	CctvOffIcon,
 	ChevronDownIcon,
+	EllipsisVerticalIcon,
+	EyeIcon,
+	EyeOffIcon,
 	ImageIcon,
 	ImageOffIcon,
 	InfoIcon,
@@ -60,6 +63,11 @@ import {
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Spinner } from "@/components/ui/spinner";
+import {
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 import { ChatDrawer } from "./chat-drawer";
@@ -178,6 +186,8 @@ function CallView({
 	>(null);
 	const [feedbackOpen, setFeedbackOpen] = useState(false);
 	const selfDrag = useDraggable();
+	const [selfHidden, setSelfHidden] = useState(false);
+	const [screenHidden, setScreenHidden] = useState(false);
 
 	if (call.isError) {
 		return (
@@ -235,7 +245,17 @@ function CallView({
 			}))
 		: [{ label: "No microphone found", disabled: true }];
 
+	const tileHidden = selfHidden || (call.isScreensharing && screenHidden);
+
 	const cameraActions: MenuAction[] = [
+		{
+			label: tileHidden ? "Show my video" : "Hide my video",
+			icon: tileHidden ? <EyeIcon /> : <EyeOffIcon />,
+			onSelect: () => {
+				setSelfHidden(!tileHidden);
+				setScreenHidden(false);
+			},
+		},
 		{
 			label: "Flip camera",
 			icon: <SwitchCameraIcon />,
@@ -319,11 +339,21 @@ function CallView({
 				>
 					<Frame
 						className={cn(
-							"call-screenshare w-64 overflow-hidden p-0 shadow-lg",
-							!call.isScreensharing && "hidden",
+							"call-screenshare relative w-64 select-none overflow-hidden p-0 shadow-lg",
+							(!call.isScreensharing || screenHidden) && "hidden",
 						)}
 					>
 						<LocalScreenShareComponent ref={call.ScreenshareRef} />
+						<Button
+							variant="outline"
+							size="icon-sm"
+							className="absolute top-2 right-2 opacity-70"
+							aria-label="Hide my screen"
+							onPointerDown={(event) => event.stopPropagation()}
+							onClick={() => setScreenHidden(true)}
+						>
+							<EyeOffIcon />
+						</Button>
 					</Frame>
 
 					{call.myself && (
@@ -334,12 +364,13 @@ function CallView({
 							role={call.role}
 							avatar={avatar}
 							self
-							className="min-w-64 shadow-lg"
+							onHide={() => setSelfHidden(true)}
+							className={cn("min-w-64 shadow-lg", selfHidden && "hidden")}
 						/>
 					)}
 				</div>
 
-				<div className="absolute bottom-8 left-1/2 z-10 flex w-screen -translate-x-1/2 flex-wrap justify-center gap-2 px-2">
+				<div className="absolute bottom-2 left-1/2 z-10 flex w-screen -translate-x-1/2 flex-wrap justify-center gap-2 px-1 md:bottom-8">
 					<ButtonGroup
 						style={
 							call.isAudioOn
@@ -352,22 +383,32 @@ function CallView({
 								: undefined
 						}
 					>
-						<Button
-							variant={call.isAudioOn ? "default" : "outline"}
-							size={controlSize}
-							onClick={() => void call.toggleMicrophone()}
-						>
-							{call.isAudioOn ? <MicIcon /> : <MicOffIcon />}
-							{call.isAudioOn ? "Microphone on" : "Microphone off"}
-						</Button>
+						<Tooltip>
+							<TooltipTrigger asChild>
+								<Button
+									variant={call.isAudioOn ? "default" : "outlier"}
+									size={controlSize}
+									onClick={() => void call.toggleMicrophone()}
+								>
+									{call.isAudioOn ? <MicIcon /> : <MicOffIcon />}
+									<span className="sr-only md:not-sr-only">
+										{call.isAudioOn ? "Microphone on" : "Microphone off"}
+									</span>
+								</Button>
+							</TooltipTrigger>
+							<TooltipContent>
+								{call.isAudioOn ? "Microphone on" : "Microphone off"}
+							</TooltipContent>
+						</Tooltip>
 						<DropdownMenu>
 							<DropdownMenuTrigger asChild>
 								<Button
-									variant={call.isAudioOn ? "default" : "outline"}
+									className="ps-0.5 pe-2"
+									variant={call.isAudioOn ? "default" : "outlier"}
 									size={controlSize}
 									aria-label={`${call.isAudioOn ? "Microphone on" : "Microphone off"} more actions`}
 								>
-									<ChevronDownIcon />
+									<EllipsisVerticalIcon />
 								</Button>
 							</DropdownMenuTrigger>
 							<DropdownMenuContent align="end">
@@ -384,22 +425,32 @@ function CallView({
 						</DropdownMenu>
 					</ButtonGroup>
 					<ButtonGroup>
-						<Button
-							variant={call.isVideoOn ? "default" : "outline"}
-							size={controlSize}
-							onClick={() => void call.setCameraOn(!call.isVideoOn)}
-						>
-							{call.isVideoOn ? <VideoIcon /> : <VideoOffIcon />}
-							{call.isVideoOn ? "Camera on" : "Camera off"}
-						</Button>
+						<Tooltip>
+							<TooltipTrigger asChild>
+								<Button
+									variant={call.isVideoOn ? "default" : "outlier"}
+									size={controlSize}
+									onClick={() => void call.setCameraOn(!call.isVideoOn)}
+								>
+									{call.isVideoOn ? <VideoIcon /> : <VideoOffIcon />}
+									<span className="sr-only md:not-sr-only">
+										{call.isVideoOn ? "Camera on" : "Camera off"}
+									</span>
+								</Button>
+							</TooltipTrigger>
+							<TooltipContent>
+								{call.isVideoOn ? "Camera on" : "Camera off"}
+							</TooltipContent>
+						</Tooltip>
 						<DropdownMenu>
 							<DropdownMenuTrigger asChild>
 								<Button
-									variant={call.isVideoOn ? "default" : "outline"}
+									className="ps-0.5 pe-2"
+									variant={call.isVideoOn ? "default" : "outlier"}
 									size={controlSize}
 									aria-label={`${call.isVideoOn ? "Camera on" : "Camera off"} more actions`}
 								>
-									<ChevronDownIcon />
+									<EllipsisVerticalIcon />
 								</Button>
 							</DropdownMenuTrigger>
 							<DropdownMenuContent align="end">
@@ -416,57 +467,114 @@ function CallView({
 							</DropdownMenuContent>
 						</DropdownMenu>
 					</ButtonGroup>
-					<Button
-						size={controlSize}
-						variant={call.isScreensharing ? "default" : "outline"}
-						disabled={call.screensharePending}
-						aria-busy={call.screensharePending || undefined}
-						onClick={() => void call.toggleScreenshare()}
-					>
-						{call.screensharePending ? (
-							<Spinner />
-						) : call.isScreensharing ? (
-							<MonitorDot />
-						) : (
-							<MonitorOff />
+					<ButtonGroup>
+						<Tooltip>
+							<TooltipTrigger asChild>
+								<Button
+									size={controlSize}
+									variant={call.isScreensharing ? "default" : "outlier"}
+									disabled={call.screensharePending}
+									aria-busy={call.screensharePending || undefined}
+									onClick={() => {
+										setScreenHidden(false);
+										void call.toggleScreenshare();
+									}}
+								>
+									{call.screensharePending ? (
+										<Spinner />
+									) : call.isScreensharing ? (
+										<MonitorDot />
+									) : (
+										<MonitorOff />
+									)}
+									<span className="sr-only md:not-sr-only">
+										{call.isScreensharing
+											? "Screen sharing on"
+											: "Screen sharing off"}
+									</span>
+								</Button>
+							</TooltipTrigger>
+							<TooltipContent>
+								{call.isScreensharing
+									? "Screen sharing on"
+									: "Screen sharing off"}
+							</TooltipContent>
+						</Tooltip>
+						{call.isScreensharing && (
+							<DropdownMenu>
+								<DropdownMenuTrigger asChild>
+									<Button
+										className="ps-0.5 pe-2"
+										size={controlSize}
+										aria-label="Screen sharing more actions"
+									>
+										<EllipsisVerticalIcon />
+									</Button>
+								</DropdownMenuTrigger>
+								<DropdownMenuContent align="end">
+									<DropdownMenuItem
+										onSelect={() => {
+											setScreenHidden(!screenHidden);
+											if (screenHidden) setSelfHidden(false);
+										}}
+									>
+										{screenHidden ? <EyeIcon /> : <EyeOffIcon />}
+										{screenHidden ? "Show my screen" : "Hide my screen"}
+									</DropdownMenuItem>
+								</DropdownMenuContent>
+							</DropdownMenu>
 						)}
-						{call.isScreensharing ? "Screen sharing on" : "Screen sharing off"}
-					</Button>
+					</ButtonGroup>
 					{canRecord && (
-						<Button
-							size={controlSize}
-							variant={call.isRecording ? "default" : "outline"}
-							disabled={call.recordingPending}
-							aria-busy={call.recordingPending || undefined}
-							onClick={() => void call.toggleRecording()}
-						>
-							{call.recordingPending ? (
-								<Spinner />
-							) : call.isRecording ? (
-								<CctvIcon />
-							) : (
-								<CctvOffIcon />
-							)}
-							{call.isRecording ? "Recording on" : "Recording off"}
-						</Button>
+						<Tooltip>
+							<TooltipTrigger asChild>
+								<Button
+									size={controlSize}
+									variant={call.isRecording ? "default" : "outlier"}
+									disabled={call.recordingPending}
+									aria-busy={call.recordingPending || undefined}
+									onClick={() => void call.toggleRecording()}
+								>
+									{call.recordingPending ? (
+										<Spinner />
+									) : call.isRecording ? (
+										<CctvIcon />
+									) : (
+										<CctvOffIcon />
+									)}
+									<span className="sr-only md:not-sr-only">
+										{call.isRecording ? "Recording on" : "Recording off"}
+									</span>
+								</Button>
+							</TooltipTrigger>
+							<TooltipContent>
+								{call.isRecording ? "Recording on" : "Recording off"}
+							</TooltipContent>
+						</Tooltip>
 					)}
 					<ButtonGroup>
-						<Button
-							variant="outline"
-							size={controlSize}
-							onClick={() => setDrawer("chat")}
-						>
-							<MessageSquareIcon />
-							Chat
-						</Button>
+						<Tooltip>
+							<TooltipTrigger asChild>
+								<Button
+									variant="outlier"
+									size={controlSize}
+									onClick={() => setDrawer("chat")}
+								>
+									<MessageSquareIcon />
+									<span className="sr-only md:not-sr-only">Chat</span>
+								</Button>
+							</TooltipTrigger>
+							<TooltipContent>Chat</TooltipContent>
+						</Tooltip>
 						<DropdownMenu>
 							<DropdownMenuTrigger asChild>
 								<Button
-									variant="outline"
+									className="ps-0.5 pe-2"
+									variant="outlier"
 									size={controlSize}
 									aria-label="Chat more actions"
 								>
-									<ChevronDownIcon />
+									<EllipsisVerticalIcon />
 								</Button>
 							</DropdownMenuTrigger>
 							<DropdownMenuContent align="end">
@@ -503,12 +611,19 @@ function CallView({
 					/>
 					{canEndMeeting && (
 						<Dialog>
-							<DialogTrigger asChild>
-								<Button size={controlSize} variant="destructive">
-									<PhoneOffIcon />
-									End for all
-								</Button>
-							</DialogTrigger>
+							<Tooltip>
+								<TooltipTrigger asChild>
+									<DialogTrigger asChild>
+										<Button size={controlSize} variant="destructive">
+											<PhoneOffIcon />
+											<span className="sr-only md:not-sr-only">
+												End for all
+											</span>
+										</Button>
+									</DialogTrigger>
+								</TooltipTrigger>
+								<TooltipContent>End for all</TooltipContent>
+							</Tooltip>
 							<DialogContent>
 								<DialogHeader>
 									<DialogTitle>End meeting for all?</DialogTitle>
@@ -519,8 +634,16 @@ function CallView({
 								</DialogHeader>
 								<DialogFooter>
 									<DialogClose asChild>
-										<Button variant="outline">Cancel</Button>
+										<Button className="me-auto" variant="outline">
+											Cancel
+										</Button>
 									</DialogClose>
+									<Button
+										variant="outline"
+										onClick={() => void call.leaveMeeting()}
+									>
+										Leave
+									</Button>
 									<Button
 										variant="destructive"
 										onClick={() => void call.endMeeting()}
@@ -532,12 +655,17 @@ function CallView({
 						</Dialog>
 					)}
 					<Dialog>
-						<DialogTrigger asChild>
-							<Button size={controlSize} variant="destructive">
-								<LogOutIcon />
-								Leave
-							</Button>
-						</DialogTrigger>
+						<Tooltip>
+							<TooltipTrigger asChild>
+								<DialogTrigger asChild>
+									<Button size={controlSize} variant="destructive">
+										<LogOutIcon />
+										<span className="sr-only md:not-sr-only">Leave</span>
+									</Button>
+								</DialogTrigger>
+							</TooltipTrigger>
+							<TooltipContent>Leave</TooltipContent>
+						</Tooltip>
 						<DialogContent>
 							<DialogHeader>
 								<DialogTitle>Leave the meeting?</DialogTitle>
@@ -547,8 +675,18 @@ function CallView({
 							</DialogHeader>
 							<DialogFooter>
 								<DialogClose asChild>
-									<Button variant="outline">Stay</Button>
+									<Button className="me-auto" variant="outline">
+										Stay
+									</Button>
 								</DialogClose>
+								{canEndMeeting && (
+									<Button
+										variant="destructive"
+										onClick={() => void call.endMeeting()}
+									>
+										End for all
+									</Button>
+								)}
 								<Button
 									variant="destructive"
 									onClick={() => void call.leaveMeeting()}

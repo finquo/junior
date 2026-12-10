@@ -6,6 +6,7 @@ import {
 } from "@zoom/videosdk-react";
 import {
 	EllipsisIcon,
+	EyeOffIcon,
 	MicIcon,
 	MicOffIcon,
 	PinIcon,
@@ -166,6 +167,7 @@ export function VideoTile({
 	role,
 	avatar,
 	menu,
+	onHide,
 	self = false,
 	children,
 }: {
@@ -176,6 +178,7 @@ export function VideoTile({
 	role?: string;
 	avatar?: string;
 	menu?: TileMenu;
+	onHide?: () => void;
 	self?: boolean;
 	children?: ReactElement;
 }) {
@@ -187,7 +190,7 @@ export function VideoTile({
 	const mirrorStyle = self ? { transform: "scaleX(-1)" } : undefined;
 
 	return (
-		<Frame className={cn("overflow-hidden p-0", className)}>
+		<Frame className={cn("select-none overflow-hidden p-0", className)}>
 			<div className="relative aspect-video">
 				<VideoPlayerContainerComponent style={mirrorStyle}>
 					<VideoPlayerComponent user={user} />
@@ -196,7 +199,7 @@ export function VideoTile({
 					<div className="absolute inset-0">
 						<div className="flex size-full flex-row items-center justify-center gap-3">
 							<Avatar size="lg">
-								<AvatarImage src={avatar} alt={name} />
+								<AvatarImage src={avatar} alt={name} draggable={false} />
 								<AvatarFallback>{getInitials(name)}</AvatarFallback>
 							</Avatar>
 							<TileLabel user={user} role={role} />
@@ -208,6 +211,18 @@ export function VideoTile({
 					{showInlineLabel && <TileLabel user={user} role={role} inline />}
 				</Badge>
 				{menu && <RemoteUserMenu user={user} menu={menu} />}
+				{onHide && (
+					<Button
+						variant="outline"
+						size="icon-sm"
+						className="absolute top-2 right-2 opacity-70"
+						aria-label="Hide my video"
+						onPointerDown={(event) => event.stopPropagation()}
+						onClick={onHide}
+					>
+						<EyeOffIcon />
+					</Button>
+				)}
 			</div>
 			{children}
 		</Frame>

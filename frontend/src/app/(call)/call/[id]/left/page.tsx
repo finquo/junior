@@ -34,7 +34,7 @@ export default function Page() {
 						You can rejoin as long as the meeting is still live.
 					</CardDescription>
 				</CardHeader>
-				<CardFooter className="justify-end">
+				<CardFooter className="flex-wrap justify-center md:justify-end">
 					{id && (
 						<FeedbackDialog type="join" reference={`slot:${id}`}>
 							<Button variant="outline">
