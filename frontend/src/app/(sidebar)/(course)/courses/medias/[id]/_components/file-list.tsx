@@ -2,8 +2,8 @@
 
 import { useMutation } from "@tanstack/react-query";
 import {
+	ArrowUpRightIcon,
 	DownloadIcon,
-	ExternalLinkIcon,
 	FileIcon,
 	FileJsonIcon,
 	Trash2Icon,
@@ -156,7 +156,7 @@ function CourseVideoFileItem({
 								onClick={() => mutate({ videoId, path: file.path })}
 								aria-label={`Open ${name}`}
 							>
-								<ExternalLinkIcon />
+								<ArrowUpRightIcon />
 							</Button>
 						)}
 					/>

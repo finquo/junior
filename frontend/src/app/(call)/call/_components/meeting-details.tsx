@@ -37,6 +37,7 @@ import { FetchLesson } from "@/hooks/lesson";
 import { FetchUser } from "@/hooks/user";
 import type { API_Returns } from "@/lib/api";
 import { snakeToTitleCase } from "@/lib/utils";
+import { LessonFileDownloads } from "./lesson-files";
 
 type SlotData = NonNullable<API_Returns["core"]["slot"]["get"]>;
 
@@ -185,6 +186,8 @@ function DetailsContent({ data }: { data: SlotData }) {
 						)}
 					</FetchLesson>
 				</a>
+
+				{data.lessonId && <LessonFileDownloads lessonId={data.lessonId} />}
 
 				<DetailRow
 					icon={<CalendarClockIcon />}

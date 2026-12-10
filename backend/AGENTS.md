@@ -57,6 +57,15 @@ The two groups are a deliberate split, not duplicates:
 
 - Return the whole table row (`...video`) from procedures instead of picking columns one by one, so a new column reaches the frontend without an API edit. Strip only secrets (for example quiz answers).
 
+## Scripts (`script/`)
+
+- No CLI input: no `process.argv`, no flags, no prompts. Every input is a variable in the script.
+- Keep console output minimal: a short result such as `file uploaded` or `row created`.
+- Name by purpose (`*.test.ts` and `*.ignore.ts` are gitignored on purpose):
+  - testing something: `*.test.ts`
+  - temporary, throwaway work: `*.ignore.ts`
+  - might be useful again: a normal name
+
 ## Shared `utils` workspace package
 
 - The `utils` package is documented in `packages/AGENTS.md`. Import from `"utils"`; `tsdown` bundles it into backend output via `alwaysBundle: ["utils"]`, so edits are picked up on the next backend build.

@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { type ColumnDef, createColumnHelper } from "@tanstack/react-table";
+import { LESSON_FILES, LessonFileKindZod } from "backend/config";
 import {
 	ArrowUpRightIcon,
 	CheckIcon,
@@ -9,6 +10,7 @@ import {
 	PenIcon,
 	PlusIcon,
 	TrashIcon,
+	XIcon,
 } from "lucide-react";
 import Link from "next/link";
 import {
@@ -18,6 +20,7 @@ import {
 	Languages,
 } from "utils";
 import { CopyButton } from "@/components/copy";
+import { BadgeGroup } from "@/components/custom/badge-group";
 import { DataTable } from "@/components/data-table/data-table";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar";
@@ -154,6 +157,31 @@ function LessonActions({ lesson }: { lesson: LessonRecord }) {
 	);
 }
 
+function LessonFileBadges({ lessonId }: { lessonId: string }) {
+	const { data, isPending } = useQuery(
+		api.core.lesson.fileList.queryOptions(),
+	);
+
+	if (isPending) return <Skeleton className="h-4 w-32" />;
+
+	return (
+		<BadgeGroup>
+			{LessonFileKindZod.options.map((kind) => {
+				const uploaded = data?.[lessonId]?.includes(kind);
+				const variant = uploaded ? "success" : "outline";
+				const Icon = uploaded ? CheckIcon : XIcon;
+
+				return (
+					<Badge key={kind} variant={variant}>
+						<Icon />
+						{LESSON_FILES[kind].label}
+					</Badge>
+				);
+			})}
+		</BadgeGroup>
+	);
+}
+
 const columnHelper = createColumnHelper<DataTableFeatures, LessonRecord>();
 
 const columns: ColumnDef<DataTableFeatures, LessonRecord>[] =
@@ -268,6 +296,13 @@ const columns: ColumnDef<DataTableFeatures, LessonRecord>[] =
 				const val = getValue();
 				return val ? `${getDurationFromInterval(val)} mins` : null;
 			},
+		}),
+		columnHelper.display({
+			id: "files",
+			header: "Files",
+			enableSorting: false,
+			meta: { label: "Files" },
+			cell: ({ row }) => <LessonFileBadges lessonId={row.original.id} />,
 		}),
 		columnHelper.accessor("createdAt", {
 			id: "createdAt",

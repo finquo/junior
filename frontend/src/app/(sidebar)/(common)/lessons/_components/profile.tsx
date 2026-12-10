@@ -40,6 +40,7 @@ import type { API_Returns } from "@/lib/api";
 import { formatDate } from "@/lib/utils";
 import { DeleteLessonDialog } from "./delete-dialog";
 import { EditLessonDrawer } from "./edit-drawer";
+import { LessonFilesCard } from "./files";
 import { LessonQuizTab } from "./lesson-quiz";
 
 type LessonData = NonNullable<API_Returns["core"]["lesson"]["get"]>;
@@ -187,6 +188,8 @@ export function LessonProfile({ data }: { data: LessonData }) {
 								</ItemGroup>
 							</CardContent>
 						</Card>
+
+						<LessonFilesCard lessonId={data.id} />
 					</TabsContent>
 
 					<TabsContent value="quiz" className="flex flex-col gap-4">

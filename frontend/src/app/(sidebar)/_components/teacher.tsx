@@ -2,6 +2,7 @@
 
 import {
 	BookOpenCheckIcon,
+	BookOpenIcon,
 	CalendarFoldIcon,
 	CalendarHeartIcon,
 	CalendarX2Icon,
@@ -59,6 +60,11 @@ export function SidebarConfig({
 								api: api.sidebar.programs.queryOptions(),
 								getLink: (id) => `/programs/${id}`,
 							},
+						},
+						{
+							title: "Lessons",
+							url: "/lessons",
+							icon: <BookOpenIcon />,
 						},
 						{
 							title: "Courses",

@@ -36,10 +36,18 @@ export function AutoPlayBar({ videoId }: { videoId: string }) {
 			{(page) => {
 				const { module, previousVideo, nextVideo, continueVideo } =
 					findNeighbors(page.modules, videoId);
+				const isLastVideo = module?.videos.at(-1)?.id === videoId;
 				// The quiz comes right after the last video of its module.
 				const quizNext =
-					module?.videos.at(-1)?.id === videoId &&
+					isLastVideo &&
 					(module.quizState === "todo" || module.quizState === "retake");
+				const quizDone =
+					module?.quizState === "passed" || module?.quizState === "none";
+				const nextModule = module
+					? page.modules.find((item) => item.position === module.position + 1)
+					: undefined;
+				const nextModuleReady =
+					isLastVideo && quizDone && !!nextModule && !nextModule.locked;
 
 				return (
 					<>
@@ -88,7 +96,7 @@ export function AutoPlayBar({ videoId }: { videoId: string }) {
 									</Button>
 								</ModuleQuizDialog>
 							)}
-							{!quizNext && nextVideo && (
+							{!quizNext && !nextModuleReady && nextVideo && (
 								<Button
 									size="sm"
 									variant="neutral"
@@ -96,6 +104,19 @@ export function AutoPlayBar({ videoId }: { videoId: string }) {
 									render={<Link href={videoHref(nextVideo.id)} />}
 								>
 									Next video
+									<SkipForwardIcon />
+								</Button>
+							)}
+							{!quizNext && nextModuleReady && (
+								<Button
+									size="sm"
+									variant="neutral"
+									link
+									render={
+										<Link href={`/student/modules/${nextModule.id}` as "/"} />
+									}
+								>
+									Next module
 									<SkipForwardIcon />
 								</Button>
 							)}
