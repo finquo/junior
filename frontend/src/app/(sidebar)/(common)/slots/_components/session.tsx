@@ -2,10 +2,10 @@
 
 import { langFlag, langName } from "language-emoji";
 import {
+	ArrowUpRightIcon,
 	AudioLinesIcon,
 	CalendarClockIcon,
 	ClockIcon,
-	ExternalLinkIcon,
 	GraduationCapIcon,
 	LanguagesIcon,
 	ListChecksIcon,
@@ -150,7 +150,7 @@ function ParticipantItem({
 						<Button variant="ghost" size="sm" asChild>
 							<Link href={href as "/"}>
 								View
-								<ExternalLinkIcon />
+								<ArrowUpRightIcon />
 							</Link>
 						</Button>
 					</ItemActions>
@@ -411,7 +411,7 @@ export function SessionProfile({ data }: { data: SlotData }) {
 								<Button variant="outline" size="sm" asChild>
 									<Link href={`/lessons/${data.lessonId}` as "/"}>
 										Open Lesson
-										<ExternalLinkIcon />
+										<ArrowUpRightIcon />
 									</Link>
 								</Button>
 							</CardAction>

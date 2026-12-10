@@ -1,8 +1,8 @@
 "use client";
 
 import {
+	ArrowUpRightIcon,
 	CircleAlertIcon,
-	ExternalLinkIcon,
 	PenIcon,
 	PlayIcon,
 	TimerIcon,
@@ -82,7 +82,7 @@ export function VideoProfile({ data }: { data: VideoData }) {
 						</Button>
 						<Button variant="outline" asChild>
 							<Link href={`/courses/${data.course}` as "/"}>
-								<ExternalLinkIcon />
+								<ArrowUpRightIcon />
 								Course
 							</Link>
 						</Button>

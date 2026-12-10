@@ -3,7 +3,7 @@
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { type ColumnDef, createColumnHelper } from "@tanstack/react-table";
 import {
-	ExternalLinkIcon,
+	ArrowUpRightIcon,
 	MoreHorizontalIcon,
 	PenIcon,
 	PlayIcon,
@@ -88,7 +88,7 @@ function VideoActions({ video }: { video: VideoRecord }) {
 					</DropdownMenuItem>
 					<DropdownMenuItem asChild>
 						<Link href={videoHref}>
-							<ExternalLinkIcon />
+							<ArrowUpRightIcon />
 							View Video Page
 						</Link>
 					</DropdownMenuItem>

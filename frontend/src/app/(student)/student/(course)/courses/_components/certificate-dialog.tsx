@@ -10,7 +10,7 @@ import {
 	DialogTitle,
 	DialogTrigger,
 } from "design/ui/dialog";
-import { ExternalLinkIcon } from "lucide-react";
+import { ArrowUpRightIcon } from "lucide-react";
 
 export function CourseCertificateDialog({
 	enrollmentId,
@@ -43,7 +43,7 @@ export function CourseCertificateDialog({
 						}
 						nativeButton={false}
 					>
-						<ExternalLinkIcon />
+						<ArrowUpRightIcon />
 						Open in new tab
 					</Button>
 				</DialogFooter>

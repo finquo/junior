@@ -1,9 +1,9 @@
 "use client";
 
 import {
+	ArrowUpRightIcon,
 	BookOpenIcon,
 	CircleDollarSignIcon,
-	ExternalLinkIcon,
 	GraduationCapIcon,
 	HashIcon,
 	LayersIcon,
@@ -94,7 +94,7 @@ function StudentItem({ student }: { student: ProgramStudent }) {
 					{user?.email && <ItemDescription>{user.email}</ItemDescription>}
 				</ItemContent>
 				<ItemActions>
-					<ExternalLinkIcon />
+					<ArrowUpRightIcon />
 				</ItemActions>
 			</Link>
 		</Item>

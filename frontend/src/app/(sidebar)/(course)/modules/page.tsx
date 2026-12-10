@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { type ColumnDef, createColumnHelper } from "@tanstack/react-table";
 import {
-	ExternalLinkIcon,
+	ArrowUpRightIcon,
 	MoreHorizontalIcon,
 	PenIcon,
 	PlusIcon,
@@ -74,7 +74,7 @@ function ModuleActions({ module }: { module: ModuleRecord }) {
 				<DropdownMenuContent align="end">
 					<DropdownMenuItem asChild>
 						<Link href={`/modules/${module.id}` as "/"}>
-							<ExternalLinkIcon />
+							<ArrowUpRightIcon />
 							View Module Page
 						</Link>
 					</DropdownMenuItem>

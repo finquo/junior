@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { type ColumnDef, createColumnHelper } from "@tanstack/react-table";
 import { OrderStatusZod } from "backend/db";
 import {
-	ExternalLinkIcon,
+	ArrowUpRightIcon,
 	MoreHorizontalIcon,
 	PenIcon,
 	PlusIcon,
@@ -70,7 +70,7 @@ function MaterialActions({ material }: { material: MaterialRecord }) {
 			<DropdownMenuContent align="end">
 				<DropdownMenuItem asChild>
 					<Link href={`/materials/${material.id}` as "/"}>
-						<ExternalLinkIcon />
+						<ArrowUpRightIcon />
 						View Material
 					</Link>
 				</DropdownMenuItem>

@@ -5,7 +5,7 @@ import { type ColumnDef, createColumnHelper } from "@tanstack/react-table";
 import { PaymentMethodLabels } from "backend/config";
 import { format } from "date-fns";
 import {
-	ExternalLinkIcon,
+	ArrowUpRightIcon,
 	MoreHorizontalIcon,
 	PenIcon,
 	PlusIcon,
@@ -57,7 +57,7 @@ function PaymentActions({ payment }: { payment: PaymentRecord }) {
 			<DropdownMenuContent align="end">
 				<DropdownMenuItem asChild>
 					<Link href={`/payments/${payment.id}` as "/"}>
-						<ExternalLinkIcon />
+						<ArrowUpRightIcon />
 						View Payment
 					</Link>
 				</DropdownMenuItem>

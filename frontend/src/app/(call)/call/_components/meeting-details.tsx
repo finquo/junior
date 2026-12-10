@@ -2,9 +2,9 @@
 
 import { useQuery } from "@tanstack/react-query";
 import {
+	ArrowUpRightIcon,
 	CalendarClockIcon,
 	ClockIcon,
-	ExternalLinkIcon,
 	GraduationCapIcon,
 	UserRoundIcon,
 } from "lucide-react";
@@ -296,7 +296,7 @@ export function MeetingDetails({
 				<DrawerFooter>
 					<Button asChild>
 						<a href={`/slots/${slotId}`} target="_blank" rel="noreferrer">
-							<ExternalLinkIcon />
+							<ArrowUpRightIcon />
 							Open Session Details
 						</a>
 					</Button>

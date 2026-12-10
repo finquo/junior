@@ -304,7 +304,7 @@ columnHelper.display({
       <DropdownMenuContent align="end">
         <DropdownMenuItem asChild>
           <Link href={`/medias/${row.original.slotId}` as "/"}>
-            <ExternalLinkIcon />
+            <ArrowUpRightIcon />
             Open Media
           </Link>
         </DropdownMenuItem>

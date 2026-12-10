@@ -3,10 +3,10 @@
 import { type Availability, dayKeys } from "backend/config";
 import { langFlag, langName } from "language-emoji";
 import {
+	ArrowUpRightIcon,
 	BriefcaseIcon,
 	CalendarDaysIcon,
 	CalendarIcon,
-	ExternalLinkIcon,
 	LanguagesIcon,
 	MoreHorizontalIcon,
 	PenIcon,
@@ -230,7 +230,7 @@ export function TeacherProfile({ data }: { data: TeacherData }) {
 														href={`/schedulers/${data.supervisorId}` as "/"}
 													>
 														View
-														<ExternalLinkIcon />
+														<ArrowUpRightIcon />
 													</Link>
 												</Button>
 											)}

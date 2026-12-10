@@ -4,12 +4,12 @@ import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
 import {
 	ArrowRightIcon,
+	ArrowUpRightIcon,
 	BookOpenCheckIcon,
 	BriefcaseBusinessIcon,
 	CalendarClockIcon,
 	CalendarHeartIcon,
 	ComponentIcon,
-	ExternalLinkIcon,
 	GraduationCapIcon,
 	PlusIcon,
 	TrophyIcon,
@@ -346,7 +346,7 @@ export default function Page() {
 					<FrameActions>
 						<Button asChild variant="outline" size="sm">
 							<Link href="/users">
-								<ExternalLinkIcon />
+								<ArrowUpRightIcon />
 								All Users
 							</Link>
 						</Button>
@@ -381,7 +381,7 @@ export default function Page() {
 										{path && (
 											<Button asChild variant="ghost" size="icon-sm">
 												<Link href={path}>
-													<ExternalLinkIcon />
+													<ArrowUpRightIcon />
 												</Link>
 											</Button>
 										)}

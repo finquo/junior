@@ -3,10 +3,10 @@
 import { format } from "date-fns";
 import { langFlag, langName } from "language-emoji";
 import {
+	ArrowUpRightIcon,
 	BookOpenIcon,
 	CalendarIcon,
 	ClockIcon,
-	ExternalLinkIcon,
 	VideoIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -187,7 +187,7 @@ export function SlotDetails({
 							<ItemActions>
 								<Button asChild variant="ghost" size="icon-sm">
 									<Link href={`/students/${slot.studentId}`}>
-										<ExternalLinkIcon />
+										<ArrowUpRightIcon />
 									</Link>
 								</Button>
 							</ItemActions>
@@ -217,7 +217,7 @@ export function SlotDetails({
 								<ItemActions>
 									<Button asChild variant="ghost" size="icon-sm">
 										<Link href={`/students/${slot.studentId}`}>
-											<ExternalLinkIcon />
+											<ArrowUpRightIcon />
 										</Link>
 									</Button>
 								</ItemActions>
@@ -255,7 +255,7 @@ export function SlotDetails({
 							<ItemActions>
 								<Button asChild variant="ghost" size="icon-sm">
 									<Link href={`/teachers/${slot.teacherId}`}>
-										<ExternalLinkIcon />
+										<ArrowUpRightIcon />
 									</Link>
 								</Button>
 							</ItemActions>
@@ -285,7 +285,7 @@ export function SlotDetails({
 								<ItemActions>
 									<Button asChild variant="ghost" size="icon-sm">
 										<Link href={`/teachers/${slot.teacherId}`}>
-											<ExternalLinkIcon />
+											<ArrowUpRightIcon />
 										</Link>
 									</Button>
 								</ItemActions>
@@ -326,7 +326,7 @@ export function SlotDetails({
 			{showLinkButton && (
 				<Button asChild className="mt-2 w-full">
 					<Link href={`/slots/${slot.id}`}>
-						<ExternalLinkIcon />
+						<ArrowUpRightIcon />
 						View Full Session Page
 					</Link>
 				</Button>

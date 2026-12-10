@@ -3,7 +3,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { type ColumnDef, createColumnHelper } from "@tanstack/react-table";
 import {
-	ExternalLinkIcon,
+	ArrowUpRightIcon,
+	CheckIcon,
 	MoreHorizontalIcon,
 	PenIcon,
 	PlusIcon,
@@ -85,7 +86,7 @@ function LessonActions({ lesson }: { lesson: LessonRecord }) {
 				<DropdownMenuContent align="end">
 					<DropdownMenuItem asChild>
 						<Link href={`/lessons/${lesson.id}` as "/"}>
-							<ExternalLinkIcon />
+							<ArrowUpRightIcon />
 							View Lesson Page
 						</Link>
 					</DropdownMenuItem>
@@ -316,12 +317,14 @@ export default function Page() {
 								<Spinner />
 							</Button>
 						)}
-						<Button asChild>
-							<Link href="/lessons/new">
-								<PlusIcon />
-								Create Lesson
-							</Link>
-						</Button>
+						<RenderWhenRole role={["admin", "scheduler"]}>
+							<Button asChild>
+								<Link href="/lessons/new">
+									<PlusIcon />
+									Create Lesson
+								</Link>
+							</Button>
+						</RenderWhenRole>
 					</ButtonGroup>
 				</FrameActions>
 			</FrameHeader>

@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { type ColumnDef, createColumnHelper } from "@tanstack/react-table";
 import {
-	ExternalLinkIcon,
+	ArrowUpRightIcon,
 	MoreHorizontalIcon,
 	PlusIcon,
 	UserIcon,
@@ -84,7 +84,7 @@ function SlotActions({ slot }: { slot: SlotRecord }) {
 			<DropdownMenuContent align="end">
 				<DropdownMenuItem asChild>
 					<Link href={`/slots/${slot.id}` as "/"}>
-						<ExternalLinkIcon />
+						<ArrowUpRightIcon />
 						View Session
 					</Link>
 				</DropdownMenuItem>

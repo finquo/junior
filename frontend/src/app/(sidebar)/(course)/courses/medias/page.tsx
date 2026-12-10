@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { type ColumnDef, createColumnHelper } from "@tanstack/react-table";
 import {
-	ExternalLinkIcon,
+	ArrowUpRightIcon,
 	FolderOpenIcon,
 	MoreHorizontalIcon,
 	PlayIcon,
@@ -75,7 +75,7 @@ function OpenVideoItem({
 			}
 			mutate={(mutate) => (
 				<DropdownMenuActionItem onClick={() => mutate({ videoId })}>
-					<ExternalLinkIcon />
+					<ArrowUpRightIcon />
 					Open
 				</DropdownMenuActionItem>
 			)}

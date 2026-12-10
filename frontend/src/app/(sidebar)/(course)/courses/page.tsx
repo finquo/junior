@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { type ColumnDef, createColumnHelper } from "@tanstack/react-table";
 import { langFlag, langName } from "language-emoji";
 import {
-	ExternalLinkIcon,
+	ArrowUpRightIcon,
 	MoreHorizontalIcon,
 	PenIcon,
 	PlusIcon,
@@ -142,7 +142,7 @@ function CourseActions({ course }: { course: CourseRecord }) {
 				<DropdownMenuContent align="end">
 					<DropdownMenuItem asChild>
 						<Link href={`/courses/${course.id}` as "/"}>
-							<ExternalLinkIcon />
+							<ArrowUpRightIcon />
 							View Course Page
 						</Link>
 					</DropdownMenuItem>

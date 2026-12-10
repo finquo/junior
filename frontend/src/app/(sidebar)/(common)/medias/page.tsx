@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { type ColumnDef, createColumnHelper } from "@tanstack/react-table";
 import {
-	ExternalLinkIcon,
+	ArrowUpRightIcon,
 	MoreHorizontalIcon,
 	TrashIcon,
 	VideoIcon,
@@ -102,7 +102,7 @@ const columns: ColumnDef<DataTableFeatures, LibraryRecord>[] =
 					<DropdownMenuContent align="end">
 						<DropdownMenuItem asChild>
 							<Link href={`/medias/${row.original.slotId}` as "/"}>
-								<ExternalLinkIcon />
+								<ArrowUpRightIcon />
 								Open Media
 							</Link>
 						</DropdownMenuItem>

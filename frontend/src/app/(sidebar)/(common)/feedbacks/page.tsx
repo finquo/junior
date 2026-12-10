@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { type ColumnDef, createColumnHelper } from "@tanstack/react-table";
 import { FeedbackStatusZod, FeedbackTypeZod } from "backend/db";
-import { ExternalLinkIcon, MoreHorizontalIcon, PlusIcon } from "lucide-react";
+import { ArrowUpRightIcon, MoreHorizontalIcon, PlusIcon } from "lucide-react";
 import Link from "next/link";
 import { getRelateTime } from "utils";
 import { DataTable } from "@/components/data-table/data-table";
@@ -156,7 +156,7 @@ const columns: ColumnDef<DataTableFeatures, FeedbackRecord>[] =
 					<DropdownMenuContent align="end">
 						<DropdownMenuItem asChild>
 							<Link href={`/feedbacks/${row.original.id}` as "/"}>
-								<ExternalLinkIcon />
+								<ArrowUpRightIcon />
 								View Feedback
 							</Link>
 						</DropdownMenuItem>

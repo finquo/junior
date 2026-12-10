@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { type ColumnDef, createColumnHelper } from "@tanstack/react-table";
 import {
-	ExternalLinkIcon,
+	ArrowUpRightIcon,
 	MoreHorizontalIcon,
 	PenIcon,
 	PlusIcon,
@@ -98,7 +98,7 @@ function StudentActions({ student }: { student: StudentRecord }) {
 			<DropdownMenuContent align="end">
 				<DropdownMenuItem asChild>
 					<Link href={`/students/${student.id}` as "/"}>
-						<ExternalLinkIcon />
+						<ArrowUpRightIcon />
 						View Profile
 					</Link>
 				</DropdownMenuItem>

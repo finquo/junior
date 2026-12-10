@@ -3,8 +3,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { type ColumnDef, createColumnHelper } from "@tanstack/react-table";
 import {
+	ArrowUpRightIcon,
 	BookOpenIcon,
-	ExternalLinkIcon,
 	MoreHorizontalIcon,
 	PenIcon,
 	PlusIcon,
@@ -129,7 +129,7 @@ function ProgramActions({ program }: { program: ProgramRecord }) {
 				<DropdownMenuContent align="end">
 					<DropdownMenuItem asChild>
 						<Link href={`/programs/${program.id}` as "/"}>
-							<ExternalLinkIcon />
+							<ArrowUpRightIcon />
 							View Program Page
 						</Link>
 					</DropdownMenuItem>

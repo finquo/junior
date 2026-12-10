@@ -4,8 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { type ColumnDef, createColumnHelper } from "@tanstack/react-table";
 import type { Availability } from "backend/config";
 import {
+	ArrowUpRightIcon,
 	CalendarIcon,
-	ExternalLinkIcon,
 	MoreHorizontalIcon,
 	PenIcon,
 	PlaneIcon,
@@ -110,7 +110,7 @@ function TeacherActions({ teacher }: { teacher: TeacherRecord }) {
 			<DropdownMenuContent align="end">
 				<DropdownMenuItem asChild>
 					<Link href={`/teachers/${teacher.id}` as "/"}>
-						<ExternalLinkIcon />
+						<ArrowUpRightIcon />
 						View Profile
 					</Link>
 				</DropdownMenuItem>

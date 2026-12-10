@@ -1,6 +1,6 @@
 "use client";
 
-import { ExternalLinkIcon, PenIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import { ArrowUpRightIcon, PenIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import Link from "next/link";
 import { getRelateTime } from "utils";
 import { CopyButton } from "@/components/copy";
@@ -47,7 +47,7 @@ export function ModuleProfile({ data }: { data: ModuleData }) {
 							</Button>
 							<Button variant="outline" asChild>
 								<Link href={`/courses/${data.course}` as "/"}>
-									<ExternalLinkIcon />
+									<ArrowUpRightIcon />
 									Course
 								</Link>
 							</Button>
