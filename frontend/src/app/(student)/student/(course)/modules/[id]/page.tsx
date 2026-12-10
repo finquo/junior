@@ -58,28 +58,32 @@ function ModulePoints({ module }: { module: Module }) {
 
 	return (
 		<>
-			<Attachment variant={videoTotal === videoPoints ? "main" : "main-muted"}>
-				<AttachmentMedia variant="icon">
-					<CirclePlayIcon />
-				</AttachmentMedia>
-				<AttachmentContent>
-					<AttachmentTitle>Videos</AttachmentTitle>
-					<AttachmentDescription>
-						{videoPoints}/{videoTotal} points
-					</AttachmentDescription>
-				</AttachmentContent>
-			</Attachment>
-			<Attachment variant={quizPoints === quizTotal ? "main" : "main-muted"}>
-				<AttachmentMedia variant="icon">
-					<BookOpenCheckIcon />
-				</AttachmentMedia>
-				<AttachmentContent>
-					<AttachmentTitle>Quiz</AttachmentTitle>
-					<AttachmentDescription>
-						{quizPoints}/{quizTotal} points
-					</AttachmentDescription>
-				</AttachmentContent>
-			</Attachment>
+			{module.videos.length > 0 && (
+				<Attachment variant={videoTotal === videoPoints ? "main" : "main-muted"}>
+					<AttachmentMedia variant="icon">
+						<CirclePlayIcon />
+					</AttachmentMedia>
+					<AttachmentContent>
+						<AttachmentTitle>Videos</AttachmentTitle>
+						<AttachmentDescription>
+							{videoPoints}/{videoTotal} points
+						</AttachmentDescription>
+					</AttachmentContent>
+				</Attachment>
+			)}
+			{module.quiz.length > 0 && (
+				<Attachment variant={quizPoints === quizTotal ? "main" : "main-muted"}>
+					<AttachmentMedia variant="icon">
+						<BookOpenCheckIcon />
+					</AttachmentMedia>
+					<AttachmentContent>
+						<AttachmentTitle>Quiz</AttachmentTitle>
+						<AttachmentDescription>
+							{quizPoints}/{quizTotal} points
+						</AttachmentDescription>
+					</AttachmentContent>
+				</Attachment>
+			)}
 		</>
 	);
 }
@@ -141,7 +145,9 @@ export default function Page() {
 										videosAttended={videosAttended}
 									/>
 								)}
-								<ModulePoints module={module} />
+								{(module.videos.length > 0 || module.quiz.length > 0) && (
+									<ModulePoints module={module} />
+								)}
 							</CardContent>
 						</Card>
 						<Card>

@@ -51,7 +51,7 @@ export const buildSimpleSummaryMessage = ({
 	name,
 	reportLink,
 }: Parameters<typeof buildSummaryMessage>[0]) => {
-	const message = `Hi ${name}, your child's session summary is attached. Open it to see how the class went.`;
+	const message = `Hi ${name}, Today's session summary is attached. Open it to see how the class went.`;
 
 	return reportLink ? `${message} ${reportLink}` : message;
 };

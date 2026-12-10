@@ -6,7 +6,6 @@ import {
 	CollapsibleContent,
 	CollapsibleTrigger,
 } from "design/ui/collapsible";
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { API_Returns } from "@/lib/api";
 import {
@@ -18,6 +17,7 @@ import {
 	TimelineSeparator,
 	TimelineTitle,
 } from "../../../_components/timeline";
+import { ModuleQuizDialog } from "../courses/_components/quiz-item";
 import { VideoItem } from "../courses/_components/video-item";
 
 type Module = API_Returns["student"]["getCourseVideoGroups"][number];
@@ -62,12 +62,20 @@ export function ModuleTimeline({
 					<TimelineSeparator />
 					<TimelineHeader>
 						<TimelineTitle>
-							<Link
-								href={`/student/modules/${module.id}`}
-								className="block rounded-base focus-visible:outline-2"
+							<ModuleQuizDialog
+								courseId={courseId}
+								moduleId={module.id}
+								moduleUnlocked={!module.locked}
+								quiz={module.quiz}
+								videosAttended={module.videosCompleted}
 							>
-								Quiz
-							</Link>
+								<button
+									type="button"
+									className="block cursor-pointer rounded-base text-left focus-visible:outline-2"
+								>
+									Quiz
+								</button>
+							</ModuleQuizDialog>
 						</TimelineTitle>
 					</TimelineHeader>
 				</TimelineItem>

@@ -69,7 +69,7 @@ function CourseQuizForm({
 	);
 }
 
-function CourseQuizDialog({
+export function CourseQuizDialog({
 	courseId,
 	canAttempt,
 	quiz,

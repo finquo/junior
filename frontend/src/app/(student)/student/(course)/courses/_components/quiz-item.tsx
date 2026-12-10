@@ -73,7 +73,7 @@ function ModuleQuizForm({
 	);
 }
 
-function ModuleQuizDialog({
+export function ModuleQuizDialog({
 	courseId,
 	moduleId,
 	moduleUnlocked,
