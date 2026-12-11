@@ -276,6 +276,7 @@ export const StudentReport = ({ data }: { data: StudentReportData }) => {
 	const materialRows = materials.map((material) => ({
 		name: material.name,
 		order: material.order,
+		trackingId: material.trackingId ?? NOT_PROVIDED,
 		city: material.shippingAddress.city,
 		createdAt: formatDate(material.createdAt),
 	}));
@@ -607,6 +608,7 @@ export const StudentReport = ({ data }: { data: StudentReportData }) => {
 						columns={[
 							{ header: "Material", key: "name" },
 							{ align: "center", header: "Order", key: "order" },
+							{ header: "Tracking", key: "trackingId" },
 							{ header: "Shipped To", key: "city" },
 							{ header: "Ordered On", key: "createdAt" },
 						]}

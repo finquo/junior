@@ -59,6 +59,10 @@ export function MaterialProfile({ data }: { data: MaterialData }) {
 								</TableCell>
 							</TableRow>
 							<TableRow>
+								<TableCell>Tracking ID</TableCell>
+								<TableCell>{data.trackingId ?? null}</TableCell>
+							</TableRow>
+							<TableRow>
 								<TableCell>Scheduler</TableCell>
 								<TableCell>{data.scheduler?.user?.name ?? null}</TableCell>
 							</TableRow>

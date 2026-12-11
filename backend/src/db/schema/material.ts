@@ -19,6 +19,8 @@ export const material = pgTable("material", {
 	order: orderStatusEnum().notNull().default("packing"),
 	shippingAddress: jsonb().$type<Address>().notNull(),
 
+	trackingId: text(),
+
 	createdAt: createdAt(),
 	updatedAt: updatedAt(),
 });

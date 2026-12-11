@@ -80,6 +80,9 @@ export type GetFormZod<T extends ZodObject> = StandardSchemaV1<
 	unknown
 >;
 
+export const getFormZod = <T extends ZodObject>(schema: T) =>
+	schema as GetFormZod<T>;
+
 /** Video length in whole minutes, e.g. "12 min", or "< 1 min" under a minute. Null when not synced yet. */
 export const formatVideoDuration = (seconds: number | null) => {
 	if (seconds === null) return null;

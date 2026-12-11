@@ -188,6 +188,14 @@ const columns: ColumnDef<DataTableFeatures, MaterialRecord>[] =
 				<Badge variant="outline">{snakeToTitleCase(getValue())}</Badge>
 			),
 		}),
+		columnHelper.accessor("trackingId", {
+			id: "trackingId",
+			header: ({ column }) => (
+				<DataTableColumnHeader column={column} label="Tracking ID" />
+			),
+			enableSorting: true,
+			cell: ({ getValue }) => getValue() ?? null,
+		}),
 		columnHelper.display({
 			id: "scheduler",
 			header: () => "Scheduler",

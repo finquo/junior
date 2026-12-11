@@ -40,8 +40,7 @@ import { api } from "@/hooks/api";
 import { FetchLesson } from "@/hooks/lesson";
 import { RenderWhenRole, useHasRole } from "@/hooks/role";
 import type { API_Returns } from "@/lib/api";
-import type { GetFormZod } from "@/lib/utils";
-import { snakeToTitleCase } from "@/lib/utils";
+import { getFormZod, snakeToTitleCase } from "@/lib/utils";
 
 type MaterialListItem = API_Returns["core"]["material"]["list"][number];
 
@@ -87,13 +86,17 @@ export function MaterialForm({
 			programMaterialId: material?.programMaterialId ?? undefined,
 			schedulerId: isAdmin ? material?.schedulerId : undefined,
 			order: material?.order ?? "packing",
+			trackingId: material?.trackingId ?? undefined,
 			shippingAddress: material?.shippingAddress ?? {},
 		} as MaterialFormValues,
 		validators: {
-			onSubmit: materialFormSchema as GetFormZod<typeof materialFormSchema>,
+			onSubmit: getFormZod(materialFormSchema),
 		},
 		onSubmit: async ({ value }) => {
-			await onSubmit(value);
+			await onSubmit({
+				...value,
+				trackingId: value.trackingId?.trim() || null,
+			});
 		},
 	});
 
@@ -267,6 +270,25 @@ export function MaterialForm({
 									</SelectGroup>
 								</SelectContent>
 							</Select>
+							<FieldError errors={field.state.meta.errors} />
+						</Field>
+					)}
+				/>
+
+				<form.Field
+					name="trackingId"
+					children={(field) => (
+						<Field data-invalid={field.state.meta.errors.length > 0}>
+							<FieldLabel htmlFor={field.name}>Tracking ID</FieldLabel>
+							<Input
+								id={field.name}
+								name={field.name}
+								value={field.state.value}
+								onBlur={field.handleBlur}
+								onChange={(e) => field.handleChange(e.target.value)}
+								placeholder="Shipment tracking ID"
+								disabled={isPending}
+							/>
 							<FieldError errors={field.state.meta.errors} />
 						</Field>
 					)}
