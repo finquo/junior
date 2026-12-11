@@ -28,8 +28,8 @@ type State = "done" | "now" | "next" | "soon";
 
 // Colour is never the only signal: done has a tick, coming soon is dashed.
 const dotStyles: Record<State, string> = {
-	done: "bg-chart-5 text-black",
-	now: "bg-main text-main-foreground shadow-shadow",
+	done: "bg-main text-main-foreground",
+	now: "bg-chart-5 text-black",
 	next: "bg-background text-foreground",
 	soon: "border-dashed border-foreground/40 text-foreground/40",
 };
@@ -62,7 +62,8 @@ function getRowLabel(module: Module, state: State) {
 }
 
 function getLeftLabel(module: Module) {
-	if (module.videosLeft > 0) return `${module.videosLeft} left in this module`;
+	if (module.videosLeft > 0)
+		return `${module.videosLeft} video left in this module`;
 	if (module.quizState === "todo") return "Quiz left";
 	if (module.quizState === "retake") return "Retake the quiz";
 	if (module.quizState === "review") return "Quiz in review";
@@ -180,7 +181,7 @@ export function CourseRoadmap({
 				)}
 				<Collapsible open={open} onOpenChange={setOpen}>
 					<CollapsibleTrigger
-						render={<Button size="sm" variant="neutral" className="w-fit" />}
+						render={<Button size="sm" variant="default" className="w-fit" />}
 					>
 						{toggleLabel}
 						<ChevronDownIcon className={cn(open && "rotate-180")} />
