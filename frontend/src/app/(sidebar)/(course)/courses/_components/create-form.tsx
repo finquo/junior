@@ -47,7 +47,10 @@ const createCourseSchema = InsertCourseSchema.pick({
 	name: true,
 	description: true,
 	language: true,
-}).extend({ price: z.record(z.string(), z.string()) });
+}).extend({
+	price: z.record(z.string(), z.string()),
+	anchorPrice: z.record(z.string(), z.string()),
+});
 
 export function CreateCourseForm() {
 	const router = useRouter();
@@ -73,6 +76,7 @@ export function CreateCourseForm() {
 		defaultValues: {
 			language: "en-IN" as LanguageCodes,
 			price: {},
+			anchorPrice: {},
 		} as z.infer<typeof createCourseSchema>,
 		validators: {
 			onSubmit: createCourseSchema as GetFormZod<typeof createCourseSchema>,
@@ -83,12 +87,18 @@ export function CreateCourseForm() {
 					.filter(([, amount]) => amount.trim() !== "")
 					.map(([code, amount]) => [code, Number(amount)]),
 			);
+			const anchorPrice = Object.fromEntries(
+				Object.entries(value.anchorPrice)
+					.filter(([, amount]) => amount.trim() !== "")
+					.map(([code, amount]) => [code, Number(amount)]),
+			);
 
 			await mutateAsync({
 				name: value.name.trim(),
 				description: value.description?.trim() || undefined,
 				language: value.language,
 				price,
+				anchorPrice,
 			});
 		},
 	});
@@ -211,6 +221,46 @@ export function CreateCourseForm() {
 												onChange={(e) =>
 													field.handleChange({
 														...price,
+														[code]: e.target.value,
+													})
+												}
+												disabled={isPending}
+											/>
+										</Field>
+									))}
+								</FieldGroup>
+							</FieldSet>
+						);
+					}}
+				/>
+
+				<form.Field
+					name="anchorPrice"
+					children={(field) => {
+						const anchorPrice = field.state.value;
+						return (
+							<FieldSet>
+								<FieldLegend>Anchor Pricing</FieldLegend>
+								<FieldDescription>
+									Optional original price per country. Leave blank to unset.
+								</FieldDescription>
+								<FieldGroup>
+									{countryCodes.map((code) => (
+										<Field key={code}>
+											<FieldLabel htmlFor={`anchorPrice-${code}`}>
+												{`${getCountryName(code)} (${getCountryCurrencySymbol(code)})`}
+											</FieldLabel>
+											<Input
+												id={`anchorPrice-${code}`}
+												name={`anchorPrice.${code}`}
+												type="number"
+												min={0}
+												placeholder="0"
+												value={anchorPrice[code] ?? ""}
+												onBlur={field.handleBlur}
+												onChange={(e) =>
+													field.handleChange({
+														...anchorPrice,
 														[code]: e.target.value,
 													})
 												}
