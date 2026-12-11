@@ -47,6 +47,7 @@ import type { API_Returns } from "@/lib/api";
 import type { DataTableFeatures } from "@/lib/data-table-features";
 import { snakeToTitleCase } from "@/lib/utils";
 import { EditMaterialDrawer } from "./_components/edit-drawer";
+import { MaterialTrackingId } from "./_components/tracking-id";
 
 type MaterialRecord = API_Returns["core"]["material"]["list"][number];
 
@@ -194,7 +195,9 @@ const columns: ColumnDef<DataTableFeatures, MaterialRecord>[] =
 				<DataTableColumnHeader column={column} label="Tracking ID" />
 			),
 			enableSorting: true,
-			cell: ({ getValue }) => getValue() ?? null,
+			cell: ({ getValue }) => (
+				<MaterialTrackingId trackingId={getValue()} />
+			),
 		}),
 		columnHelper.display({
 			id: "scheduler",

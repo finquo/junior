@@ -20,6 +20,7 @@ import type { API_Returns } from "@/lib/api";
 import { formatDate, snakeToTitleCase } from "@/lib/utils";
 import { LessonProfile } from "../../lessons/_components/profile";
 import { EditMaterialDrawer } from "./edit-drawer";
+import { MaterialTrackingId } from "./tracking-id";
 
 type MaterialData = NonNullable<API_Returns["core"]["material"]["get"]>;
 
@@ -60,7 +61,9 @@ export function MaterialProfile({ data }: { data: MaterialData }) {
 							</TableRow>
 							<TableRow>
 								<TableCell>Tracking ID</TableCell>
-								<TableCell>{data.trackingId ?? null}</TableCell>
+								<TableCell>
+									<MaterialTrackingId trackingId={data.trackingId} />
+								</TableCell>
 							</TableRow>
 							<TableRow>
 								<TableCell>Scheduler</TableCell>
