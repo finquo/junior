@@ -1,0 +1,103 @@
+import { eq } from "drizzle-orm";
+import { tryAPI } from "utils";
+import { schema } from "@/db";
+import { auth, db } from "@/services";
+import { findBuyer } from "./buyer";
+
+export const DefaultPassword = "1234567890";
+
+/**
+ * Turns a paid order into a student account (or reuses the existing one),
+ * enrols them in every item and records one payment per course.
+ * Runs once: it does nothing when `fulfilledAt` is already set.
+ */
+export const fulfilOrder = async (orderId: string) => {
+	const order = await tryAPI(
+		"cashfree-fulfil-find-order",
+		db.query.purchaseOrder.findFirst({ where: { id: orderId } }),
+	);
+
+	if (!order || order.status !== "paid" || order.fulfilledAt) return null;
+
+	const { user: existing } = await findBuyer(order.email, order.phoneNumber);
+
+	if (existing && existing.role !== "student") {
+		console.error("Cashfree order belongs to a non-student", orderId);
+		return null;
+	}
+
+	let studentId = existing?.id;
+
+	if (!studentId) {
+		const created = await tryAPI(
+			"cashfree-fulfil-create-student-account",
+			auth.api.createUser({
+				body: {
+					name: order.name,
+					email: order.email,
+					password: DefaultPassword,
+					role: "student",
+					data: {
+						phoneNumber: order.phoneNumber,
+						phoneNumberVerified: false,
+					},
+				},
+			}),
+		);
+
+		studentId = created?.user.id;
+	}
+
+	if (!studentId) return null;
+
+	const id = studentId;
+
+	const done = await tryAPI(
+		"cashfree-fulfil-enrol-student",
+		db.transaction(async (tx) => {
+			await tx
+				.insert(schema.student)
+				.values({
+					id,
+					paid: true,
+					amount: 0,
+					remaining: 0,
+					country: order.country,
+					currency: order.currency,
+				})
+				.onConflictDoNothing();
+
+			for (const item of order.items) {
+				await tx
+					.insert(schema.studentCourse)
+					.values({
+						studentId: id,
+						courseId: item.courseId,
+						orderId: order.id,
+						expiresAt: null,
+						amount: item.amount,
+						remaining: 0,
+						currency: order.currency,
+					})
+					.onConflictDoUpdate({
+						target: [
+							schema.studentCourse.studentId,
+							schema.studentCourse.courseId,
+						],
+						set: { orderId: order.id, expiresAt: null },
+					});
+			}
+
+			await tx
+				.update(schema.purchaseOrder)
+				.set({ fulfilledAt: new Date() })
+				.where(eq(schema.purchaseOrder.id, order.id));
+
+			return true;
+		}),
+	);
+
+	if (!done) return null;
+
+	return { studentId: id, isNew: !existing, order };
+};

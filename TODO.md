@@ -18,3 +18,9 @@
   1. Keep as-is (simple, deduped, no new API).
   2. Add a narrower student endpoint for video-page context (courseId + current module/videos/status + next video + course-completion signal) and keep timeline/details on the minimal data they need.
   3. Extend `markVideoWatched` to return `courseCompleted` (and any other completion signal needed) so completion UI does not depend on whole-course page data; autoplay-next/timeline would still need a scoped neighbors/context source.
+
+### Log Zoom and WhatsApp webhooks into `webhook_log`
+
+- **Where:** `backend/src/db/schema/payment.ts` (`webhookLog`), `backend/src/config/webhook.ts` (`WebhookTypes`: `zoom`, `cashfree`, `whatsapp`).
+- **Current behavior:** Only Cashfree writes to `webhook_log` (`type: "cashfree"`, in `backend/src/cashfree/handler.ts`). Zoom session events go to `slot_log` only, and the WhatsApp webhook (`/whatsapp/webhook` in `backend/src/index.ts`) is not logged.
+- **To do:** write Zoom events (the `before` hook in `backend/src/zoom/handler.ts`) and WhatsApp events with `type: "zoom"` / `type: "whatsapp"`. Add any new source to `WebhookTypes` first.

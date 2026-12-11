@@ -238,11 +238,8 @@ export const UpdateMaterialSchema = createUpdateSchema(
 // Payment
 export const SelectPaymentSchema = createSelectSchema(schema.programPayment);
 export const InsertPaymentSchema = createInsertSchema(schema.programPayment);
-export const SelectCoursePaymentSchema = createSelectSchema(
-	schema.coursePayment,
-);
-export const InsertCoursePaymentSchema = createInsertSchema(
-	schema.coursePayment,
+export const SelectPurchaseOrderSchema = createSelectSchema(
+	schema.purchaseOrder,
 );
 
 // Feedback

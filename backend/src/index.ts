@@ -12,6 +12,8 @@ import z from "zod";
 import { appRouter } from "@/api";
 import { createContext } from "./api/context";
 import { getOrigin } from "./auth/origin";
+import { cashfreeEventHandler } from "./cashfree/handler";
+import { cashfreeWebhookMiddleware } from "./cashfree/webhook";
 import { bot } from "./chat/whatsapp";
 import { getProfileImageDownloadURL, hasProfileImage } from "./profile/bucket";
 import { auth } from "./services";
@@ -142,6 +144,8 @@ app.on(["POST", "GET"], "/auth/*", async (c) => {
 
 app.post("/zoom/webhook", zoomWebhookMiddleware, zoomEventHandler);
 
+app.post("/cashfree/webhook", cashfreeWebhookMiddleware, cashfreeEventHandler);
+
 app.on(["POST", "GET"], "/whatsapp/webhook", async (c) => {
 	return bot.webhooks.whatsapp(c.req.raw);
 });
@@ -182,33 +186,32 @@ app.use("/*", async (c, next) => {
 	await next();
 });
 
-const generator = new OpenAPIGenerator({
-	converters: [new ZodToJsonSchemaConverter()],
-});
-
-const openAPIHandler = new OpenAPIHandler(appRouter, {
-	plugins: [
-		new OpenAPIReferenceHandlerPlugin({
-			spec: ({ request }) =>
-				generator.generate(appRouter, {
-					base: {
-						info: {
-							title: "Finquo App OpenAPI",
-							version: "1.0.0",
-						},
-						servers: [
-							{
-								name: "Current",
-								url: request.url.replace("/openapi", ""),
-							},
-						],
-					},
-				}),
-		}),
-	],
-});
-
 app.use("/openapi/*", async (c, next) => {
+	const generator = new OpenAPIGenerator({
+		converters: [new ZodToJsonSchemaConverter()],
+	});
+
+	const openAPIHandler = new OpenAPIHandler(appRouter, {
+		plugins: [
+			new OpenAPIReferenceHandlerPlugin({
+				spec: ({ request }) =>
+					generator.generate(appRouter, {
+						base: {
+							info: {
+								title: "Finquo App OpenAPI",
+								version: "1.0.0",
+							},
+							servers: [
+								{
+									name: "Current",
+									url: request.url,
+								},
+							],
+						},
+					}),
+			}),
+		],
+	});
 	const { matched, response } = await openAPIHandler.handle(c.req.raw, {
 		prefix: "/api/openapi",
 		context: await createContext(c),

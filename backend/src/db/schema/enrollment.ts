@@ -14,6 +14,7 @@ import type { Anwser } from "@/config";
 import { createdAt, generateId, getId, getTime, updatedAt } from "../utils";
 import { answerStatusEnum } from "./common";
 import { course, module, video } from "./course";
+import { purchaseOrder } from "./payment";
 import { student } from "./student";
 
 export const moduleAnwser = pgTable("module_anwser", {
@@ -60,6 +61,9 @@ export const studentCourse = pgTable(
 		courseId: getId()
 			.notNull()
 			.references(() => course.id, { onDelete: "cascade" }),
+		orderId: text().references(() => purchaseOrder.id, {
+			onDelete: "set null",
+		}),
 
 		enrolledAt: createdAt("enrolled_at"),
 		expiresAt: getTime(),

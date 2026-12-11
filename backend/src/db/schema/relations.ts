@@ -91,10 +91,6 @@ const relations = defineRelations(schema, (r) => ({
 			from: r.student.id,
 			to: r.studentPoints.studentId,
 		}),
-		coursePayments: r.many.coursePayment({
-			from: r.student.id,
-			to: r.coursePayment.studentId,
-		}),
 		moduleAnswers: r.many.moduleAnwser({
 			from: r.student.id,
 			to: r.moduleAnwser.studentId,
@@ -112,10 +108,6 @@ const relations = defineRelations(schema, (r) => ({
 		videos: r.many.video({
 			from: r.course.id,
 			to: r.video.course,
-		}),
-		payments: r.many.coursePayment({
-			from: r.course.id,
-			to: r.coursePayment.course,
 		}),
 	},
 	module: {
@@ -198,14 +190,10 @@ const relations = defineRelations(schema, (r) => ({
 			to: r.program.id,
 		}),
 	},
-	coursePayment: {
-		student: r.one.student({
-			from: r.coursePayment.studentId,
-			to: r.student.id,
-		}),
-		courseInfo: r.one.course({
-			from: r.coursePayment.course,
-			to: r.course.id,
+	purchaseOrder: {
+		courses: r.many.studentCourse({
+			from: r.purchaseOrder.id,
+			to: r.studentCourse.orderId,
 		}),
 	},
 	material: {
@@ -253,6 +241,10 @@ const relations = defineRelations(schema, (r) => ({
 		courseInfo: r.one.course({
 			from: r.studentCourse.courseId,
 			to: r.course.id,
+		}),
+		order: r.one.purchaseOrder({
+			from: r.studentCourse.orderId,
+			to: r.purchaseOrder.id,
 		}),
 	},
 	studentModuleProgress: {

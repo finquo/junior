@@ -22,3 +22,7 @@ export const getCurrencyName = (code: string) =>
 /** Display symbol for an ISO 4217 code. */
 export const getCurrencySymbol = (code: string) =>
 	(CurrencySymbols as Record<string, string | undefined>)[code] ?? code;
+
+/** Amount with its currency symbol, for example `₹1499`. */
+export const formatMoney = (amount: number, currency: string) =>
+	`${getCurrencySymbol(currency)}${amount}`;

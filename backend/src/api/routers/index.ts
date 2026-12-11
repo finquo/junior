@@ -4,7 +4,7 @@ import { adminRouter as admin } from "./admin";
 import { chatRouter as chat } from "./chat";
 import { commonRouter as common } from "./common";
 import { courseRouter as courseCore } from "./core/course";
-import { coursePaymentRouter as coursePaymentCore } from "./core/course-payment";
+import { purchaseOrderRouter as purchaseOrderCore } from "./core/purchase-order";
 import { lessonRouter as lessonCore } from "./core/lesson";
 import { moduleRouter as moduleCore } from "./core/module";
 import { paymentRouter as paymentCore } from "./core/payment";
@@ -47,7 +47,7 @@ export const appRouter = {
 	course,
 	core: {
 		course: courseCore,
-		coursePayment: coursePaymentCore,
+		purchaseOrder: purchaseOrderCore,
 		lesson: lessonCore,
 		material: materialCore,
 		module: moduleCore,

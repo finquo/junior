@@ -6,6 +6,7 @@ export const PaymentMethodLabels = {
 	upi: "UPI",
 	card: "Card",
 	cheque: "Cheque",
+	cashfree: "Cashfree",
 } as const;
 
 export type PaymentMethod = keyof typeof PaymentMethodLabels;
@@ -16,3 +17,9 @@ export const PaymentMethods = Object.keys(PaymentMethodLabels) as [
 ];
 
 export const PaymentMethodZod = z.enum(PaymentMethods);
+
+export const OrderTypes = ["course"] as const;
+export const OrderStatuses = ["pending", "paid", "failed", "expired"] as const;
+
+export type OrderType = (typeof OrderTypes)[number];
+export type OrderStatus = (typeof OrderStatuses)[number];

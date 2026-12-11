@@ -1,21 +1,186 @@
+import { eq } from "drizzle-orm";
+import { type CountryCodes, Countries } from "utils";
 import z from "zod";
-import { offer } from "@/config";
+import { cashfreeMode, createCashfreeOrder } from "@/cashfree/api";
+import { findBuyer, findOwnedCourses } from "@/cashfree/buyer";
+import { priceCourses } from "@/cashfree/price";
+import { buyerZod, offer, purchaseIdsZod } from "@/config";
+import { schema } from "@/db";
 import { db } from "@/services";
-import { getError, publicProcedure, tryAPI } from "../procedure";
+import { appOrigin } from "@/utils/app-url";
+import { getAPI, getError, publicProcedure, tryAPI } from "../procedure";
+
+const countryZod = z.enum(Object.keys(Countries) as [CountryCodes]);
+const idsZod = purchaseIdsZod;
+const emailZod = buyerZod.shape.email;
+const phoneZod = buyerZod.shape.phoneNumber;
 
 export const courseRouter = {
-	data: publicProcedure
-		.input(z.object({ ids: z.string().array() }))
+	list: publicProcedure
+		.input(z.object({ country: countryZod }))
 		.handler(async ({ input }) => {
-			const rows = await tryAPI(
-				"db-common-get-user",
+			const rows = await getAPI(
+				"db-course-purchase-list",
 				db.query.course.findMany({
-					where: { id: { in: input.ids } },
-					columns: { id: true, price: true, anchorPrice: true },
+					columns: {
+						id: true,
+						name: true,
+						description: true,
+						price: true,
+						anchorPrice: true,
+					},
+					orderBy: { createdAt: "desc" },
+				}),
+				[],
+			);
+
+			return rows
+				.filter((row) => (row.price[input.country] ?? 0) > 0)
+				.map((row) => ({
+					id: row.id,
+					name: row.name,
+					description: row.description,
+					price: row.price[input.country] ?? 0,
+					anchorPrice: row.anchorPrice[input.country] ?? null,
+				}));
+		}),
+	quote: publicProcedure
+		.input(z.object({ ids: idsZod, country: countryZod }))
+		.handler(async ({ input }) => {
+			const quote = await priceCourses(input.ids, input.country);
+
+			return { ...quote, discounts: offer.discounts };
+		}),
+	check: publicProcedure
+		.input(z.object({ ids: idsZod, email: emailZod, phoneNumber: phoneZod }))
+		.handler(async ({ input }) => {
+			const buyer = await findBuyer(input.email, input.phoneNumber);
+			const purchased = buyer.user
+				? await findOwnedCourses(buyer.user.id, input.ids)
+				: [];
+
+			return {
+				accountExists: !!buyer.user,
+				matchedBy: buyer.matchedBy,
+				conflict: buyer.conflict,
+				staff: !!buyer.user && buyer.user.role !== "student",
+				purchased,
+			};
+		}),
+	createOrder: publicProcedure
+		.input(
+			buyerZod.extend({ ids: idsZod, country: countryZod }),
+		)
+		.handler(async ({ input, context }) => {
+			const buyer = await findBuyer(input.email, input.phoneNumber);
+
+			if (buyer.user && buyer.user.role !== "student")
+				throw getError(
+					"BAD_REQUEST",
+					"This email or phone number belongs to a staff account",
+				);
+
+			if (buyer.user) {
+				const purchased = await findOwnedCourses(buyer.user.id, input.ids);
+				if (purchased.length)
+					throw getError("BAD_REQUEST", "You already own a selected course");
+			}
+
+			const quote = await priceCourses(input.ids, input.country);
+
+			const rows = await tryAPI(
+				"db-create-purchase-order",
+				db
+					.insert(schema.purchaseOrder)
+					.values({
+						type: "course",
+						name: input.name,
+						email: input.email,
+						phoneNumber: input.phoneNumber,
+						country: quote.country,
+						currency: quote.currency,
+						items: quote.items.map((item) => ({
+							courseId: item.courseId,
+							amount: item.amount,
+						})),
+						subtotal: quote.subtotal,
+						discount: quote.discount,
+						amount: quote.amount,
+					})
+					.returning({ id: schema.purchaseOrder.id }),
+			);
+
+			const order = rows?.[0];
+			if (!order) throw getError("INTERNAL_SERVER_ERROR", "Order not created");
+
+			try {
+				const cashfree = await createCashfreeOrder({
+					orderId: order.id,
+					amount: quote.amount,
+					currency: quote.currency,
+					returnUrl: appOrigin(
+						context.req.url,
+						"/purchase/status?order_id={order_id}",
+					),
+					customer: {
+						id: input.phoneNumber.replace(/\D/g, ""),
+						name: input.name,
+						email: input.email,
+						phoneNumber: input.phoneNumber,
+					},
+				});
+
+				await tryAPI(
+					"db-purchase-order-save-cashfree-id",
+					db
+						.update(schema.purchaseOrder)
+						.set({ cfOrderId: cashfree.cfOrderId })
+						.where(eq(schema.purchaseOrder.id, order.id)),
+				);
+
+				return {
+					orderId: order.id,
+					paymentSessionId: cashfree.paymentSessionId,
+					mode: cashfreeMode(),
+				};
+			} catch (error) {
+				await tryAPI(
+					"db-purchase-order-mark-failed",
+					db
+						.update(schema.purchaseOrder)
+						.set({ status: "failed" })
+						.where(eq(schema.purchaseOrder.id, order.id)),
+				);
+
+				throw getError("BAD_GATEWAY", "Could not start the payment", error);
+			}
+		}),
+	orderStatus: publicProcedure
+		.input(z.object({ id: z.string() }))
+		.handler(async ({ input }) => {
+			const order = await tryAPI(
+				"db-purchase-order-status",
+				db.query.purchaseOrder.findFirst({
+					where: { id: input.id },
+					columns: { status: true, fulfilledAt: true },
 				}),
 			);
 
-			if (!rows) throw getError("NOT_FOUND", "Courses not found");
+			if (!order) throw getError("NOT_FOUND", "Order not found");
+
+			return { status: order.status, fulfilled: !!order.fulfilledAt };
+		}),
+	data: publicProcedure
+		.input(z.object({ ids: z.string().array() }))
+		.handler(async ({ input }) => {
+			const rows = await getAPI(
+				"db-course-purchase-data",
+				db.query.course.findMany({
+					where: { id: { in: input.ids } },
+					columns: { id: true, name: true, price: true, anchorPrice: true },
+				}),
+				[],
+			);
 
 			const byId = new Map(rows.map((row) => [row.id, row]));
 			const courses = Object.fromEntries(
@@ -26,6 +191,7 @@ export const courseRouter = {
 						[
 							id,
 							{
+								name: row.name,
 								amount: row.price,
 								originalAmount: row.anchorPrice,
 							},

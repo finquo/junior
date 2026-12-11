@@ -91,6 +91,34 @@ export const notifyStudentReport = async ({
 	]);
 };
 
+export const notifyPurchase = async ({
+	name,
+	phoneNumber,
+	courses,
+	amount,
+	loginLink,
+	credentials,
+}: {
+	name: string;
+	phoneNumber: string;
+	courses: string[];
+	amount: string;
+	loginLink: string;
+	credentials?: { email: string; password: string };
+}) => {
+	const account = credentials
+		? ` Your account is ready. Login: ${loginLink} | Email: ${credentials.email} | Password: ${credentials.password}`
+		: ` Start learning: ${loginLink}`;
+
+	await sendAll([
+		{
+			number: phoneNumber,
+			title: "Purchase confirmed",
+			message: `Hi ${name}, we received your payment of ${amount} for ${courses.join(", ")}.${account}`,
+		},
+	]);
+};
+
 export const notifySlotSummary = async ({
 	phoneNumber,
 	message,

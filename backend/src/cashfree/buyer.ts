@@ -1,0 +1,48 @@
+import { tryAPI } from "@/api/procedure";
+import { db } from "@/services";
+
+/** The phone number is the unique thing; the email is the fallback. */
+export const findBuyer = async (email: string, phoneNumber: string) => {
+	const byPhone = await tryAPI(
+		"cashfree-find-user-by-phone",
+		db.query.user.findFirst({
+			where: { phoneNumber },
+			columns: { id: true, role: true },
+		}),
+	);
+
+	const byEmail = await tryAPI(
+		"cashfree-find-user-by-email",
+		db.query.user.findFirst({
+			where: { email },
+			columns: { id: true, role: true },
+		}),
+	);
+
+	const user = byPhone ?? byEmail;
+
+	return {
+		user,
+		matchedBy: byPhone ? ("phone" as const) : byEmail ? ("email" as const) : null,
+		/** Phone and email belong to two different accounts. The phone one wins. */
+		conflict: !!byPhone && !!byEmail && byPhone.id !== byEmail.id,
+	};
+};
+
+/** Course ids the student already has with an unexpired enrolment. */
+export const findOwnedCourses = async (studentId: string, ids: string[]) => {
+	const rows = await tryAPI(
+		"cashfree-find-owned-courses",
+		db.query.studentCourse.findMany({
+			where: { studentId, courseId: { in: ids } },
+			columns: { courseId: true, expiresAt: true },
+		}),
+		[],
+	);
+
+	const now = new Date();
+
+	return (rows ?? [])
+		.filter((row) => !row.expiresAt || row.expiresAt > now)
+		.map((row) => row.courseId);
+};

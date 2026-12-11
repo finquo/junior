@@ -1,9 +1,18 @@
 import { sql } from "drizzle-orm";
-import { char, check, integer, pgTable, text } from "drizzle-orm/pg-core";
-import type { CurrencyCodes } from "utils";
-import { PaymentMethods } from "@/config/payment";
-import { createdAt, generateId, getId, getTime } from "../utils";
-import { course } from "./course";
+import {
+	char,
+	check,
+	index,
+	integer,
+	jsonb,
+	pgTable,
+	text,
+	uniqueIndex,
+} from "drizzle-orm/pg-core";
+import type { CountryCodes, CurrencyCodes } from "utils";
+import { OrderStatuses, OrderTypes, PaymentMethods } from "@/config/payment";
+import { WebhookTypes } from "@/config/webhook";
+import { createdAt, generateId, getTime, updatedAt } from "../utils";
 import { program } from "./program";
 import { student } from "./student";
 
@@ -33,28 +42,47 @@ export const programPayment = pgTable(
 	(table) => [check("amount_positive", sql`${table.amount} > 0`)],
 );
 
-export const coursePayment = pgTable(
-	"course_payment",
+export const purchaseOrder = pgTable(
+	"purchase_order",
 	{
 		id: generateId().primaryKey(),
-		studentId: text()
-			.notNull()
-			.references(() => student.id, { onDelete: "cascade" }),
+		type: text({ enum: OrderTypes }).notNull(),
+		status: text({ enum: OrderStatuses }).notNull().default("pending"),
 
-		course: getId()
-			.notNull()
-			.references(() => course.id, { onDelete: "cascade" }),
-		transactionId: text(),
+		name: text().notNull(),
+		email: text().notNull(),
+		phoneNumber: text().notNull(),
+		country: char({ length: 2 }).$type<CountryCodes>().notNull(),
+		currency: char({ length: 3 }).$type<CurrencyCodes>().notNull(),
 
+		items: jsonb().$type<{ courseId: string; amount: number }[]>().notNull(),
+		subtotal: integer().notNull(),
+		discount: integer().notNull().default(0),
 		amount: integer().notNull(),
+
+		cfOrderId: text(),
+		cfPaymentId: text(),
+		paymentGroup: text(),
+		bankReference: text(),
+
 		paidAt: getTime(),
-		currency: char({ length: 3 })
-			.$type<CurrencyCodes>()
-			.notNull()
-			.$default(() => "INR"),
-		paymentMethod: text({ enum: PaymentMethods }).notNull(),
+		fulfilledAt: getTime(),
 
 		createdAt: createdAt(),
+		updatedAt: updatedAt(),
 	},
-	(table) => [check("amount_positive", sql`${table.amount} > 0`)],
+	(table) => [
+		check("order_amount_positive", sql`${table.amount} > 0`),
+		uniqueIndex("purchase_order_cf_payment_idx").on(table.cfPaymentId),
+		index("purchase_order_phone_idx").on(table.phoneNumber),
+	],
 );
+
+export const webhookLog = pgTable("webhook_log", {
+	id: generateId().primaryKey(),
+	type: text({ enum: WebhookTypes }).notNull(),
+	key: text().notNull(),
+	value: jsonb().notNull(),
+
+	createdAt: createdAt(),
+});
