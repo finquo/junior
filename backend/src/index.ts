@@ -1,4 +1,4 @@
-import { OpenAPIGenerator } from "@orpc/openapi";
+﻿import { OpenAPIGenerator } from "@orpc/openapi";
 import { OpenAPIHandler } from "@orpc/openapi/fetch";
 import { OpenAPIReferenceHandlerPlugin } from "@orpc/openapi/plugins";
 import { ORPCError, onError, ValidationError } from "@orpc/server";
@@ -182,46 +182,34 @@ app.use("/*", async (c, next) => {
 	await next();
 });
 
-app.use("/openapi/*", async (c, next) => {
-	const generator = new OpenAPIGenerator({
-		converters: [new ZodToJsonSchemaConverter()],
-	});
+const generator = new OpenAPIGenerator({
+	converters: [new ZodToJsonSchemaConverter()],
+});
 
-	const handler = new OpenAPIHandler(appRouter, {
-		plugins: [
-			new OpenAPIReferenceHandlerPlugin({
-				spec: () =>
-					generator.generate(appRouter, {
-						base: {
-							info: {
-								title: "Finquo App OpenAPI",
-								version: "1.0.0",
-							},
-							servers: [
-								{
-									name: "Current",
-									url: c.req.url.replace("/openapi", ""),
-								},
-								{
-									name: "Cloudflare",
-									url: "https://junior.finquo.workers.dev/api",
-								},
-								{
-									name: "Vercel",
-									url: "https://finquo-junior.vercel.app/api",
-								},
-								{
-									name: "Vercel",
-									url: "https://test.finquo.ai/api",
-								},
-							],
+const openAPIHandler = new OpenAPIHandler(appRouter, {
+	plugins: [
+		new OpenAPIReferenceHandlerPlugin({
+			spec: ({ request }) =>
+				generator.generate(appRouter, {
+					base: {
+						info: {
+							title: "Finquo App OpenAPI",
+							version: "1.0.0",
 						},
-					}),
-			}),
-		],
-	});
+						servers: [
+							{
+								name: "Current",
+								url: request.url.replace("/openapi", ""),
+							},
+						],
+					},
+				}),
+		}),
+	],
+});
 
-	const { matched, response } = await handler.handle(c.req.raw, {
+app.use("/openapi/*", async (c, next) => {
+	const { matched, response } = await openAPIHandler.handle(c.req.raw, {
 		prefix: "/api/openapi",
 		context: await createContext(c),
 	});

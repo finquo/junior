@@ -121,18 +121,21 @@ export const UpdateProgramSchema = createUpdateSchema(
 export const SelectCourseSchema = createSelectSchema(schema.course).safeExtend({
 	language: LanguageCodeZod,
 	price: priceZod,
+	anchorPrice: priceZod,
 	quiz: quizZod.array().nullable(),
 	modules: z.string().array(),
 });
 export const InsertCourseSchema = createInsertSchema(schema.course).safeExtend({
 	language: LanguageCodeZod,
 	price: priceZod,
+	anchorPrice: priceZod.optional(),
 	quiz: quizZod.array().nullable().optional(),
 	modules: z.string().array().optional(),
 });
 export const UpdateCourseSchema = createUpdateSchema(schema.course).safeExtend({
 	language: LanguageCodeZod.optional(),
 	price: priceZod.optional(),
+	anchorPrice: priceZod.optional(),
 	quiz: quizZod.array().nullable().optional(),
 	modules: z.string().array().optional(),
 });

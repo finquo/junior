@@ -17,6 +17,7 @@ import { studentRouter as studentCore } from "./core/student";
 import { teacherRouter as teacherCore } from "./core/teacher";
 import { userRouter as userCore } from "./core/user";
 import { videoRouter as videoCore } from "./core/video";
+import { courseRouter as course } from "./course";
 import { feedbackRouter as feedback } from "./feedback";
 import { materialRouter as materialCore } from "./material";
 import { mediaRouter as media } from "./media";
@@ -43,6 +44,7 @@ export const appRouter = {
 	media,
 	stream,
 	feedback,
+	course,
 	core: {
 		course: courseCore,
 		coursePayment: coursePaymentCore,

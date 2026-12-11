@@ -17,6 +17,10 @@ export const course = pgTable(
 			.$type<Partial<Record<CountryCodes, number>>>()
 			.default({})
 			.notNull(),
+		anchorPrice: jsonb()
+			.$type<Partial<Record<CountryCodes, number>>>()
+			.default({})
+			.notNull(),
 
 		quiz: jsonb().$type<Quiz[]>(),
 
