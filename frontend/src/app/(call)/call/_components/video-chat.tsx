@@ -370,7 +370,7 @@ function CallView({
 					)}
 				</div>
 
-				<div className="absolute bottom-2 left-1/2 z-10 flex w-screen -translate-x-1/2 flex-wrap justify-center gap-2 px-1 md:bottom-8">
+				<div className="absolute bottom-2 left-1/2 z-10 flex w-full -translate-x-1/2 flex-wrap justify-center gap-2 px-1 md:bottom-8">
 					<ButtonGroup
 						style={
 							call.isAudioOn

@@ -2,8 +2,14 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { LESSON_FILES, LessonFileKindZod } from "backend/config";
-import { ArrowUpRightIcon, DownloadIcon, FileTextIcon } from "lucide-react";
+import {
+	ArrowUpRightIcon,
+	DownloadIcon,
+	EyeIcon,
+	FileTextIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { DrawerClose } from "@/components/ui/drawer";
 import {
 	Item,
 	ItemActions,
@@ -13,6 +19,7 @@ import {
 } from "@/components/ui/item";
 import { api } from "@/hooks/api";
 import { useHasRole } from "@/hooks/role";
+import { useLessonFileViewer } from "./lesson-file-viewer";
 
 /** One card per lesson file that exists. Hidden from students. */
 export function LessonFileDownloads({ lessonId }: { lessonId: string }) {
@@ -22,6 +29,7 @@ export function LessonFileDownloads({ lessonId }: { lessonId: string }) {
 		"teacher",
 		"qa_auditor",
 	]);
+	const view = useLessonFileViewer((state) => state.view);
 	const { data } = useQuery(
 		api.core.lesson.files.queryOptions({
 			input: { id: lessonId },
@@ -29,9 +37,13 @@ export function LessonFileDownloads({ lessonId }: { lessonId: string }) {
 		}),
 	);
 
+	// `enabled: false` still returns links cached by an earlier staff login.
+	if (!canDownload) return null;
+
 	return LessonFileKindZod.options.map((kind) => {
 		const file = data?.[kind];
 		if (!file) return null;
+		const { viewUrl } = file;
 
 		return (
 			<Item key={kind} variant="outline">
@@ -48,13 +60,24 @@ export function LessonFileDownloads({ lessonId }: { lessonId: string }) {
 							Download
 						</a>
 					</Button>
-					{file.viewUrl && (
-						<Button asChild variant="outlier">
-							<a href={file.viewUrl} target="_blank" rel="noreferrer">
-								<ArrowUpRightIcon />
-								Open in new window
-							</a>
-						</Button>
+					{viewUrl && (
+						<>
+							<DrawerClose asChild>
+								<Button
+									variant="outlier"
+									onClick={() => view({ kind, url: viewUrl })}
+								>
+									<EyeIcon />
+									View
+								</Button>
+							</DrawerClose>
+							<Button asChild variant="outlier">
+								<a href={viewUrl} target="_blank" rel="noreferrer">
+									<ArrowUpRightIcon />
+									Open
+								</a>
+							</Button>
+						</>
 					)}
 				</ItemActions>
 			</Item>
