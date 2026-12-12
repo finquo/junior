@@ -1,21 +1,14 @@
 "use client";
 
-import { useMutation } from "@tanstack/react-query";
-import { PaymentMethodLabels } from "backend/config";
 import { format } from "date-fns";
 import {
 	ArrowLeftIcon,
 	BanknoteIcon,
-	CircleAlertIcon,
-	CircleCheckIcon,
-	PenIcon,
-	Trash2Icon,
-	WalletIcon,
+	BookOpenIcon,
+	UserIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { sileo as toast } from "sileo";
-import { getCurrencySymbol, getRelateTime } from "utils";
+import { getCountryName, getCurrencySymbol, getRelateTime } from "utils";
 import { CopyButton } from "@/components/copy";
 import { CourseLink } from "@/components/course";
 import {
@@ -28,7 +21,6 @@ import {
 } from "@/components/reui/frame";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ButtonGroup } from "@/components/ui/button-group";
 import {
 	Item,
 	ItemActions,
@@ -38,202 +30,216 @@ import {
 	ItemMedia,
 	ItemTitle,
 } from "@/components/ui/item";
-import { Spinner } from "@/components/ui/spinner";
-import { api, refetchAPIs } from "@/hooks/api";
-import { useHasRole } from "@/hooks/role";
-import { FetchUser } from "@/hooks/user";
 import type { API_Returns } from "@/lib/api";
 
-type CoursePayment = NonNullable<
-	API_Returns["core"]["coursePayment"]["get"]
->;
+type PurchaseOrder = NonNullable<API_Returns["core"]["purchaseOrder"]["get"]>;
 
-export function CoursePaymentDetail({ payment }: { payment: CoursePayment }) {
-	const router = useRouter();
-	const isAdmin = useHasRole("admin");
+const statusVariant: Record<
+	PurchaseOrder["status"],
+	"default" | "secondary" | "destructive" | "outline"
+> = {
+	paid: "default",
+	pending: "secondary",
+	failed: "destructive",
+	expired: "outline",
+};
 
-	const { mutate: removePayment, isPending: isRemoving } = useMutation(
-		api.core.coursePayment.remove.mutationOptions({
-			onSuccess: () => {
-				refetchAPIs([
-					api.core.coursePayment.list.queryKey({ input: {} }),
-					api.core.coursePayment.enrollments.queryKey({
-						input: { studentId: payment.studentId },
-					}),
-				]);
-				toast.success({
-					title: "Payment removed and course balance restored",
-				});
-				router.push("/courses/payments" as "/");
-			},
-			onError: (error) => {
-				toast.error({
-					title: error.message || "Failed to remove payment",
-				});
-			},
-		}),
-	);
-
-	const symbol = getCurrencySymbol(payment.currency);
-	const paidAt = payment.paidAt
-		? format(new Date(payment.paidAt), "PPP")
-		: "Not recorded";
-	const remaining = payment.enrollment?.remaining ?? 0;
-	const paid = remaining <= 0;
-	const studentName = <FetchUser id={payment.studentId}>{(user) => user.name}</FetchUser>;
+export function PurchaseOrderDetail({ order }: { order: PurchaseOrder }) {
+	const symbol = getCurrencySymbol(order.currency);
+	const paidAt = order.paidAt
+		? format(new Date(order.paidAt), "PPP p")
+		: "Not paid";
 
 	return (
 		<Frame>
 			<FrameHeader>
 				<FrameTitle>Course Payment</FrameTitle>
 				<FrameDescription>
-					Offline payment recorded for a student course
+					Purchase order and Cashfree payment details
 				</FrameDescription>
 				<FrameActions>
-					<ButtonGroup>
-						{isRemoving && (
-							<Button variant="outline" size="icon" disabled>
-								<Spinner />
-							</Button>
-						)}
-						<Button asChild variant="outline">
-							<Link href={"/courses/payments" as "/"}>
-								<ArrowLeftIcon />
-								List
-							</Link>
-						</Button>
-						{isAdmin && (
-							<Button asChild>
-								<Link href={`/courses/payments/${payment.id}/edit` as "/"}>
-									<PenIcon />
-									Edit
-								</Link>
-							</Button>
-						)}
-					</ButtonGroup>
+					<Button asChild variant="outline">
+						<Link href={"/courses/payments" as "/"}>
+							<ArrowLeftIcon />
+							List
+						</Link>
+					</Button>
 				</FrameActions>
 			</FrameHeader>
 
 			<FramePanel>
 				<FrameHeader>
-					<FrameTitle>Payment Details</FrameTitle>
-					<FrameDescription>Recorded payment information</FrameDescription>
+					<FrameTitle>Order Summary</FrameTitle>
+					<FrameDescription>Amount and payment status</FrameDescription>
 				</FrameHeader>
-				<ItemGroup>
+				<ItemGroup className="gap-4 p-4">
 					<Item variant="outline">
 						<ItemMedia variant="icon">
 							<BanknoteIcon />
 						</ItemMedia>
 						<ItemContent>
-							<ItemTitle>Amount</ItemTitle>
-							<ItemDescription>
+							<ItemTitle>
 								{symbol}
-								{payment.amount.toLocaleString()} for{" "}
-								<CourseLink id={payment.course} />
-							</ItemDescription>
-						</ItemContent>
-					</Item>
-
-					<Item variant="outline">
-						<ItemMedia variant="icon">
-							<WalletIcon />
-						</ItemMedia>
-						<ItemContent>
-							<ItemTitle>Method</ItemTitle>
+								{order.amount.toLocaleString()} {order.currency}
+							</ItemTitle>
 							<ItemDescription>
-								{PaymentMethodLabels[payment.paymentMethod]}
+								Subtotal {symbol}
+								{order.subtotal.toLocaleString()}
+								{order.discount > 0
+									? ` · Discount -${symbol}${order.discount.toLocaleString()}`
+									: ""}
 							</ItemDescription>
-						</ItemContent>
-					</Item>
-
-					<Item variant="outline">
-						<ItemMedia variant="icon">
-							<CircleCheckIcon />
-						</ItemMedia>
-						<ItemContent>
-							<ItemTitle>Paid On</ItemTitle>
-							<ItemDescription>{paidAt}</ItemDescription>
 						</ItemContent>
 						<ItemActions>
-							<Badge>
-								{payment.currency} ·{" "}
-								{getRelateTime(new Date(payment.createdAt))}
+							<Badge variant={statusVariant[order.status]}>
+								{order.status.charAt(0).toUpperCase() + order.status.slice(1)}
 							</Badge>
 						</ItemActions>
 					</Item>
 
 					<Item variant="outline">
-						<ItemMedia variant="icon">
-							<CircleAlertIcon />
-						</ItemMedia>
 						<ItemContent>
-							<ItemTitle>Transaction</ItemTitle>
-							<ItemDescription>
-								{payment.transactionId ?? "No transaction reference"}
-							</ItemDescription>
+							<ItemTitle>Paid On</ItemTitle>
+							<ItemDescription>{paidAt}</ItemDescription>
 						</ItemContent>
-						{payment.transactionId && (
+						<ItemActions>
+							<span className="text-muted-foreground text-xs">
+								Created {getRelateTime(new Date(order.createdAt))} ago
+							</span>
+						</ItemActions>
+					</Item>
+
+					{order.paymentGroup && (
+						<Item variant="outline">
+							<ItemContent>
+								<ItemTitle>Payment Method</ItemTitle>
+								<ItemDescription>{order.paymentGroup}</ItemDescription>
+							</ItemContent>
+						</Item>
+					)}
+
+					{order.cfOrderId && (
+						<Item variant="outline">
+							<ItemContent>
+								<ItemTitle>Cashfree Order ID</ItemTitle>
+								<ItemDescription>{order.cfOrderId}</ItemDescription>
+							</ItemContent>
 							<ItemActions>
 								<CopyButton
-									text={() => payment.transactionId ?? ""}
-									label="Transaction ID"
+									text={() => order.cfOrderId ?? ""}
+									label="Cashfree Order ID"
+									variant="ghost"
+									size="sm"
 								/>
 							</ItemActions>
-						)}
+						</Item>
+					)}
+
+					{order.cfPaymentId && (
+						<Item variant="outline">
+							<ItemContent>
+								<ItemTitle>Cashfree Payment ID</ItemTitle>
+								<ItemDescription>{order.cfPaymentId}</ItemDescription>
+							</ItemContent>
+							<ItemActions>
+								<CopyButton
+									text={() => order.cfPaymentId ?? ""}
+									label="Cashfree Payment ID"
+									variant="ghost"
+									size="sm"
+								/>
+							</ItemActions>
+						</Item>
+					)}
+
+					{order.bankReference && (
+						<Item variant="outline">
+							<ItemContent>
+								<ItemTitle>Bank Reference</ItemTitle>
+								<ItemDescription>{order.bankReference}</ItemDescription>
+							</ItemContent>
+						</Item>
+					)}
+				</ItemGroup>
+			</FramePanel>
+
+			<FramePanel>
+				<FrameHeader>
+					<FrameTitle>Buyer</FrameTitle>
+					<FrameDescription>
+						Contact details submitted at checkout
+					</FrameDescription>
+				</FrameHeader>
+				<ItemGroup className="gap-4 p-4">
+					<Item variant="outline">
+						<ItemMedia variant="icon">
+							<UserIcon />
+						</ItemMedia>
+						<ItemContent>
+							<ItemTitle>{order.name}</ItemTitle>
+							<ItemDescription>
+								{order.email} · {order.phoneNumber} ·{" "}
+								{getCountryName(order.country)}
+							</ItemDescription>
+						</ItemContent>
 					</Item>
 				</ItemGroup>
 			</FramePanel>
 
 			<FramePanel>
 				<FrameHeader>
-					<FrameTitle>Student</FrameTitle>
+					<FrameTitle>Courses</FrameTitle>
 					<FrameDescription>
-						The course fees this payment counts against
+						{order.courses.length > 0
+							? "Enrolled student courses"
+							: "Courses included in this order"}
 					</FrameDescription>
 				</FrameHeader>
-				<ItemGroup>
-					<Item variant="outline">
-						<ItemContent>
-							<ItemTitle>
-								<Button variant="link" asChild>
-									<Link href={`/students/${payment.studentId}` as "/"}>
-										{studentName}
-									</Link>
-								</Button>
-							</ItemTitle>
-							<ItemDescription>
-								{symbol}
-								{remaining.toLocaleString()} remaining
-							</ItemDescription>
-						</ItemContent>
-						<ItemActions>
-							<Badge variant={paid ? "success" : "warning"}>
-								{paid ? <CircleCheckIcon /> : <CircleAlertIcon />}
-								{paid ? "Fully Paid" : "Pending"}
-							</Badge>
-						</ItemActions>
-					</Item>
+				<ItemGroup className="gap-4 p-4">
+					{order.courses.length > 0
+						? order.courses.map((enrollment) => (
+								<Item key={enrollment.id} variant="outline">
+									<ItemMedia variant="icon">
+										<BookOpenIcon />
+									</ItemMedia>
+									<ItemContent>
+										<ItemTitle>
+											<CourseLink id={enrollment.courseId} />
+										</ItemTitle>
+										<ItemDescription>
+											Student:{" "}
+											<Link
+												href={`/students/${enrollment.studentId}` as "/"}
+												className="underline-offset-4 hover:underline"
+											>
+												{enrollment.student?.user?.name ?? enrollment.studentId}
+											</Link>
+										</ItemDescription>
+									</ItemContent>
+									<ItemActions>
+										{symbol}
+										{enrollment.amount.toLocaleString()}
+									</ItemActions>
+								</Item>
+							))
+						: order.items.map((item) => (
+								<Item key={item.courseId} variant="outline">
+									<ItemMedia variant="icon">
+										<BookOpenIcon />
+									</ItemMedia>
+									<ItemContent>
+										<ItemTitle>
+											<CourseLink id={item.courseId} />
+										</ItemTitle>
+									</ItemContent>
+									<ItemActions>
+										{symbol}
+										{item.amount.toLocaleString()}
+									</ItemActions>
+								</Item>
+							))}
 				</ItemGroup>
 			</FramePanel>
-
-			{isAdmin && (
-				<FramePanel>
-					<FrameHeader>
-						<FrameTitle>Remove</FrameTitle>
-						<FrameDescription>
-							Deleting a payment restores the course's remaining balance
-						</FrameDescription>
-					</FrameHeader>
-					<Button
-						variant="destructive"
-						onClick={() => removePayment({ id: payment.id })}
-						disabled={isRemoving}
-					>
-						<Trash2Icon />
-						Delete Payment
-					</Button>
-				</FramePanel>
-			)}
 		</Frame>
 	);
 }

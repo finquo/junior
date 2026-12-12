@@ -33,10 +33,10 @@ type LoadQueryProps<
 	) => React.ReactElement | Array<React.ReactElement> | null;
 	wrapper?: (children: React.ReactElement) => React.ReactElement;
 	errorWrapper?: (children: React.ReactElement) => React.ReactElement;
-	pending?: React.ReactElement;
+	pending?: React.ReactElement | null;
 	skeleton?: { className?: string; count?: number };
-	empty?: (type: EmptyType) => React.ReactElement;
-	error?: (error: TError) => React.ReactElement;
+	empty?: (type: EmptyType) => React.ReactElement | null;
+	error?: (error: TError) => React.ReactElement | null;
 };
 
 function Notice({
@@ -84,7 +84,15 @@ function LoadQueryInner<
 	empty,
 	error,
 }: LoadQueryProps<TQueryFnData, TData, TError, TQueryKey>) {
-	const { isPending, isError, error: queryError, data } = useQuery(api);
+	const {
+		isPending,
+		isEnabled,
+		isError,
+		error: queryError,
+		data,
+	} = useQuery(api);
+
+	if (!isEnabled) return null;
 
 	if (isPending && skeleton) {
 		return errorWrapper(
@@ -99,10 +107,13 @@ function LoadQueryInner<
 		);
 	}
 
-	if (isPending) return errorWrapper(pending);
+	if (isPending) return pending ? errorWrapper(pending) : null;
 
 	if (isError) {
-		if (error) return errorWrapper(error(queryError));
+		if (error) {
+			const el = error(queryError);
+			return el ? errorWrapper(el) : null;
+		}
 		return errorWrapper(
 			<Notice
 				error
@@ -115,7 +126,10 @@ function LoadQueryInner<
 	const emptyType = getEmptyType(data);
 
 	if (emptyType) {
-		if (empty) return errorWrapper(empty(emptyType));
+		if (empty) {
+			const el = empty(emptyType);
+			return el ? errorWrapper(el) : null;
+		}
 		const description =
 			emptyType === "array-empty"
 				? `No ${label} records were found.`
@@ -149,7 +163,8 @@ export function LoadQuery<
 		} as TError;
 
 		if (error) {
-			return wrapper(errorWrapper(error(invalidQueryError)));
+			const el = error(invalidQueryError);
+			return el ? wrapper(errorWrapper(el)) : null;
 		}
 
 		return wrapper(

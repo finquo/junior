@@ -195,8 +195,13 @@ export function ItemsStep() {
 		<div className="space-y-4">
 			<LoadQuery
 				label="Offers"
-				api={api.course.quote.queryOptions({ input: { ids, country } })}
-				skeleton={{ className: "h-16 w-full" }}
+				api={{
+					...api.course.quote.queryOptions({ input: { ids, country } }),
+					enabled: hasIds,
+				}}
+				pending={null}
+				empty={() => null}
+				error={() => null}
 			>
 				{(quote) => {
 					const nextOffer = quote.discounts.find(

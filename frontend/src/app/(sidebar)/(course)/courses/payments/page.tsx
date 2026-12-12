@@ -2,18 +2,12 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { type ColumnDef, createColumnHelper } from "@tanstack/react-table";
-import { PaymentMethodLabels } from "backend/config";
+import { OrderStatuses } from "backend/config";
 import { format } from "date-fns";
-import {
-	ArrowUpRightIcon,
-	MoreHorizontalIcon,
-	PenIcon,
-	PlusIcon,
-} from "lucide-react";
+import { ArrowUpRightIcon, MoreHorizontalIcon } from "lucide-react";
 import Link from "next/link";
 import { getCurrencySymbol, getRelateTime } from "utils";
 import { CopyButton } from "@/components/copy";
-import { CourseLink } from "@/components/course";
 import { DataTable } from "@/components/data-table/data-table";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar";
@@ -25,8 +19,8 @@ import {
 	FramePanel,
 	FrameTitle,
 } from "@/components/reui/frame";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ButtonGroup } from "@/components/ui/button-group";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -35,20 +29,28 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Spinner } from "@/components/ui/spinner";
 import { api } from "@/hooks/api";
-import { RenderWhenRole } from "@/hooks/role";
 import { useDataTable } from "@/hooks/use-data-table";
-import { FetchUser } from "@/hooks/user";
 import type { API_Returns } from "@/lib/api";
 import type { DataTableFeatures } from "@/lib/data-table-features";
 
-type CoursePaymentRecord =
-	API_Returns["core"]["coursePayment"]["list"][number];
+type PurchaseOrderRecord = API_Returns["core"]["purchaseOrder"]["list"][number];
 
-const paymentMethodFilterOptions = Object.entries(PaymentMethodLabels).map(
-	([value, label]) => ({ label, value }),
-);
+const statusFilterOptions = OrderStatuses.map((value) => ({
+	label: value.charAt(0).toUpperCase() + value.slice(1),
+	value,
+}));
 
-function PaymentActions({ payment }: { payment: CoursePaymentRecord }) {
+const statusVariant: Record<
+	PurchaseOrderRecord["status"],
+	"default" | "secondary" | "destructive" | "outline"
+> = {
+	paid: "default",
+	pending: "secondary",
+	failed: "destructive",
+	expired: "outline",
+};
+
+function OrderActions({ order }: { order: PurchaseOrderRecord }) {
 	return (
 		<DropdownMenu>
 			<DropdownMenuTrigger asChild>
@@ -58,19 +60,11 @@ function PaymentActions({ payment }: { payment: CoursePaymentRecord }) {
 			</DropdownMenuTrigger>
 			<DropdownMenuContent align="end">
 				<DropdownMenuItem asChild>
-					<Link href={`/courses/payments/${payment.id}` as "/"}>
+					<Link href={`/courses/payments/${order.id}` as "/"}>
 						<ArrowUpRightIcon />
-						View Payment
+						View Order
 					</Link>
 				</DropdownMenuItem>
-				<RenderWhenRole role="admin">
-					<DropdownMenuItem asChild>
-						<Link href={`/courses/payments/${payment.id}/edit` as "/"}>
-							<PenIcon />
-							Edit Payment
-						</Link>
-					</DropdownMenuItem>
-				</RenderWhenRole>
 			</DropdownMenuContent>
 		</DropdownMenu>
 	);
@@ -78,15 +72,15 @@ function PaymentActions({ payment }: { payment: CoursePaymentRecord }) {
 
 const columnHelper = createColumnHelper<
 	DataTableFeatures,
-	CoursePaymentRecord
+	PurchaseOrderRecord
 >();
 
-const columns: ColumnDef<DataTableFeatures, CoursePaymentRecord>[] =
+const columns: ColumnDef<DataTableFeatures, PurchaseOrderRecord>[] =
 	columnHelper.columns([
 		columnHelper.accessor("id", {
 			id: "id",
 			header: ({ column }) => (
-				<DataTableColumnHeader column={column} label="Payment ID" />
+				<DataTableColumnHeader column={column} label="Order ID" />
 			),
 			enableSorting: true,
 			cell: ({ getValue }) => {
@@ -99,34 +93,56 @@ const columns: ColumnDef<DataTableFeatures, CoursePaymentRecord>[] =
 				);
 			},
 		}),
-		columnHelper.accessor("studentId", {
-			id: "student",
+		columnHelper.accessor("name", {
+			id: "name",
 			header: ({ column }) => (
-				<DataTableColumnHeader column={column} label="Student" />
+				<DataTableColumnHeader column={column} label="Buyer" />
 			),
-			enableSorting: false,
-			cell: ({ getValue }) => {
-				const studentId = getValue();
-				if (!studentId) return null;
-				return (
-					<Button variant="link" asChild>
-						<Link href={`/students/${studentId}` as "/"}>
-							<FetchUser id={studentId}>{(user) => user.name}</FetchUser>
-						</Link>
-					</Button>
-				);
-			},
+			enableSorting: true,
+			cell: ({ row }) => (
+				<Link
+					href={`/courses/payments/${row.original.id}` as "/"}
+					className="font-medium underline-offset-4 hover:underline"
+				>
+					{row.original.name}
+				</Link>
+			),
 		}),
-		columnHelper.accessor("course", {
-			id: "course",
+		columnHelper.accessor("phoneNumber", {
+			id: "phoneNumber",
 			header: ({ column }) => (
-				<DataTableColumnHeader column={column} label="Course" />
+				<DataTableColumnHeader column={column} label="Phone" />
 			),
 			enableSorting: false,
+			cell: ({ getValue }) => getValue(),
+		}),
+		columnHelper.accessor("email", {
+			id: "email",
+			header: ({ column }) => (
+				<DataTableColumnHeader column={column} label="Email" />
+			),
+			enableSorting: false,
+			cell: ({ getValue }) => getValue(),
+		}),
+		columnHelper.accessor("status", {
+			id: "status",
+			header: ({ column }) => (
+				<DataTableColumnHeader column={column} label="Status" />
+			),
+			enableColumnFilter: true,
+			enableSorting: true,
+			meta: {
+				label: "Status",
+				variant: "multiSelect",
+				options: statusFilterOptions,
+			},
 			cell: ({ getValue }) => {
-				const courseId = getValue();
-				if (!courseId) return null;
-				return <CourseLink id={courseId} />;
+				const status = getValue();
+				return (
+					<Badge variant={statusVariant[status]}>
+						{status.charAt(0).toUpperCase() + status.slice(1)}
+					</Badge>
+				);
 			},
 		}),
 		columnHelper.accessor("amount", {
@@ -146,33 +162,19 @@ const columns: ColumnDef<DataTableFeatures, CoursePaymentRecord>[] =
 			enableSorting: true,
 			cell: ({ getValue }) => getValue(),
 		}),
-		columnHelper.accessor("paymentMethod", {
-			id: "paymentMethod",
+		columnHelper.accessor("cfPaymentId", {
+			id: "cfPaymentId",
 			header: ({ column }) => (
-				<DataTableColumnHeader column={column} label="Method" />
-			),
-			enableColumnFilter: true,
-			enableSorting: true,
-			meta: {
-				label: "Method",
-				variant: "multiSelect",
-				options: paymentMethodFilterOptions,
-			},
-			cell: ({ getValue }) => PaymentMethodLabels[getValue()],
-		}),
-		columnHelper.accessor("transactionId", {
-			id: "transactionId",
-			header: ({ column }) => (
-				<DataTableColumnHeader column={column} label="Transaction ID" />
+				<DataTableColumnHeader column={column} label="Payment ID" />
 			),
 			enableSorting: false,
 			cell: ({ getValue }) => {
-				const transactionId = getValue();
-				if (!transactionId) return null;
+				const paymentId = getValue();
+				if (!paymentId) return null;
 				return (
 					<CopyButton
-						text={() => transactionId}
-						label="Transaction ID"
+						text={() => paymentId}
+						label="Payment ID"
 						variant="ghost"
 						size="sm"
 					/>
@@ -194,7 +196,7 @@ const columns: ColumnDef<DataTableFeatures, CoursePaymentRecord>[] =
 		columnHelper.accessor("createdAt", {
 			id: "createdAt",
 			header: ({ column }) => (
-				<DataTableColumnHeader column={column} label="Recorded" />
+				<DataTableColumnHeader column={column} label="Created" />
 			),
 			enableSorting: true,
 			cell: ({ getValue }) => `${getRelateTime(new Date(getValue()))} ago`,
@@ -204,13 +206,13 @@ const columns: ColumnDef<DataTableFeatures, CoursePaymentRecord>[] =
 			header: "Actions",
 			enableSorting: false,
 			enableHiding: false,
-			cell: ({ row }) => <PaymentActions payment={row.original} />,
+			cell: ({ row }) => <OrderActions order={row.original} />,
 		}),
 	]);
 
 export default function Page() {
 	const { data = [], isPending } = useQuery(
-		api.core.coursePayment.list.queryOptions({ input: {} }),
+		api.core.purchaseOrder.list.queryOptions({ input: {} }),
 	);
 
 	const { table } = useDataTable({
@@ -230,24 +232,14 @@ export default function Page() {
 			<FrameHeader>
 				<FrameTitle>Course Payments</FrameTitle>
 				<FrameDescription>
-					Track offline payments recorded against student course fees
+					Course purchase orders and Cashfree payment statuses
 				</FrameDescription>
 				<FrameActions>
-					<ButtonGroup>
-						{isPending && (
-							<Button variant="outline" size="icon" disabled>
-								<Spinner />
-							</Button>
-						)}
-						<RenderWhenRole role={["admin", "financier"]}>
-							<Button asChild>
-								<Link href={"/courses/payments/new" as "/"}>
-									<PlusIcon />
-									Record Payment
-								</Link>
-							</Button>
-						</RenderWhenRole>
-					</ButtonGroup>
+					{isPending && (
+						<Button variant="outline" size="icon" disabled>
+							<Spinner />
+						</Button>
+					)}
 				</FrameActions>
 			</FrameHeader>
 			<FramePanel>

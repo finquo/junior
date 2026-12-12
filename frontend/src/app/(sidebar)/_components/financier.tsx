@@ -71,11 +71,6 @@ export function SidebarConfig({
 									title: "Course Payments",
 									url: "/courses/payments",
 								},
-								{
-									icon: <PlusIcon />,
-									title: "New Course Record",
-									url: "/courses/payments/new",
-								},
 							],
 						},
 						{

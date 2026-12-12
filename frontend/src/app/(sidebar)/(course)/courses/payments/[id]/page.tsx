@@ -3,7 +3,7 @@
 import { useParams } from "next/navigation";
 import { api } from "@/hooks/api";
 import { LoadQuery } from "@/hooks/load";
-import { CoursePaymentDetail } from "../_components/detail";
+import { PurchaseOrderDetail } from "../_components/detail";
 
 export default function Page() {
 	const id = useParams<{ id: string }>().id;
@@ -11,9 +11,9 @@ export default function Page() {
 	return (
 		<LoadQuery
 			label="Course Payment"
-			api={api.core.coursePayment.get.queryOptions({ input: { id } })}
+			api={api.core.purchaseOrder.get.queryOptions({ input: { id } })}
 		>
-			{(payment) => <CoursePaymentDetail payment={payment} />}
+			{(order) => <PurchaseOrderDetail order={order} />}
 		</LoadQuery>
 	);
 }
