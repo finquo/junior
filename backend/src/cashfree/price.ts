@@ -17,7 +17,13 @@ export const priceCourses = async (ids: string[], country: CountryCodes) => {
 		"db-price-courses-query",
 		db.query.course.findMany({
 			where: { id: { in: ids } },
-			columns: { id: true, name: true, price: true, anchorPrice: true },
+			columns: {
+				id: true,
+				name: true,
+				description: true,
+				price: true,
+				anchorPrice: true,
+			},
 		}),
 		[],
 	);
@@ -38,6 +44,7 @@ export const priceCourses = async (ids: string[], country: CountryCodes) => {
 		return {
 			courseId: id,
 			name: row.name,
+			description: row.description,
 			price,
 			anchorPrice: row.anchorPrice[country] ?? null,
 		};

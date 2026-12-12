@@ -12,27 +12,37 @@ import {
 	CardTitle,
 } from "design/ui/card";
 import Link from "next/link";
-import type { CountryCodes } from "utils";
+import { parseAsString, useQueryState } from "nuqs";
+import { resolveCountryCode } from "utils";
 import { api } from "@/hooks/api";
 import type { Check } from "./details-step";
+import { idsParser } from "./query";
 
 /** Step 4. Anything that stops the purchase: staff account, owned courses, payment errors. */
 export function ErrorStep({
-	country,
-	ids,
 	check,
 	message,
 	onBack,
 }: {
-	country: CountryCodes;
-	ids: string[];
 	check?: Check;
 	message?: string;
 	onBack: () => void;
 }) {
-	const { data: quote } = useQuery(
-		api.course.quote.queryOptions({ input: { ids, country } }),
+	const [countryParam] = useQueryState(
+		"country",
+		parseAsString.withDefault(""),
 	);
+	const [ids] = useQueryState("ids", idsParser);
+	const country = resolveCountryCode(countryParam);
+
+	const { data: quote } = useQuery({
+		...api.course.quote.queryOptions({
+			input: { ids, country: country ?? "IN" },
+		}),
+		enabled: !!country,
+	});
+
+	if (!country) return null;
 
 	const owned = (quote?.items ?? [])
 		.filter((item) => check?.purchased.includes(item.courseId))
@@ -43,7 +53,9 @@ export function ErrorStep({
 		<Card>
 			<CardHeader>
 				<CardTitle>We can't continue yet</CardTitle>
-				<CardDescription>Fix this and try again. You were not charged.</CardDescription>
+				<CardDescription>
+					Fix this and try again. You were not charged.
+				</CardDescription>
 			</CardHeader>
 			<CardContent className="flex flex-col gap-4">
 				{check?.staff && (
@@ -74,7 +86,7 @@ export function ErrorStep({
 				<Button type="button" variant="neutral" onClick={onBack}>
 					Go back
 				</Button>
-				<Button variant="violet" render={<Link href="/login" />} nativeButton={false}>
+				<Button render={<Link href="/login" />} nativeButton={false}>
 					Log in
 				</Button>
 			</CardFooter>

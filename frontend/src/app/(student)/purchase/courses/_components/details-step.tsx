@@ -3,6 +3,7 @@
 import { useForm } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
 import { buyerZod } from "backend/config";
+import { PhoneInput } from "design/reui/phone-input";
 import { Button } from "design/ui/button";
 import {
 	Card,
@@ -22,26 +23,30 @@ import {
 import { Input } from "design/ui/input";
 import { Spinner } from "design/ui/spinner";
 import { toast } from "design/ui/toast";
+import { parseAsString, useQueryState } from "nuqs";
 import type { z } from "zod";
 import { api } from "@/hooks/api";
 import type { API_Returns } from "@/lib/api";
 import type { GetFormZod } from "@/lib/utils";
+import { idsParser, stepParser } from "./query";
 
 export type Buyer = z.infer<typeof buyerZod>;
 export type Check = API_Returns["course"]["check"];
 
 /** Step 2. Asks the server whether this phone or email already has an account. */
-export function DetailsStep({
-	ids,
-	buyer,
-	onBack,
-	onDone,
-}: {
-	ids: string[];
-	buyer?: Buyer;
-	onBack: () => void;
-	onDone: (buyer: Buyer, check: Check) => void;
-}) {
+export function DetailsStep({ onDone }: { onDone: (check: Check) => void }) {
+	const [ids] = useQueryState("ids", idsParser);
+	const [, setStep] = useQueryState("step", stepParser);
+	const [name, setName] = useQueryState("name", parseAsString.withDefault(""));
+	const [email, setEmail] = useQueryState(
+		"email",
+		parseAsString.withDefault(""),
+	);
+	const [phoneNumber, setPhoneNumber] = useQueryState(
+		"phone",
+		parseAsString.withDefault(""),
+	);
+
 	const { mutateAsync, isPending } = useMutation(
 		api.course.check.mutationOptions({
 			onError: (error) => {
@@ -55,9 +60,9 @@ export function DetailsStep({
 
 	const form = useForm({
 		defaultValues: {
-			name: buyer?.name,
-			email: buyer?.email,
-			phoneNumber: buyer?.phoneNumber,
+			name,
+			email,
+			phoneNumber,
 		} as Buyer,
 		validators: {
 			onSubmit: buyerZod as GetFormZod<typeof buyerZod>,
@@ -70,7 +75,7 @@ export function DetailsStep({
 				phoneNumber: parsed.phoneNumber,
 			});
 
-			onDone(parsed, check);
+			onDone(check);
 		},
 	});
 
@@ -106,7 +111,10 @@ export function DetailsStep({
 											placeholder="Your name"
 											value={field.state.value ?? ""}
 											onBlur={field.handleBlur}
-											onChange={(e) => field.handleChange(e.target.value)}
+											onChange={(e) => {
+												field.handleChange(e.target.value);
+												void setName(e.target.value);
+											}}
 											aria-invalid={isInvalid}
 											disabled={isPending}
 										/>
@@ -137,9 +145,11 @@ export function DetailsStep({
 											placeholder="you@example.com"
 											value={field.state.value ?? ""}
 											onBlur={field.handleBlur}
-											onChange={(e) =>
-												field.handleChange(e.target.value.toLowerCase())
-											}
+											onChange={(e) => {
+												const value = e.target.value.toLowerCase();
+												field.handleChange(value);
+												void setEmail(value);
+											}}
 											aria-invalid={isInvalid}
 											disabled={isPending}
 										/>
@@ -164,20 +174,24 @@ export function DetailsStep({
 										<FieldLabel htmlFor={field.name}>
 											WhatsApp number
 										</FieldLabel>
-										<Input
+										<PhoneInput
 											id={field.name}
 											name={field.name}
-											type="tel"
-											autoComplete="tel"
-											placeholder="9876543210"
-											value={field.state.value ?? ""}
+											international
+											defaultCountry="IN"
+											placeholder="Enter phone number"
+											value={field.state.value || undefined}
 											onBlur={field.handleBlur}
-											onChange={(e) => field.handleChange(e.target.value)}
+											onChange={(value) => {
+												const next = value ?? "";
+												field.handleChange(next);
+												void setPhoneNumber(next);
+											}}
 											aria-invalid={isInvalid}
 											disabled={isPending}
 										/>
 										<FieldDescription>
-											Outside India? Start with your country code.
+											We send the login link here on WhatsApp.
 										</FieldDescription>
 										{isInvalid && (
 											<FieldError
@@ -197,7 +211,7 @@ export function DetailsStep({
 						type="button"
 						variant="neutral"
 						disabled={isPending}
-						onClick={onBack}
+						onClick={() => void setStep("items")}
 					>
 						Back
 					</Button>

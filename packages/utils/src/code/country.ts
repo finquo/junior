@@ -4,7 +4,7 @@ import { type CurrencyCodes, getCurrencySymbol } from "./currency";
 /** ISO 3166-1 Alpha-2 */
 export const Countries = {
 	IN: "India",
-	US: "United States of America",
+	// US: "United States of America",
 };
 
 export const CountryZod = z.enum(Object.keys(Countries));
@@ -14,7 +14,7 @@ export type CountryCodes = keyof typeof Countries;
 /** ISO 4217 currency used in each country. */
 export const CountryCurrencies: Record<CountryCodes, CurrencyCodes> = {
 	IN: "INR",
-	US: "USD",
+	// US: "USD",
 };
 
 /** Human-readable country name for a country code. */

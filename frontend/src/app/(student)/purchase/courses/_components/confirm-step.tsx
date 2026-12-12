@@ -21,9 +21,11 @@ import {
 	ItemTitle,
 } from "design/ui/item";
 import { Spinner } from "design/ui/spinner";
-import { type CountryCodes, formatMoney } from "utils";
+import { parseAsString, useQueryState } from "nuqs";
+import { formatMoney, resolveCountryCode } from "utils";
 import { api } from "@/hooks/api";
-import type { Buyer, Check } from "./details-step";
+import type { Check } from "./details-step";
+import { idsParser, stepParser } from "./query";
 
 /** What the server found for this phone and email, in plain words. */
 function getWarning(check: Check) {
@@ -50,30 +52,35 @@ function getWarning(check: Check) {
 
 	return {
 		title: "You already have an account",
-		description:
-			"The courses will be added to it. No new account is created.",
+		description: "The courses will be added to it. No new account is created.",
 	};
 }
 
 /** Step 3. Last look before paying; the button creates the order and opens Cashfree. */
 export function ConfirmStep({
-	country,
-	ids,
-	buyer,
 	check,
-	onBack,
 	onError,
 }: {
-	country: CountryCodes;
-	ids: string[];
-	buyer: Buyer;
 	check: Check;
-	onBack: () => void;
 	onError: (message: string) => void;
 }) {
-	const { data: quote } = useQuery(
-		api.course.quote.queryOptions({ input: { ids, country } }),
+	const [countryParam] = useQueryState(
+		"country",
+		parseAsString.withDefault(""),
 	);
+	const [ids] = useQueryState("ids", idsParser);
+	const [, setStep] = useQueryState("step", stepParser);
+	const [name] = useQueryState("name", parseAsString.withDefault(""));
+	const [email] = useQueryState("email", parseAsString.withDefault(""));
+	const [phoneNumber] = useQueryState("phone", parseAsString.withDefault(""));
+	const country = resolveCountryCode(countryParam);
+
+	const { data: quote } = useQuery({
+		...api.course.quote.queryOptions({
+			input: { ids, country: country ?? "IN" },
+		}),
+		enabled: !!country,
+	});
 
 	const { mutate, isPending } = useMutation(
 		api.course.createOrder.mutationOptions({
@@ -89,6 +96,8 @@ export function ConfirmStep({
 			onError: (error) => onError(error.message),
 		}),
 	);
+
+	if (!country) return null;
 
 	const warning = getWarning(check);
 	const total = quote ? formatMoney(quote.amount, quote.currency) : undefined;
@@ -111,9 +120,9 @@ export function ConfirmStep({
 				<ItemGroup>
 					<Item variant="neutral">
 						<ItemContent>
-							<ItemTitle>{buyer.name}</ItemTitle>
+							<ItemTitle>{name}</ItemTitle>
 							<ItemDescription>
-								{buyer.email} · {buyer.phoneNumber}
+								{email} · {phoneNumber}
 							</ItemDescription>
 						</ItemContent>
 					</Item>
@@ -127,7 +136,7 @@ export function ConfirmStep({
 							</ItemActions>
 						</Item>
 					))}
-					<Item variant="teal">
+					<Item variant="main">
 						<ItemContent>
 							<ItemTitle>Total</ItemTitle>
 						</ItemContent>
@@ -140,21 +149,20 @@ export function ConfirmStep({
 					type="button"
 					variant="neutral"
 					disabled={isPending}
-					onClick={onBack}
+					onClick={() => void setStep("details")}
 				>
 					Back
 				</Button>
 				<Button
 					type="button"
-					variant="teal"
 					disabled={isPending || !quote}
 					onClick={() =>
 						mutate({
 							ids,
 							country,
-							name: buyer.name,
-							email: buyer.email,
-							phoneNumber: buyer.phoneNumber,
+							name,
+							email,
+							phoneNumber,
 						})
 					}
 				>

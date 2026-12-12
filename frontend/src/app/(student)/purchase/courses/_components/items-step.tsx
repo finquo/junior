@@ -1,5 +1,6 @@
 "use client";
 
+import { Alert, AlertDescription, AlertTitle } from "design/ui/alert";
 import { Badge } from "design/ui/badge";
 import { Button } from "design/ui/button";
 import {
@@ -16,193 +17,252 @@ import {
 	ItemContent,
 	ItemDescription,
 	ItemGroup,
+	ItemMedia,
 	ItemTitle,
 } from "design/ui/item";
-import { MinusIcon, PlusIcon } from "lucide-react";
-import { type CountryCodes, formatMoney } from "utils";
+import { BookOpenTextIcon, PlusIcon, XIcon } from "lucide-react";
+import { parseAsString, useQueryState } from "nuqs";
+import { formatMoney, resolveCountryCode } from "utils";
 import { api } from "@/hooks/api";
 import type { API_Returns } from "@/lib/api";
 import { LoadQuery } from "../../../_components/load-query";
+import { idsParser, stepParser } from "./query";
 
 type Quote = API_Returns["course"]["quote"];
 
-function Cart({
-	quote,
-	ids,
-	setIds,
-}: {
-	quote: Quote;
-	ids: string[];
-	setIds: (ids: string[]) => void;
-}) {
-	const nextOffer = quote.discounts.find((rule) => rule.count > ids.length);
-	const offerText = nextOffer
-		? `Add ${nextOffer.count - ids.length} more to save ${nextOffer.percentage}%`
-		: undefined;
+function Cart({ quote }: { quote: Quote }) {
+	const [ids, setIds] = useQueryState("ids", idsParser);
 	const discountText = quote.discount
 		? `-${formatMoney(quote.discount, quote.currency)}`
 		: undefined;
 
 	return (
-		<ItemGroup>
-			{quote.items.map((item) => {
-				const original = item.anchorPrice
-					? ` (was ${formatMoney(item.anchorPrice, quote.currency)})`
-					: "";
+		<>
+			<ItemGroup>
+				{quote.items.map((item) => {
+					const original = item.anchorPrice
+						? ` (was ${formatMoney(item.anchorPrice, quote.currency)})`
+						: "";
 
-				return (
-					<Item key={item.courseId} variant="neutral">
+					return (
+						<Item key={item.courseId} variant="neutral">
+							<ItemMedia variant={"image"}>
+								<BookOpenTextIcon />
+							</ItemMedia>
+							<ItemContent>
+								<ItemTitle>{item.name}</ItemTitle>
+								{item.description && (
+									<ItemDescription>{item.description}</ItemDescription>
+								)}
+								<ItemDescription>
+									{formatMoney(item.price, quote.currency)}
+									{original}
+								</ItemDescription>
+							</ItemContent>
+							<ItemActions>
+								<Button
+									type="button"
+									variant={"red"}
+									size="icon-xs"
+									aria-label={`Remove ${item.name}`}
+									onClick={() =>
+										void setIds(ids.filter((id) => id !== item.courseId))
+									}
+								>
+									<XIcon />
+								</Button>
+							</ItemActions>
+						</Item>
+					);
+				})}
+			</ItemGroup>
+			<Card variant={"main"} size="sm">
+				<CardContent className="space-y-3">
+					<div className="flex items-center justify-between">
 						<ItemContent>
-							<ItemTitle>{item.name}</ItemTitle>
-							<ItemDescription>
-								{formatMoney(item.price, quote.currency)}
-								{original}
-							</ItemDescription>
+							<ItemTitle>Subtotal</ItemTitle>
 						</ItemContent>
 						<ItemActions>
-							<Button
-								type="button"
-								size="icon-sm"
-								variant="orange"
-								aria-label={`Remove ${item.name}`}
-								disabled={ids.length === 1}
-								onClick={() => setIds(ids.filter((id) => id !== item.courseId))}
-							>
-								<MinusIcon />
-							</Button>
+							{formatMoney(quote.subtotal, quote.currency)}
 						</ItemActions>
-					</Item>
-				);
-			})}
+					</div>
 
-			{offerText && (
-				<Item variant="amber">
-					<ItemContent>
-						<ItemTitle>{offerText}</ItemTitle>
-					</ItemContent>
-				</Item>
-			)}
+					{discountText && (
+						<div className="flex justify-between">
+							<ItemContent>
+								<ItemTitle>
+									Offer Applied
+									<Badge variant="neutral">{quote.percentage}% off</Badge>
+								</ItemTitle>
+							</ItemContent>
+							<ItemActions>{discountText}</ItemActions>
+						</div>
+					)}
 
-			<Item variant="neutral">
-				<ItemContent>
-					<ItemTitle>Subtotal</ItemTitle>
-				</ItemContent>
-				<ItemActions>{formatMoney(quote.subtotal, quote.currency)}</ItemActions>
-			</Item>
-
-			{discountText && (
-				<Item variant="neutral">
-					<ItemContent>
-						<ItemTitle>
-							Offer <Badge variant="teal">{quote.percentage}% off</Badge>
-						</ItemTitle>
-					</ItemContent>
-					<ItemActions>{discountText}</ItemActions>
-				</Item>
-			)}
-
-			<Item variant="teal">
-				<ItemContent>
-					<ItemTitle>Total</ItemTitle>
-				</ItemContent>
-				<ItemActions>{formatMoney(quote.amount, quote.currency)}</ItemActions>
-			</Item>
-		</ItemGroup>
+					<div className="flex justify-between">
+						<ItemContent>
+							<ItemTitle>Total</ItemTitle>
+						</ItemContent>
+						<ItemActions>
+							{formatMoney(quote.amount, quote.currency)}
+						</ItemActions>
+					</div>
+				</CardContent>
+			</Card>
+		</>
 	);
 }
 
-function MoreCourses({
-	country,
-	ids,
-	setIds,
-}: {
-	country: CountryCodes;
-	ids: string[];
-	setIds: (ids: string[]) => void;
-}) {
+function MoreCourses() {
+	const [countryParam] = useQueryState(
+		"country",
+		parseAsString.withDefault(""),
+	);
+	const [ids, setIds] = useQueryState("ids", idsParser);
+	const country = resolveCountryCode(countryParam);
+
+	if (!country) return null;
+
 	return (
 		<LoadQuery
 			label="Courses"
 			api={api.course.list.queryOptions({ input: { country } })}
 			skeleton={{ className: "h-16 w-full", count: 2 }}
-			empty={() => <ItemDescription>No other courses available.</ItemDescription>}
+			empty={() => (
+				<ItemDescription>No other courses available.</ItemDescription>
+			)}
+			wrapper={(c) => (
+				<Card>
+					<CardHeader>
+						<CardTitle>Add more courses</CardTitle>
+					</CardHeader>
+					<CardContent>
+						<ItemGroup>{c}</ItemGroup>
+					</CardContent>
+				</Card>
+			)}
 		>
 			{(courses) => {
 				const others = courses.filter((course) => !ids.includes(course.id));
 
-				return (
-					<ItemGroup>
-						{others.map((course) => (
-							<Item key={course.id} variant="neutral">
-								<ItemContent>
-									<ItemTitle>{course.name}</ItemTitle>
-									<ItemDescription>{course.description}</ItemDescription>
-								</ItemContent>
-								<ItemActions>
-									<Button
-										type="button"
-										size="sm"
-										variant="teal"
-										onClick={() => setIds([...ids, course.id])}
-									>
-										<PlusIcon />
-										Add
-									</Button>
-								</ItemActions>
-							</Item>
-						))}
-					</ItemGroup>
-				);
+				if (others.length === 0)
+					return (
+						<Item variant="neutral">
+							<ItemContent>
+								<ItemTitle>You selected all</ItemTitle>
+								<ItemDescription>No other courses available.</ItemDescription>
+							</ItemContent>
+						</Item>
+					);
+
+				return others.map((course) => (
+					<Item key={course.id} variant="neutral">
+						<ItemContent>
+							<ItemTitle>{course.name}</ItemTitle>
+							<ItemDescription>{course.description}</ItemDescription>
+						</ItemContent>
+						<ItemActions>
+							<Button
+								type="button"
+								size="sm"
+								onClick={() => void setIds([...ids, course.id])}
+							>
+								Add
+								<PlusIcon />
+							</Button>
+						</ItemActions>
+					</Item>
+				));
 			}}
 		</LoadQuery>
 	);
 }
 
-/** Step 1. The cart, priced by the server on every change. */
-export function ItemsStep({
-	country,
-	ids,
-	setIds,
-	onNext,
-}: {
-	country: CountryCodes;
-	ids: string[];
-	setIds: (ids: string[]) => void;
-	onNext: () => void;
-}) {
+export function ItemsStep() {
+	const [countryParam] = useQueryState(
+		"country",
+		parseAsString.withDefault(""),
+	);
+	const [ids] = useQueryState("ids", idsParser);
+	const [, setStep] = useQueryState("step", stepParser);
+	const country = resolveCountryCode(countryParam);
+
+	if (!country) return null;
+
+	const hasIds = ids.length > 0;
+
 	return (
-		<div className="flex flex-col gap-4">
+		<div className="space-y-4">
+			<LoadQuery
+				label="Offers"
+				api={api.course.quote.queryOptions({ input: { ids, country } })}
+				skeleton={{ className: "h-16 w-full" }}
+			>
+				{(quote) => {
+					const nextOffer = quote.discounts.find(
+						(rule) => rule.count > ids.length,
+					);
+					if (!nextOffer) return null;
+
+					return (
+						<Alert variant={"main"}>
+							<AlertTitle>Offer</AlertTitle>
+							<AlertDescription>
+								{`Add ${nextOffer.count - ids.length} more to save ${nextOffer.percentage}%`}
+							</AlertDescription>
+						</Alert>
+					);
+				}}
+			</LoadQuery>
+
 			<Card>
 				<CardHeader>
 					<CardTitle>Your courses</CardTitle>
 					<CardDescription>
-						Remove a course or add more. Offers apply automatically.
+						Offer applys automatically after add more courses.
 					</CardDescription>
 				</CardHeader>
-				<CardContent>
-					<LoadQuery
-						label="Cart"
-						api={api.course.quote.queryOptions({ input: { ids, country } })}
-						skeleton={{ className: "h-20 w-full", count: ids.length }}
-					>
-						{(quote) => <Cart quote={quote} ids={ids} setIds={setIds} />}
-					</LoadQuery>
+				<CardContent className="space-y-4">
+					{hasIds ? (
+						<LoadQuery
+							label="Cart"
+							api={api.course.quote.queryOptions({ input: { ids, country } })}
+							skeleton={{ className: "h-20 w-full", count: ids.length }}
+						>
+							{(quote) => <Cart quote={quote} />}
+						</LoadQuery>
+					) : (
+						<ItemGroup>
+							<Item variant="neutral">
+								<ItemContent>
+									<ItemTitle>No courses selected</ItemTitle>
+									<ItemDescription>
+										Pick at least one course to continue.
+									</ItemDescription>
+								</ItemContent>
+							</Item>
+						</ItemGroup>
+					)}
 				</CardContent>
-				<CardFooter className="justify-end gap-3">
-					<Button type="button" onClick={onNext}>
+				<CardFooter className="justify-between gap-3">
+					<Button
+						type="button"
+						variant="neutral"
+						onClick={() => void setStep("currency")}
+					>
+						Back
+					</Button>
+					<Button
+						type="button"
+						onClick={() => void setStep("details")}
+						disabled={!hasIds}
+					>
 						Continue
 					</Button>
 				</CardFooter>
 			</Card>
 
-			<Card>
-				<CardHeader>
-					<CardTitle>Add more courses</CardTitle>
-				</CardHeader>
-				<CardContent>
-					<MoreCourses country={country} ids={ids} setIds={setIds} />
-				</CardContent>
-			</Card>
+			<MoreCourses />
 		</div>
 	);
 }

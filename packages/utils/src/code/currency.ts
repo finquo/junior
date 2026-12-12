@@ -2,7 +2,7 @@ import z from "zod";
 
 export const Currencies = {
 	INR: "Rupees",
-	USD: "Dollar",
+	// USD: "Dollar",
 };
 
 export type CurrencyCodes = keyof typeof Currencies;
@@ -10,7 +10,7 @@ export type CurrencyCodes = keyof typeof Currencies;
 /** Display symbols keyed by ISO 4217 currency code. */
 export const CurrencySymbols: Record<CurrencyCodes, string> = {
 	INR: "₹",
-	USD: "$",
+	// USD: "$",
 };
 
 export const CurrencyZod = z.enum(Object.keys(Currencies));

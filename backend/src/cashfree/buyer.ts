@@ -23,9 +23,17 @@ export const findBuyer = async (email: string, phoneNumber: string) => {
 
 	return {
 		user,
-		matchedBy: byPhone ? ("phone" as const) : byEmail ? ("email" as const) : null,
+		matchedBy: byPhone
+			? ("phone" as const)
+			: byEmail
+				? ("email" as const)
+				: null,
 		/** Phone and email belong to two different accounts. The phone one wins. */
 		conflict: !!byPhone && !!byEmail && byPhone.id !== byEmail.id,
+		/** Either account exists with a non-student role. */
+		nonStudent:
+			(!!byPhone && byPhone.role !== "student") ||
+			(!!byEmail && byEmail.role !== "student"),
 	};
 };
 

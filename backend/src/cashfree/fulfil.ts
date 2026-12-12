@@ -19,9 +19,12 @@ export const fulfilOrder = async (orderId: string) => {
 
 	if (!order || order.status !== "paid" || order.fulfilledAt) return null;
 
-	const { user: existing } = await findBuyer(order.email, order.phoneNumber);
+	const { user: existing, nonStudent } = await findBuyer(
+		order.email,
+		order.phoneNumber,
+	);
 
-	if (existing && existing.role !== "student") {
+	if (nonStudent) {
 		console.error("Cashfree order belongs to a non-student", orderId);
 		return null;
 	}

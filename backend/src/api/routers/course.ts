@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { type CountryCodes, Countries } from "utils";
+import { Countries, type CountryCodes } from "utils";
 import z from "zod";
 import { cashfreeMode, createCashfreeOrder } from "@/cashfree/api";
 import { findBuyer, findOwnedCourses } from "@/cashfree/buyer";
@@ -63,18 +63,16 @@ export const courseRouter = {
 				accountExists: !!buyer.user,
 				matchedBy: buyer.matchedBy,
 				conflict: buyer.conflict,
-				staff: !!buyer.user && buyer.user.role !== "student",
+				staff: buyer.nonStudent,
 				purchased,
 			};
 		}),
 	createOrder: publicProcedure
-		.input(
-			buyerZod.extend({ ids: idsZod, country: countryZod }),
-		)
+		.input(buyerZod.extend({ ids: idsZod, country: countryZod }))
 		.handler(async ({ input, context }) => {
 			const buyer = await findBuyer(input.email, input.phoneNumber);
 
-			if (buyer.user && buyer.user.role !== "student")
+			if (buyer.nonStudent)
 				throw getError(
 					"BAD_REQUEST",
 					"This email or phone number belongs to a staff account",

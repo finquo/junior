@@ -6,6 +6,7 @@ import {
 	type UseQueryOptions,
 	useQuery,
 } from "@tanstack/react-query";
+import { cn } from "cn";
 import {
 	Empty,
 	EmptyDescription,
@@ -13,7 +14,6 @@ import {
 	EmptyMedia,
 	EmptyTitle,
 } from "design/ui/empty";
-import { cn } from "cn";
 import { Skeleton } from "design/ui/skeleton";
 import { CircleAlertIcon, SearchXIcon } from "lucide-react";
 import { Loader } from "./loader";
@@ -28,7 +28,9 @@ type LoadQueryProps<
 > = {
 	label: string;
 	api: UseQueryOptions<TQueryFnData, TError, TData, TQueryKey>;
-	children: (data: NonNullable<TData>) => React.ReactElement | null;
+	children: (
+		data: NonNullable<TData>,
+	) => React.ReactElement | Array<React.ReactElement> | null;
 	wrapper?: (children: React.ReactElement) => React.ReactElement;
 	errorWrapper?: (children: React.ReactElement) => React.ReactElement;
 	pending?: React.ReactElement;
@@ -89,9 +91,9 @@ function LoadQueryInner<
 			<>
 				{Array.from({ length: skeleton.count ?? 1 }, (_, i) => (
 					<Skeleton
-							key={i as number}
-							className={cn("bg-background", skeleton.className)}
-						/>
+						key={i as number}
+						className={cn("bg-background", skeleton.className)}
+					/>
 				))}
 			</>,
 		);

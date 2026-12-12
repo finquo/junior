@@ -1,5 +1,18 @@
 "use client";
 
+import { useState } from "react";
+import { CurrencySelect } from "design/reui/currency-select";
+import { PhoneInput } from "design/reui/phone-input";
+import {
+	Combobox,
+	ComboboxContent,
+	ComboboxEmpty,
+	ComboboxItem,
+	ComboboxList,
+	ComboboxTrigger,
+	ComboboxValue,
+} from "design/ui/combobox";
+import { Button } from "design/ui/button";
 import { Checkbox } from "design/ui/checkbox";
 import { Field, FieldDescription, FieldLabel } from "design/ui/field";
 import { Input } from "design/ui/input";
@@ -31,6 +44,9 @@ const FRUITS = [
 ];
 
 export function Forms() {
+	const [currency, setCurrency] = useState("INR");
+	const [payoutCurrency, setPayoutCurrency] = useState("USD");
+
 	return (
 		<Section title="Forms">
 			<div className="grid gap-4 md:grid-cols-2">
@@ -42,6 +58,39 @@ export function Forms() {
 				<Field>
 					<FieldLabel htmlFor="design-about">About you</FieldLabel>
 					<Textarea id="design-about" placeholder="I like..." />
+				</Field>
+				<Field>
+					<FieldLabel htmlFor="design-phone">Phone</FieldLabel>
+					<PhoneInput
+						id="design-phone"
+						defaultCountry="IN"
+						placeholder="Enter phone number"
+					/>
+				</Field>
+				<Field>
+					<FieldLabel htmlFor="design-currency">Currency</FieldLabel>
+					<CurrencySelect
+						id="design-currency"
+						value={currency}
+						onChange={setCurrency}
+					/>
+					<FieldDescription>
+						ISO 4217 code, searchable by name, code or symbol.
+					</FieldDescription>
+				</Field>
+				<Field>
+					<FieldLabel htmlFor="design-payout-currency">
+						Payout currency
+					</FieldLabel>
+					<CurrencySelect
+						id="design-payout-currency"
+						value={payoutCurrency}
+						onChange={setPayoutCurrency}
+						options={["INR", "USD", "EUR", "GBP"]}
+					/>
+					<FieldDescription>
+						Filtered with an `options` array of codes.
+					</FieldDescription>
 				</Field>
 			</div>
 			<Row>
@@ -66,6 +115,25 @@ export function Forms() {
 			</Row>
 			<Slider defaultValue={[40]} max={100} className="max-w-sm" />
 			<Row>
+				<Combobox items={FRUITS} defaultValue="apple">
+					<ComboboxTrigger
+						render={
+							<Button variant="neutral" className="w-48 justify-between" />
+						}
+					>
+						<ComboboxValue />
+					</ComboboxTrigger>
+					<ComboboxContent>
+						<ComboboxEmpty>No fruit found.</ComboboxEmpty>
+						<ComboboxList>
+							{FRUITS.map((fruit) => (
+								<ComboboxItem key={fruit.value} value={fruit.value}>
+									{fruit.label}
+								</ComboboxItem>
+							))}
+						</ComboboxList>
+					</ComboboxContent>
+				</Combobox>
 				<Select items={FRUITS} defaultValue="apple">
 					<SelectTrigger className="w-48">
 						<SelectValue />

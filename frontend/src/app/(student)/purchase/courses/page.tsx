@@ -1,10 +1,9 @@
 ﻿"use client";
 
-import { Card, CardDescription, CardHeader, CardTitle } from "design/ui/card";
 import { Tabs, TabsContent } from "design/ui/tabs";
-import { useSearchParams } from "next/navigation";
+import { parseAsString, useQueryState } from "nuqs";
 import { useState } from "react";
-import { type CountryCodes, resolveCountryCode } from "utils";
+import { resolveCountryCode } from "utils";
 import { Container } from "../../_components/container";
 import {
 	Timeline,
@@ -14,45 +13,55 @@ import {
 	TimelineTitle,
 } from "../../_components/timeline";
 import { ConfirmStep } from "./_components/confirm-step";
-import { type Buyer, type Check, DetailsStep } from "./_components/details-step";
+import { CurrencyStep } from "./_components/currency-step";
+import { type Check, DetailsStep } from "./_components/details-step";
 import { ErrorStep } from "./_components/error-step";
 import { ItemsStep } from "./_components/items-step";
+import { stepParser } from "./_components/query";
 
-type Step = "items" | "details" | "confirm" | "error";
+type Step = "currency" | "items" | "details" | "confirm" | "error";
 
-const steps = ["Courses", "Details", "Confirm"] as const;
+const steps = ["Currency", "Courses", "Details", "Confirm"] as const;
 const stepIndex: Record<Step, number> = {
-	items: 0,
-	details: 1,
-	confirm: 2,
-	error: 2,
+	currency: 0,
+	items: 1,
+	details: 2,
+	confirm: 3,
+	error: 3,
 };
 
-function Purchase({
-	country,
-	initialIds,
-}: {
-	country: CountryCodes;
-	initialIds: string[];
-}) {
-	const [step, setStep] = useState<Step>("items");
-	const [ids, setIds] = useState(initialIds);
-	const [buyer, setBuyer] = useState<Buyer>();
+export default function Page() {
+	const [countryParam] = useQueryState(
+		"country",
+		parseAsString.withDefault(""),
+	);
+	const [step, setStep] = useQueryState("step", stepParser);
 	const [check, setCheck] = useState<Check>();
 	const [message, setMessage] = useState<string>();
+
+	const country = resolveCountryCode(countryParam);
+	const activeStep: Step = !country
+		? "currency"
+		: step === null
+			? "items"
+			: step === "confirm" && !check
+				? "details"
+				: step === "error" && !message && !check
+					? "items"
+					: step;
 
 	const backFromError = () => {
 		const owns = !!check?.purchased.length;
 		const target: Step = check?.staff ? "details" : owns ? "items" : "confirm";
 
 		setMessage(undefined);
-		setStep(target);
+		void setStep(target);
 	};
 
 	return (
 		<Container className="mx-auto max-w-2xl">
 			<div className="flex flex-col gap-6">
-				<Timeline value={stepIndex[step]} orientation="horizontal">
+				<Timeline value={stepIndex[activeStep]} orientation="horizontal">
 					{steps.map((title, index) => (
 						<TimelineItem
 							key={title}
@@ -68,82 +77,40 @@ function Purchase({
 					))}
 				</Timeline>
 
-				<Tabs value={step}>
+				<Tabs value={activeStep}>
+					<TabsContent value="currency">
+						<CurrencyStep />
+					</TabsContent>
 					<TabsContent value="items">
-						<ItemsStep
-							country={country}
-							ids={ids}
-							setIds={(next) => {
-								setIds(next);
-								setCheck(undefined);
-							}}
-							onNext={() => setStep("details")}
-						/>
+						<ItemsStep />
 					</TabsContent>
 					<TabsContent value="details">
 						<DetailsStep
-							ids={ids}
-							buyer={buyer}
-							onBack={() => setStep("items")}
-							onDone={(nextBuyer, nextCheck) => {
-								const blocked = nextCheck.staff || nextCheck.purchased.length > 0;
+							onDone={(nextCheck) => {
+								const blocked =
+									nextCheck.staff || nextCheck.purchased.length > 0;
 
-								setBuyer(nextBuyer);
 								setCheck(nextCheck);
-								setStep(blocked ? "error" : "confirm");
+								void setStep(blocked ? "error" : "confirm");
 							}}
 						/>
 					</TabsContent>
 					<TabsContent value="confirm">
-						{buyer && check && (
+						{check && (
 							<ConfirmStep
-								country={country}
-								ids={ids}
-								buyer={buyer}
 								check={check}
-								onBack={() => setStep("details")}
 								onError={(nextMessage) => {
 									setMessage(nextMessage);
-									setStep("error");
+									void setStep("error");
 								}}
 							/>
 						)}
 					</TabsContent>
 					<TabsContent value="error">
-						<ErrorStep
-							country={country}
-							ids={ids}
-							check={check}
-							message={message}
-							onBack={backFromError}
-						/>
+						<ErrorStep check={check} message={message} onBack={backFromError} />
 					</TabsContent>
 				</Tabs>
 			</div>
 		</Container>
 	);
-}
-
-export default function Page() {
-	const searchParams = useSearchParams();
-	const country = resolveCountryCode(searchParams.get("country"));
-	const ids = searchParams.getAll("ids");
-
-	if (!country || ids.length === 0) {
-		return (
-			<Container className="mx-auto max-w-2xl">
-				<Card>
-					<CardHeader>
-						<CardTitle>This link is incomplete</CardTitle>
-						<CardDescription>
-							Open the purchase link again. It needs a country and at least one
-							course.
-						</CardDescription>
-					</CardHeader>
-				</Card>
-			</Container>
-		);
-	}
-
-	return <Purchase country={country} initialIds={ids} />;
 }
