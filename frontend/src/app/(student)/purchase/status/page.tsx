@@ -1,6 +1,5 @@
 "use client";
 
-import { Badge } from "design/ui/badge";
 import { Button } from "design/ui/button";
 import {
 	Card,
@@ -10,27 +9,103 @@ import {
 	CardHeader,
 	CardTitle,
 } from "design/ui/card";
+import {
+	Item,
+	ItemContent,
+	ItemDescription,
+	ItemMedia,
+	ItemTitle,
+} from "design/ui/item";
+import { AlertCircle, CheckCircle2, Clock, XCircle } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { api } from "@/hooks/api";
+import { useAuth } from "@/hooks/auth";
 import { Container } from "../../_components/container";
 import { LoadQuery } from "../../_components/load-query";
 
-function Status({ orderId }: { orderId: string }) {
+function StatusItem({
+	icon,
+	title,
+	description,
+}: {
+	icon: React.ReactNode;
+	title: string;
+	description: string;
+}) {
+	return (
+		<Item variant="main">
+			<ItemMedia>{icon}</ItemMedia>
+			<ItemContent>
+				<ItemTitle className="font-heading">{title}</ItemTitle>
+				<ItemDescription className="line-clamp-none">
+					{description}
+				</ItemDescription>
+			</ItemContent>
+		</Item>
+	);
+}
+
+function Status({
+	orderId,
+	hasSession,
+}: {
+	orderId: string;
+	hasSession: boolean;
+}) {
 	return (
 		<LoadQuery
 			label="Order"
 			api={api.course.orderStatus.queryOptions({
 				input: { id: orderId },
-				refetchInterval: (query) => (query.state.data?.fulfilled ? false : 3000),
+				refetchInterval: (query) =>
+					query.state.data?.fulfilled ? false : 3000,
 			})}
+			wrapper={(children) => (
+				<CardContent className="space-y-4">{children}</CardContent>
+			)}
+			errorWrapper={(children) => <CardContent>{children}</CardContent>}
 		>
 			{(order) => {
-				if (order.fulfilled)
-					return <Badge variant="teal">You are enrolled</Badge>;
-				if (order.status === "failed" || order.status === "expired")
-					return <Badge variant="red">Payment not completed</Badge>;
-				return <Badge variant="amber">Confirming your payment...</Badge>;
+				const showLogin = hasSession || order.fulfilled || Boolean(order.role);
+
+				const status = order.fulfilled
+					? {
+							icon: <CheckCircle2 className="size-5" />,
+							title: "You are enrolled",
+							description:
+								"Your payment is confirmed and your course is ready. You can log in now.",
+						}
+					: order.status === "failed" || order.status === "expired"
+						? {
+								icon: <XCircle className="size-5" />,
+								title: "Payment not completed",
+								description:
+									"This payment did not go through. Please try again from the courses page.",
+							}
+						: {
+								icon: <Clock className="size-5" />,
+								title: "Confirming your payment...",
+								description:
+									"Don't worry — you don't need to wait here. Once your payment is successful, we'll send your details on WhatsApp.",
+							};
+
+				return (
+					<>
+						<StatusItem {...status} />
+						{showLogin && (
+							<div className="flex justify-end">
+								<Button
+									variant="default"
+									render={<Link href="/login" />}
+									nativeButton={false}
+								>
+									Log in
+								</Button>
+							</div>
+						)}
+					</>
+				);
 			}}
 		</LoadQuery>
 	);
@@ -39,6 +114,8 @@ function Status({ orderId }: { orderId: string }) {
 /** Where Cashfree sends the buyer back. Polls until the webhook has enrolled them. */
 export default function Page() {
 	const orderId = useSearchParams().get("order_id");
+	const { user } = useAuth();
+	const hasSession = Boolean(user);
 
 	return (
 		<Container center>
@@ -49,19 +126,30 @@ export default function Page() {
 						We confirm your payment with Cashfree, then enrol you.
 					</CardDescription>
 				</CardHeader>
-				<CardContent>
-					{orderId && <Status orderId={orderId} />}
-					{!orderId && <Badge variant="red">Order not found</Badge>}
-				</CardContent>
-				<CardFooter className="justify-end">
-					<Button
-						variant="violet"
-						render={<Link href="/login" />}
-						nativeButton={false}
-					>
-						Log in
-					</Button>
-				</CardFooter>
+				{orderId ? (
+					<Status orderId={orderId} hasSession={hasSession} />
+				) : (
+					<>
+						<CardContent>
+							<StatusItem
+								icon={<AlertCircle className="size-5" />}
+								title="Order not found"
+								description="We couldn't find an order ID in this link."
+							/>
+						</CardContent>
+						{hasSession && (
+							<CardFooter className="justify-end">
+								<Button
+									variant="default"
+									render={<Link href="/login" />}
+									nativeButton={false}
+								>
+									Log in
+								</Button>
+							</CardFooter>
+						)}
+					</>
+				)}
 			</Card>
 		</Container>
 	);

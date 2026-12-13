@@ -160,13 +160,24 @@ export const courseRouter = {
 				"db-purchase-order-status",
 				db.query.purchaseOrder.findFirst({
 					where: { id: input.id },
-					columns: { status: true, fulfilledAt: true },
+					columns: {
+						status: true,
+						fulfilledAt: true,
+						email: true,
+						phoneNumber: true,
+					},
 				}),
 			);
 
 			if (!order) throw getError("NOT_FOUND", "Order not found");
 
-			return { status: order.status, fulfilled: !!order.fulfilledAt };
+			const { user } = await findBuyer(order.email, order.phoneNumber);
+
+			return {
+				status: order.status,
+				fulfilled: !!order.fulfilledAt,
+				role: user?.role ?? null,
+			};
 		}),
 	data: publicProcedure
 		.input(z.object({ ids: z.string().array() }))

@@ -1,6 +1,7 @@
 ﻿"use client";
 
 import { Tabs, TabsContent } from "design/ui/tabs";
+import Link from "next/link";
 import { parseAsString, useQueryState } from "nuqs";
 import { useState } from "react";
 import { resolveCountryCode } from "utils";
@@ -59,58 +60,65 @@ export default function Page() {
 	};
 
 	return (
-		<Container className="mx-auto max-w-2xl">
-			<div className="flex flex-col gap-6">
-				<Timeline value={stepIndex[activeStep]} orientation="horizontal">
-					{steps.map((title, index) => (
-						<TimelineItem
-							key={title}
-							step={index}
-							className="text-left last:w-5 last:flex-none"
-						>
-							<TimelineIndicator />
-							{index < steps.length - 1 && <TimelineSeparator />}
-							<TimelineTitle className="hidden w-max -translate-x-[calc(50%-0.625rem)] text-center text-sm md:block">
-								{title}
-							</TimelineTitle>
-						</TimelineItem>
-					))}
-				</Timeline>
+		<Container className="mx-auto max-w-2xl space-y-6">
+			<Timeline value={stepIndex[activeStep]} orientation="horizontal">
+				{steps.map((title, index) => (
+					<TimelineItem
+						key={title}
+						step={index}
+						className="text-left last:w-5 last:flex-none"
+					>
+						<TimelineIndicator />
+						{index < steps.length - 1 && <TimelineSeparator />}
+						<TimelineTitle className="hidden w-max -translate-x-[calc(50%-0.625rem)] text-center text-sm md:block">
+							{title}
+						</TimelineTitle>
+					</TimelineItem>
+				))}
+			</Timeline>
 
-				<Tabs value={activeStep}>
-					<TabsContent value="currency">
-						<CurrencyStep />
-					</TabsContent>
-					<TabsContent value="items">
-						<ItemsStep />
-					</TabsContent>
-					<TabsContent value="details">
-						<DetailsStep
-							onDone={(nextCheck) => {
-								const blocked =
-									nextCheck.staff || nextCheck.purchased.length > 0;
+			<Tabs value={activeStep}>
+				<TabsContent value="currency">
+					<CurrencyStep />
+				</TabsContent>
+				<TabsContent value="items">
+					<ItemsStep />
+				</TabsContent>
+				<TabsContent value="details">
+					<DetailsStep
+						onDone={(nextCheck) => {
+							const blocked = nextCheck.staff || nextCheck.purchased.length > 0;
 
-								setCheck(nextCheck);
-								void setStep(blocked ? "error" : "confirm");
+							setCheck(nextCheck);
+							void setStep(blocked ? "error" : "confirm");
+						}}
+					/>
+				</TabsContent>
+				<TabsContent value="confirm">
+					{check && (
+						<ConfirmStep
+							check={check}
+							onError={(nextMessage) => {
+								setMessage(nextMessage);
+								void setStep("error");
 							}}
 						/>
-					</TabsContent>
-					<TabsContent value="confirm">
-						{check && (
-							<ConfirmStep
-								check={check}
-								onError={(nextMessage) => {
-									setMessage(nextMessage);
-									void setStep("error");
-								}}
-							/>
-						)}
-					</TabsContent>
-					<TabsContent value="error">
-						<ErrorStep check={check} message={message} onBack={backFromError} />
-					</TabsContent>
-				</Tabs>
-			</div>
+					)}
+				</TabsContent>
+				<TabsContent value="error">
+					<ErrorStep check={check} message={message} onBack={backFromError} />
+				</TabsContent>
+			</Tabs>
+
+			<footer className="flex flex-wrap items-center justify-between gap-2 pt-2 text-foreground/70 text-xs">
+				<span>© 2026 FinQuo Versity And Edutech Private Limited</span>
+				<Link
+					href="/policy"
+					className="underline underline-offset-4 hover:text-foreground"
+				>
+					Terms, privacy &amp; refund policy
+				</Link>
+			</footer>
 		</Container>
 	);
 }
