@@ -63,7 +63,16 @@ export default function Page() {
 
 	return (
 		<Container className="mx-auto max-w-2xl space-y-6">
-			<header className="flex items-start justify-between gap-3">
+			<header className="flex flex-col items-start gap-3">
+				<Button
+					variant="outline"
+					size="xs"
+					render={<a href="https://courses.finquo.ai" />}
+					nativeButton={false}
+				>
+					<ArrowLeftIcon />
+					Back
+				</Button>
 				<div className="flex items-start gap-3">
 					<div className="flex size-10 shrink-0 items-center justify-center rounded-brand-sm bg-brand-primary-soft text-brand-primary">
 						<ShoppingBagIcon className="size-5" />
@@ -77,15 +86,6 @@ export default function Page() {
 						</p>
 					</div>
 				</div>
-				<Button
-					variant="outline"
-					size="sm"
-					render={<a href="https://courses.finquo.ai" />}
-					nativeButton={false}
-				>
-					<ArrowLeftIcon />
-					Back
-				</Button>
 			</header>
 
 			<Timeline value={stepIndex[activeStep]} orientation="horizontal">

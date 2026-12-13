@@ -1,7 +1,6 @@
-import { Alert, AlertDescription, AlertTitle } from "design/ui/alert";
-import { Badge } from "design/ui/badge";
-import { Button } from "design/ui/button";
-import { ButtonGroup } from "design/ui/button-group";
+import { Badge } from "design/brand/ui/badge";
+import { Button } from "design/brand/ui/button";
+import { ButtonGroup } from "design/brand/ui/button-group";
 import {
 	Card,
 	CardContent,
@@ -9,7 +8,8 @@ import {
 	CardFooter,
 	CardHeader,
 	CardTitle,
-} from "design/ui/card";
+} from "design/brand/ui/card";
+import { Alert, AlertDescription, AlertTitle } from "design/ui/alert";
 import {
 	HoverCard,
 	HoverCardContent,
@@ -17,7 +17,7 @@ import {
 } from "design/ui/hover-card";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Container } from "../../_components/container";
+import { Container } from "../_components/container";
 
 export const metadata: Metadata = {
 	title: "Finquo Junior | Terms, privacy and refund policy",
@@ -54,9 +54,9 @@ export default function Page() {
 			<Card>
 				<CardHeader>
 					<div className="flex flex-wrap items-center justify-between gap-2">
-						<Badge variant="neutral">Last updated 10 December 2026</Badge>
+						<Badge variant="surface">Last updated 10 December 2026</Badge>
 						<Button
-							variant="noShadow"
+							variant="outline"
 							size="sm"
 							render={<Link href="/" />}
 							nativeButton={false}
@@ -74,7 +74,7 @@ export default function Page() {
 						{sections.map((section) => (
 							<Button
 								key={section.id}
-								variant="noShadow"
+								variant="outline"
 								size="xs"
 								render={<a href={`#${section.id}`} />}
 								nativeButton={false}
@@ -85,7 +85,9 @@ export default function Page() {
 					</nav>
 
 					<section id="purchase-and-pricing" className="scroll-mt-6 space-y-2">
-						<h2 className="font-heading text-base">Purchase and pricing</h2>
+						<h2 className="font-semibold text-base text-brand-ink">
+							Purchase and pricing
+						</h2>
 						<p>
 							Finquo Junior recorded courses are sold by FinQuo Versity And
 							Edutech Private Limited (&ldquo;Finquo&rdquo;, &ldquo;we&rdquo;).
@@ -111,7 +113,7 @@ export default function Page() {
 					</section>
 
 					<section id="access" className="scroll-mt-6 space-y-2">
-						<h2 className="font-heading text-base">Access</h2>
+						<h2 className="font-semibold text-base text-brand-ink">Access</h2>
 						<ul className="list-disc space-y-1.5 pl-5">
 							<li>
 								We share your child&apos;s login after your payment is
@@ -130,7 +132,7 @@ export default function Page() {
 					</section>
 
 					<section id="sharing" className="scroll-mt-6 space-y-2">
-						<h2 className="font-heading text-base">Sharing</h2>
+						<h2 className="font-semibold text-base text-brand-ink">Sharing</h2>
 						<ul className="list-disc space-y-1.5 pl-5">
 							<li>
 								<strong>Brothers and sisters can share one purchase</strong> of
@@ -144,7 +146,7 @@ export default function Page() {
 					</section>
 
 					<section id="refunds" className="scroll-mt-6 space-y-3">
-						<h2 className="font-heading text-base">Refunds</h2>
+						<h2 className="font-semibold text-base text-brand-ink">Refunds</h2>
 						<Alert variant="main">
 							<AlertTitle>Course purchases are non-refundable.</AlertTitle>
 							<AlertDescription>
@@ -160,7 +162,9 @@ export default function Page() {
 					</section>
 
 					<section id="certificate" className="scroll-mt-6 space-y-2">
-						<h2 className="font-heading text-base">Certificate</h2>
+						<h2 className="font-semibold text-base text-brand-ink">
+							Certificate
+						</h2>
 						<p>
 							Your child receives a Finquo Junior certificate after finishing
 							all 10 modules and passing every module quiz. A quiz is passed
@@ -169,7 +173,7 @@ export default function Page() {
 					</section>
 
 					<section id="privacy" className="scroll-mt-6 space-y-2">
-						<h2 className="font-heading text-base">Privacy</h2>
+						<h2 className="font-semibold text-base text-brand-ink">Privacy</h2>
 						<p>We collect only what we need to run the course:</p>
 						<ul className="list-disc space-y-1.5 pl-5">
 							<li>
@@ -200,7 +204,7 @@ export default function Page() {
 					</section>
 
 					<section id="contact" className="scroll-mt-6 space-y-2">
-						<h2 className="font-heading text-base">Contact</h2>
+						<h2 className="font-semibold text-base text-brand-ink">Contact</h2>
 						<ul className="list-disc space-y-1.5 pl-5">
 							<li>
 								Email:{" "}
@@ -245,7 +249,7 @@ export default function Page() {
 													</Button>
 													<Button
 														size="sm"
-														variant="neutral"
+														variant="surface"
 														render={<a href={phone.tel} />}
 														nativeButton={false}
 													>

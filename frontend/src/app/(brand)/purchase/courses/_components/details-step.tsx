@@ -180,6 +180,7 @@ export function DetailsStep({ onDone }: { onDone: (check: Check) => void }) {
 											international
 											defaultCountry="IN"
 											placeholder="Enter phone number"
+											className="[&_button]:rounded-l-brand-sm [&_button]:border [&_button]:border-brand-line-2 [&_button]:bg-brand-paper [&_button]:text-brand-ink [&_input]:rounded-r-brand-sm [&_input]:border [&_input]:border-brand-line-2 [&_input]:bg-brand-paper [&_input]:text-brand-ink"
 											value={field.state.value || undefined}
 											onBlur={field.handleBlur}
 											onChange={(value) => {

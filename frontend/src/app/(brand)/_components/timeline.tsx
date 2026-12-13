@@ -152,7 +152,7 @@ function TimelineIndicator({
 			aria-hidden="true"
 			data-slot="timeline-indicator"
 			className={cn(
-				"absolute size-5 rounded-full border-2 border-border bg-secondary-background group-data-[orientation=horizontal]/timeline:-top-6 group-data-[orientation=vertical]/timeline:top-0 group-data-[orientation=horizontal]/timeline:left-0 group-data-[orientation=vertical]/timeline:-left-6 group-data-[orientation=vertical]/timeline:-translate-x-1/2 group-data-[orientation=horizontal]/timeline:-translate-y-1/2 [[data-completed]>&]:bg-main [[data-completed]>&]:shadow-shadow",
+				"absolute size-5 rounded-full border-2 border-brand-line-2 bg-brand-paper group-data-[orientation=horizontal]/timeline:-top-6 group-data-[orientation=vertical]/timeline:top-0 group-data-[orientation=horizontal]/timeline:left-0 group-data-[orientation=vertical]/timeline:-left-6 group-data-[orientation=vertical]/timeline:-translate-x-1/2 group-data-[orientation=horizontal]/timeline:-translate-y-1/2 [[data-completed]>&]:border-brand-primary [[data-completed]>&]:bg-brand-primary",
 				className,
 			)}
 			{...props}
@@ -169,7 +169,7 @@ function TimelineSeparator({
 			aria-hidden="true"
 			data-slot="timeline-separator"
 			className={cn(
-				"absolute self-start bg-border group-data-[orientation=horizontal]/timeline:-top-6 group-data-[orientation=vertical]/timeline:-left-6 group-data-[orientation=horizontal]/timeline:h-0.5 group-data-[orientation=vertical]/timeline:h-[calc(100%-1.5rem)] group-data-[orientation=horizontal]/timeline:w-[calc(100%-1.5rem)] group-data-[orientation=vertical]/timeline:w-0.5 group-data-[orientation=horizontal]/timeline:translate-x-5.5 group-data-[orientation=vertical]/timeline:-translate-x-1/2 group-data-[orientation=horizontal]/timeline:-translate-y-1/2 group-data-[orientation=vertical]/timeline:translate-y-5.5",
+				"absolute self-start bg-brand-line group-data-[orientation=horizontal]/timeline:-top-6 group-data-[orientation=vertical]/timeline:-left-6 group-data-[orientation=horizontal]/timeline:h-0.5 group-data-[orientation=vertical]/timeline:h-[calc(100%-1.5rem)] group-data-[orientation=horizontal]/timeline:w-[calc(100%-1.5rem)] group-data-[orientation=vertical]/timeline:w-0.5 group-data-[orientation=horizontal]/timeline:translate-x-5.5 group-data-[orientation=vertical]/timeline:-translate-x-1/2 group-data-[orientation=horizontal]/timeline:-translate-y-1/2 group-data-[orientation=vertical]/timeline:translate-y-5.5",
 				className,
 			)}
 			{...props}
