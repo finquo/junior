@@ -1,5 +1,6 @@
 "use client";
 
+import { keepPreviousData } from "@tanstack/react-query";
 import { DEFAULT_PURCHASE_EXPIRY_LABEL } from "backend/config";
 import { Alert, AlertDescription, AlertTitle } from "design/ui/alert";
 import { Badge } from "design/ui/badge";
@@ -23,7 +24,7 @@ import {
 } from "design/ui/item";
 import { BookOpenTextIcon, PlusIcon, XIcon } from "lucide-react";
 import { parseAsString, useQueryState } from "nuqs";
-import { formatMoney, resolveCountryCode } from "utils";
+import { Countries, formatMoney, resolveCountryCode } from "utils";
 import { api } from "@/hooks/api";
 import type { API_Returns } from "@/lib/api";
 import { LoadQuery } from "../../../_components/load-query";
@@ -196,6 +197,7 @@ export function ItemsStep() {
 	if (!country) return null;
 
 	const hasIds = ids.length > 0;
+	const hasMultipleCurrencies = Object.keys(Countries).length > 1;
 
 	return (
 		<div className="space-y-4">
@@ -204,6 +206,7 @@ export function ItemsStep() {
 				api={{
 					...api.course.quote.queryOptions({ input: { ids, country } }),
 					enabled: hasIds,
+					placeholderData: keepPreviousData,
 				}}
 				pending={null}
 				empty={() => null}
@@ -237,7 +240,10 @@ export function ItemsStep() {
 					{hasIds ? (
 						<LoadQuery
 							label="Cart"
-							api={api.course.quote.queryOptions({ input: { ids, country } })}
+							api={{
+								...api.course.quote.queryOptions({ input: { ids, country } }),
+								placeholderData: keepPreviousData,
+							}}
 							skeleton={{ className: "h-20 w-full", count: ids.length }}
 						>
 							{(quote) => <Cart quote={quote} />}
@@ -255,14 +261,20 @@ export function ItemsStep() {
 						</ItemGroup>
 					)}
 				</CardContent>
-				<CardFooter className="justify-between gap-3">
-					<Button
-						type="button"
-						variant="neutral"
-						onClick={() => void setStep("currency")}
-					>
-						Back
-					</Button>
+				<CardFooter
+					className={
+						hasMultipleCurrencies ? "justify-between gap-3" : "justify-end"
+					}
+				>
+					{hasMultipleCurrencies && (
+						<Button
+							type="button"
+							variant="neutral"
+							onClick={() => void setStep("currency")}
+						>
+							Back
+						</Button>
+					)}
 					<Button
 						type="button"
 						onClick={() => void setStep("details")}

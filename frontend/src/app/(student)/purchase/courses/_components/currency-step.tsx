@@ -12,7 +12,7 @@ import {
 } from "design/ui/card";
 import { Field, FieldGroup, FieldLabel } from "design/ui/field";
 import { parseAsString, useQueryState } from "nuqs";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
 	Countries,
 	type CountryCodes,
@@ -42,6 +42,15 @@ export function CurrencyStep() {
 	const [currency, setCurrency] = useState<string>(
 		initialCountry ? CountryCurrencies[initialCountry] : "",
 	);
+	const singleCountry = countryCodes.length === 1 ? countryCodes[0] : undefined;
+
+	useEffect(() => {
+		if (!singleCountry) return;
+		void setCountryParam(singleCountry);
+		void setStep("items");
+	}, [singleCountry, setCountryParam, setStep]);
+
+	// if (singleCountry) return null;
 
 	return (
 		<Card>
