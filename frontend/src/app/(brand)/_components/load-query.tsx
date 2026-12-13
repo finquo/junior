@@ -15,7 +15,7 @@ type LoadQueryProps<
 	TQueryFnData = unknown,
 	TData = unknown,
 	TError = DefaultError,
-	TQueryKey extends QueryKey = readonly unknown[],
+	TQueryKey extends QueryKey = QueryKey,
 > = {
 	label: string;
 	api: UseQueryOptions<TQueryFnData, TError, TData, TQueryKey>;
@@ -62,7 +62,7 @@ function LoadQueryInner<
 	TQueryFnData = unknown,
 	TData = unknown,
 	TError = DefaultError,
-	TQueryKey extends QueryKey = readonly unknown[],
+	TQueryKey extends QueryKey = QueryKey,
 >({
 	label,
 	api,
@@ -142,8 +142,8 @@ export function LoadQuery<
 	TQueryFnData = unknown,
 	TData = unknown,
 	TError = DefaultError,
-	TQueryKey extends QueryKey = readonly unknown[],
->(props: LoadQueryProps<TQueryFnData, TData, TQueryKey>) {
+	TQueryKey extends QueryKey = QueryKey,
+>(props: LoadQueryProps<TQueryFnData, TData, TError, TQueryKey>) {
 	const {
 		label,
 		api,

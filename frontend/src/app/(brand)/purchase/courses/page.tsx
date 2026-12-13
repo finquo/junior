@@ -1,7 +1,8 @@
 "use client";
 
+import { Button } from "design/brand/ui/button";
 import { Tabs, TabsContent } from "design/ui/tabs";
-import { ShoppingBagIcon } from "lucide-react";
+import { ArrowLeftIcon, ShoppingBagIcon } from "lucide-react";
 import Link from "next/link";
 import { parseAsString, useQueryState } from "nuqs";
 import { useState } from "react";
@@ -62,18 +63,29 @@ export default function Page() {
 
 	return (
 		<Container className="mx-auto max-w-2xl space-y-6">
-			<header className="flex items-start gap-3">
-				<div className="flex size-10 shrink-0 items-center justify-center rounded-brand-sm bg-brand-primary-soft text-brand-primary">
-					<ShoppingBagIcon className="size-5" />
+			<header className="flex items-start justify-between gap-3">
+				<div className="flex items-start gap-3">
+					<div className="flex size-10 shrink-0 items-center justify-center rounded-brand-sm bg-brand-primary-soft text-brand-primary">
+						<ShoppingBagIcon className="size-5" />
+					</div>
+					<div className="space-y-0.5">
+						<h1 className="font-semibold text-brand-ink text-xl tracking-tight">
+							Course Checkout
+						</h1>
+						<p className="text-brand-muted text-sm">
+							Review your cart, enter your details, and complete your purchase.
+						</p>
+					</div>
 				</div>
-				<div className="space-y-0.5">
-					<h1 className="font-semibold text-brand-ink text-xl tracking-tight">
-						Course Checkout
-					</h1>
-					<p className="text-brand-muted text-sm">
-						Review your cart, enter your details, and complete your purchase.
-					</p>
-				</div>
+				<Button
+					variant="outline"
+					size="sm"
+					render={<a href="https://courses.finquo.ai" />}
+					nativeButton={false}
+				>
+					<ArrowLeftIcon />
+					Back
+				</Button>
 			</header>
 
 			<Timeline value={stepIndex[activeStep]} orientation="horizontal">
