@@ -1,5 +1,7 @@
 import { Badge } from "design/ui/badge";
+import { Button } from "design/ui/button";
 import {
+	CardAction,
 	CardContent,
 	CardDescription,
 	CardHeader,
@@ -14,10 +16,15 @@ import {
 	ItemTitle,
 } from "design/ui/item";
 import { langFlag, langName } from "language-emoji";
-import { GraduationCapIcon, VideoIcon } from "lucide-react";
+import {
+	GraduationCapIcon,
+	MessageSquarePlusIcon,
+	VideoIcon,
+} from "lucide-react";
 import { getRelateTime } from "utils";
 import type { API_Returns } from "@/lib/api";
 import { BadgeGroup } from "../../../../_components/badge-group";
+import { FeedbackDialog } from "../../../../_components/feedback-dialog";
 
 type Course = NonNullable<API_Returns["student"]["getCourseMeta"]>;
 
@@ -46,6 +53,14 @@ export function Details({
 				{course.description && (
 					<CardDescription>{course.description}</CardDescription>
 				)}
+				<CardAction>
+					<FeedbackDialog type="dashboard" reference={`course:${course.id}`}>
+						<Button size="xs" variant="neutral">
+							<MessageSquarePlusIcon />
+							Feedback
+						</Button>
+					</FeedbackDialog>
+				</CardAction>
 				<BadgeGroup>
 					<Badge variant="violet">{language}</Badge>
 					<Badge variant={accessVariant}>{accessLabel}</Badge>

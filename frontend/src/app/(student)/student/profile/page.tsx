@@ -29,6 +29,7 @@ import {
 	LanguagesIcon,
 	MapPinIcon,
 	MessageCircleIcon,
+	MessageSquarePlusIcon,
 	UserPenIcon,
 	UserRoundIcon,
 } from "lucide-react";
@@ -40,6 +41,7 @@ import type { API_Returns } from "@/lib/api";
 import type { USER } from "@/lib/auth";
 import { snakeToTitleCase } from "@/lib/utils";
 import { BadgeGroup } from "../../_components/badge-group";
+import { FeedbackDialog } from "../../_components/feedback-dialog";
 import { LoadQuery } from "../../_components/load-query";
 import { Loader } from "../../_components/loader";
 import { PhoneNumberBadge } from "../../_components/phone-badge";
@@ -70,7 +72,13 @@ function ProfileView({
 					<CardHeader>
 						<CardTitle>Profile</CardTitle>
 						<CardDescription>What your student record holds</CardDescription>
-						<CardAction>
+						<CardAction className="flex items-center gap-2">
+							<FeedbackDialog type="dashboard">
+								<Button size="sm" variant="neutral">
+									<MessageSquarePlusIcon />
+									Feedback
+								</Button>
+							</FeedbackDialog>
 							<Button
 								size="sm"
 								nativeButton={false}

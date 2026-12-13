@@ -48,6 +48,7 @@ import {
 	CalendarDaysIcon,
 	CircleCheckBigIcon,
 	ClockIcon,
+	MessageSquarePlusIcon,
 	UserRoundIcon,
 	VideoIcon,
 } from "lucide-react";
@@ -56,6 +57,7 @@ import { api, refetchAPIs } from "@/hooks/api";
 import { FetchLesson } from "@/hooks/lesson";
 import { FetchUser } from "@/hooks/user";
 import type { API_Returns } from "@/lib/api";
+import { FeedbackDialog } from "../../../_components/feedback-dialog";
 import { slotLabel, slotVariant } from "../../../_components/slot-status";
 import { QuizResultsDialog } from "./quiz-results-dialog";
 
@@ -349,12 +351,16 @@ function SectionEmpty({
 	);
 }
 
-function PastClassesDialog({ slots }: { slots: SlotRecord[] }) {
+function PastClassesDialog({
+	slots,
+	children,
+}: {
+	slots: SlotRecord[];
+	children: React.ReactElement;
+}) {
 	return (
 		<Dialog>
-			<DialogTrigger render={<Button size="sm" variant="neutral" />}>
-				See all past classes
-			</DialogTrigger>
+			<DialogTrigger render={children}>See all past classes</DialogTrigger>
 			<DialogContent>
 				<DialogHeader>
 					<DialogTitle>All past classes</DialogTitle>
@@ -375,15 +381,25 @@ function PastClassesDialog({ slots }: { slots: SlotRecord[] }) {
 	);
 }
 
+function isPastSlot(slot: SlotRecord, now: number) {
+	if (slot.status === "attended") return true;
+	if (slot.status === "request_reschedule") {
+		const endedAt = new Date(slot.endTime ?? slot.expectedEndTime).getTime();
+		return endedAt <= now;
+	}
+	return false;
+}
+
 export function ProgramSchedule({ slots }: { slots: SlotRecord[] }) {
+	const now = Date.now();
 	const pastSlots = slots
-		.filter((slot) => slot.status === "attended")
+		.filter((slot) => isPastSlot(slot, now))
 		.sort(
 			(a, b) =>
 				new Date(b.startTime).getTime() - new Date(a.startTime).getTime(),
 		);
 	const currentSlots = slots
-		.filter((slot) => slot.status !== "attended")
+		.filter((slot) => !isPastSlot(slot, now))
 		.sort(
 			(a, b) =>
 				new Date(a.startTime).getTime() - new Date(b.startTime).getTime(),
@@ -392,7 +408,7 @@ export function ProgramSchedule({ slots }: { slots: SlotRecord[] }) {
 	const remainingPastCount = pastSlots.length - visiblePastSlots.length;
 
 	return (
-		<div className="flex flex-col gap-4 *:flex-1 lg:flex-row">
+		<div className="flex flex-col items-start gap-4 *:flex-1 lg:flex-row">
 			<Card>
 				<CardHeader>
 					<CardTitle>Past classes</CardTitle>
@@ -415,11 +431,19 @@ export function ProgramSchedule({ slots }: { slots: SlotRecord[] }) {
 						</ItemGroup>
 					)}
 				</CardContent>
-				{remainingPastCount > 0 && (
-					<CardFooter>
-						<PastClassesDialog slots={pastSlots} />
-					</CardFooter>
-				)}
+				<CardFooter className="justify-between gap-2">
+					{remainingPastCount > 0 && (
+						<PastClassesDialog slots={pastSlots}>
+							<Button size="sm" className={"flex-1"} />
+						</PastClassesDialog>
+					)}
+					<FeedbackDialog type="dashboard">
+						<Button className={"flex-1"} size="sm" variant="neutral">
+							<MessageSquarePlusIcon />
+							Feedback
+						</Button>
+					</FeedbackDialog>
+				</CardFooter>
 			</Card>
 
 			{currentSlots.length > 0 && (

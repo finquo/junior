@@ -38,9 +38,19 @@ const feedbackSchema = InsertFeedbackSchema.pick({ content: true, type: true });
 
 type FeedbackType = z.infer<typeof feedbackSchema>["type"];
 
+const feedbackLabels: Record<(typeof FeedbackTypeZod.options)[number], string> =
+	{
+		join: "About the meeting",
+		dashboard: "Dashboard or Pages",
+		media: "Audio or Video",
+		bug: "Bug or Error",
+		confusion: "Something is unclear",
+		suggestion: "Suggestion",
+	};
+
 const feedbackItems = FeedbackTypeZod.options.map((option) => ({
 	value: option,
-	label: option,
+	label: feedbackLabels[option],
 }));
 
 export function FeedbackDialog({

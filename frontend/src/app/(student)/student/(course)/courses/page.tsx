@@ -11,12 +11,17 @@ import {
 	CardTitle,
 } from "design/ui/card";
 import { langFlag, langName } from "language-emoji";
-import { GraduationCapIcon, VideoIcon } from "lucide-react";
+import {
+	GraduationCapIcon,
+	MessageSquarePlusIcon,
+	VideoIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { api } from "@/hooks/api";
 import type { API_Returns } from "@/lib/api";
 import { BadgeGroup } from "../../../_components/badge-group";
+import { FeedbackDialog } from "../../../_components/feedback-dialog";
 import { LoadQuery } from "../../../_components/load-query";
 import {
 	StudentErrorCard,
@@ -49,7 +54,15 @@ export default function Page() {
 
 				return (
 					<div className="flex flex-col gap-4">
-						<h1 className="font-heading text-2xl">Your courses</h1>
+						<div className="flex items-center justify-between gap-2">
+							<h1 className="font-heading text-2xl">Your courses</h1>
+							<FeedbackDialog type="dashboard">
+								<Button size="xs" variant="neutral">
+									<MessageSquarePlusIcon />
+									Feedback
+								</Button>
+							</FeedbackDialog>
+						</div>
 						<div className="grid items-start gap-4 sm:grid-cols-2">
 							{courses.map((course) => (
 								<CourseCard key={course.courseId} course={course} />
