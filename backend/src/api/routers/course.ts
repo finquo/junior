@@ -63,7 +63,7 @@ export const courseRouter = {
 				accountExists: !!buyer.user,
 				matchedBy: buyer.matchedBy,
 				conflict: buyer.conflict,
-				staff: buyer.nonStudent,
+				staff: buyer.staffBy,
 				purchased,
 			};
 		}),
@@ -72,11 +72,16 @@ export const courseRouter = {
 		.handler(async ({ input, context }) => {
 			const buyer = await findBuyer(input.email, input.phoneNumber);
 
-			if (buyer.nonStudent)
-				throw getError(
-					"BAD_REQUEST",
-					"This email or phone number belongs to a staff account",
-				);
+			if (buyer.nonStudent) {
+				const field =
+					buyer.staffBy === "both"
+						? "email and phone number belong"
+						: buyer.staffBy === "phone"
+							? "phone number belongs"
+							: "email belongs";
+
+				throw getError("BAD_REQUEST", `This ${field} to a staff account`);
+			}
 
 			if (buyer.user) {
 				const purchased = await findOwnedCourses(buyer.user.id, input.ids);

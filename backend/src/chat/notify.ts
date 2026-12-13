@@ -86,7 +86,7 @@ export const notifyStudentReport = async ({
 		{
 			number: phoneNumber,
 			title: "Performance report",
-			message: `Hi ${name}, view your performance report anytime: ${link}`,
+			message: `${name}, view your performance report anytime: ${link}`,
 		},
 	]);
 };
@@ -107,14 +107,14 @@ export const notifyPurchase = async ({
 	credentials?: { email: string; password: string };
 }) => {
 	const account = credentials
-		? ` Your account is ready. Login: ${loginLink} | Email: ${credentials.email} | Password: ${credentials.password}`
-		: ` Start learning: ${loginLink}`;
+		? ` Your account is ready. Email: ${credentials.email}, Password: ${credentials.password}.`
+		: "";
 
 	await sendAll([
 		{
 			number: phoneNumber,
 			title: "Purchase confirmed",
-			message: `Hi ${name}, we received your payment of ${amount} for ${courses.join(", ")}.${account}`,
+			message: `we received your payment of ${amount} for ${courses.join(", ")}.${account} Start learning: ${loginLink}`,
 		},
 	]);
 };

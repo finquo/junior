@@ -39,42 +39,40 @@ function Cart({ quote }: { quote: Quote }) {
 	return (
 		<>
 			<ItemGroup>
-				{quote.items.map((item) => {
-					const original = item.anchorPrice
-						? ` (was ${formatMoney(item.anchorPrice, quote.currency)})`
-						: "";
-
-					return (
-						<Item key={item.courseId} variant="neutral">
-							<ItemMedia variant={"image"}>
-								<BookOpenTextIcon />
-							</ItemMedia>
-							<ItemContent>
-								<ItemTitle>{item.name}</ItemTitle>
-								{item.description && (
-									<ItemDescription>{item.description}</ItemDescription>
+				{quote.items.map((item) => (
+					<Item key={item.courseId} variant="neutral">
+						<ItemMedia variant={"image"}>
+							<BookOpenTextIcon />
+						</ItemMedia>
+						<ItemContent>
+							<ItemTitle>{item.name}</ItemTitle>
+							{item.description && (
+								<ItemDescription>{item.description}</ItemDescription>
+							)}
+							<ItemDescription>
+								{formatMoney(item.price, quote.currency)}
+								{item.anchorPrice && (
+									<span className="ml-2 line-through opacity-70">
+										{formatMoney(item.anchorPrice, quote.currency)}
+									</span>
 								)}
-								<ItemDescription>
-									{formatMoney(item.price, quote.currency)}
-									{original}
-								</ItemDescription>
-							</ItemContent>
-							<ItemActions>
-								<Button
-									type="button"
-									variant={"red"}
-									size="icon-xs"
-									aria-label={`Remove ${item.name}`}
-									onClick={() =>
-										void setIds(ids.filter((id) => id !== item.courseId))
-									}
-								>
-									<XIcon />
-								</Button>
-							</ItemActions>
-						</Item>
-					);
-				})}
+							</ItemDescription>
+						</ItemContent>
+						<ItemActions>
+							<Button
+								type="button"
+								variant={"red"}
+								size="icon-xs"
+								aria-label={`Remove ${item.name}`}
+								onClick={() =>
+									void setIds(ids.filter((id) => id !== item.courseId))
+								}
+							>
+								<XIcon />
+							</Button>
+						</ItemActions>
+					</Item>
+				))}
 			</ItemGroup>
 			<Card variant={"main"} size="sm">
 				<CardContent className="space-y-3">

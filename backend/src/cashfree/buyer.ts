@@ -20,6 +20,8 @@ export const findBuyer = async (email: string, phoneNumber: string) => {
 	);
 
 	const user = byPhone ?? byEmail;
+	const phoneStaff = !!byPhone && byPhone.role !== "student";
+	const emailStaff = !!byEmail && byEmail.role !== "student";
 
 	return {
 		user,
@@ -31,9 +33,16 @@ export const findBuyer = async (email: string, phoneNumber: string) => {
 		/** Phone and email belong to two different accounts. The phone one wins. */
 		conflict: !!byPhone && !!byEmail && byPhone.id !== byEmail.id,
 		/** Either account exists with a non-student role. */
-		nonStudent:
-			(!!byPhone && byPhone.role !== "student") ||
-			(!!byEmail && byEmail.role !== "student"),
+		nonStudent: phoneStaff || emailStaff,
+		/** Which input(s) belong to a non-student account. */
+		staffBy:
+			phoneStaff && emailStaff
+				? ("both" as const)
+				: phoneStaff
+					? ("phone" as const)
+					: emailStaff
+						? ("email" as const)
+						: null,
 	};
 };
 

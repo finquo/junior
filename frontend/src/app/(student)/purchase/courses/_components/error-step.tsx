@@ -62,8 +62,11 @@ export function ErrorStep({
 					<Alert variant="destructive">
 						<AlertTitle>This is a staff account</AlertTitle>
 						<AlertDescription>
-							This email or phone number belongs to a staff account. Use a
-							different one.
+							{check.staff === "both"
+								? "This email and phone number belong to a staff account. Use different ones."
+								: check.staff === "phone"
+									? "This phone number belongs to a staff account. Use a different one."
+									: "This email belongs to a staff account. Use a different one."}
 						</AlertDescription>
 					</Alert>
 				)}

@@ -71,10 +71,58 @@ const paymentSuccess = async (
 	});
 };
 
+const paymentFailed = async (
+	c: Context<CashfreeWebhookEnv<CashfreeEvents["PAYMENT_FAILED"]>>,
+) => {
+	const orderId = c.var.data?.order.order_id;
+	const payment = c.var.data?.payment;
+
+	if (
+		!orderId ||
+		(payment?.payment_status !== "FAILED" &&
+			payment?.payment_status !== "USER_DROPPED")
+	)
+		return;
+
+	const order = await tryAPI(
+		"cashfree-payment-failed-find-order",
+		db.query.purchaseOrder.findFirst({
+			where: { id: orderId },
+			columns: { status: true },
+		}),
+	);
+
+	if (!order || order.status === "paid") return;
+
+	await tryAPI(
+		"cashfree-payment-failed-update-order",
+		db
+			.update(schema.purchaseOrder)
+			.set({
+				status: "failed",
+				cfPaymentId: String(payment.cf_payment_id),
+				paymentGroup: payment.payment_group,
+				bankReference: payment.bank_reference,
+			})
+			.where(eq(schema.purchaseOrder.id, orderId)),
+	);
+};
+
+const logOnly = async () => {};
+
 export const cashfreeEventHandler = cashfreeEvents(
 	{
 		PAYMENT_SUCCESS_WEBHOOK: paymentSuccess,
 		PAYMENT_SUCCESS: paymentSuccess,
+		PAYMENT_FAILED_WEBHOOK: paymentFailed,
+		PAYMENT_FAILED: paymentFailed,
+		PAYMENT_USER_DROPPED_WEBHOOK: paymentFailed,
+		PAYMENT_USER_DROPPED: paymentFailed,
+		PAYMENT_CHARGES_WEBHOOK: logOnly,
+		PAYMENT_CHARGES: logOnly,
+		PAYMENT_PENDING_WEBHOOK: logOnly,
+		REFUND_STATUS_WEBHOOK: logOnly,
+		SETTLEMENT_STATUS_WEBHOOK: logOnly,
 	},
 	{
 		before: async (c) => {
@@ -84,7 +132,7 @@ export const cashfreeEventHandler = cashfreeEvents(
 				"cashfree-webhook-log-insert",
 				db.insert(schema.webhookLog).values({
 					type: "cashfree",
-				key: c.var.event,
+					key: c.var.event,
 					value: c.var.data ?? {},
 				}),
 			);
