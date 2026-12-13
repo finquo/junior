@@ -1,7 +1,6 @@
 "use client";
 
-import { CurrencyRadio } from "design/reui/currency-radio";
-import { Button } from "design/ui/button";
+import { Button } from "design/brand/ui/button";
 import {
 	Card,
 	CardContent,
@@ -9,8 +8,9 @@ import {
 	CardFooter,
 	CardHeader,
 	CardTitle,
-} from "design/ui/card";
-import { Field, FieldGroup, FieldLabel } from "design/ui/field";
+} from "design/brand/ui/card";
+import { Field, FieldGroup } from "design/brand/ui/field";
+import { CurrencyRadio } from "design/reui/currency-radio";
 import { parseAsString, useQueryState } from "nuqs";
 import { useEffect, useState } from "react";
 import {
@@ -50,8 +50,6 @@ export function CurrencyStep() {
 		void setStep("items");
 	}, [singleCountry, setCountryParam, setStep]);
 
-	// if (singleCountry) return null;
-
 	return (
 		<Card>
 			<CardHeader>
@@ -64,7 +62,7 @@ export function CurrencyStep() {
 				<FieldGroup>
 					<Field>
 						<CurrencyRadio
-							className={"sm:grid-cols-1"}
+							className="sm:grid-cols-1"
 							countryCodes={countryCodes}
 							value={currency}
 							onValueChange={(next) => {

@@ -3,8 +3,8 @@
 import { load } from "@cashfreepayments/cashfree-js";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { DEFAULT_PURCHASE_EXPIRY_LABEL } from "backend/config";
-import { Alert, AlertDescription, AlertTitle } from "design/ui/alert";
-import { Button } from "design/ui/button";
+import { Alert, AlertDescription, AlertTitle } from "design/brand/ui/alert";
+import { Button } from "design/brand/ui/button";
 import {
 	Card,
 	CardContent,
@@ -12,7 +12,7 @@ import {
 	CardFooter,
 	CardHeader,
 	CardTitle,
-} from "design/ui/card";
+} from "design/brand/ui/card";
 import {
 	Item,
 	ItemActions,
@@ -20,8 +20,8 @@ import {
 	ItemDescription,
 	ItemGroup,
 	ItemTitle,
-} from "design/ui/item";
-import { Spinner } from "design/ui/spinner";
+} from "design/brand/ui/item";
+import { Loader2Icon } from "lucide-react";
 import { parseAsString, useQueryState } from "nuqs";
 import { formatMoney, resolveCountryCode } from "utils";
 import { api } from "@/hooks/api";
@@ -119,7 +119,7 @@ export function ConfirmStep({
 				</Alert>
 
 				<ItemGroup>
-					<Item variant="neutral">
+					<Item variant="surface">
 						<ItemContent>
 							<ItemTitle>{name}</ItemTitle>
 							<ItemDescription>
@@ -128,7 +128,7 @@ export function ConfirmStep({
 						</ItemContent>
 					</Item>
 					{quote?.items.map((item) => (
-						<Item key={item.courseId} variant="neutral">
+						<Item key={item.courseId} variant="surface">
 							<ItemContent>
 								<ItemTitle>{item.name}</ItemTitle>
 							</ItemContent>
@@ -137,7 +137,7 @@ export function ConfirmStep({
 							</ItemActions>
 						</Item>
 					))}
-					<Item variant="main">
+					<Item variant="primarySoft">
 						<ItemContent>
 							<ItemTitle>Total</ItemTitle>
 							<ItemDescription className="opacity-80">
@@ -145,14 +145,14 @@ export function ConfirmStep({
 								access from this purchase.
 							</ItemDescription>
 						</ItemContent>
-						<ItemActions>{total}</ItemActions>
+						<ItemActions className="font-semibold">{total}</ItemActions>
 					</Item>
 				</ItemGroup>
 			</CardContent>
 			<CardFooter className="justify-between gap-3">
 				<Button
 					type="button"
-					variant="neutral"
+					variant="outline"
 					disabled={isPending}
 					onClick={() => void setStep("details")}
 				>
@@ -171,7 +171,7 @@ export function ConfirmStep({
 						})
 					}
 				>
-					{isPending && <Spinner />}
+					{isPending && <Loader2Icon className="size-4 animate-spin" />}
 					Pay {total}
 				</Button>
 			</CardFooter>

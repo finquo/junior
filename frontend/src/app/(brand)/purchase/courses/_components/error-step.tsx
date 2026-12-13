@@ -1,8 +1,8 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Alert, AlertDescription, AlertTitle } from "design/ui/alert";
-import { Button } from "design/ui/button";
+import { Alert, AlertDescription, AlertTitle } from "design/brand/ui/alert";
+import { Button } from "design/brand/ui/button";
 import {
 	Card,
 	CardContent,
@@ -10,7 +10,7 @@ import {
 	CardFooter,
 	CardHeader,
 	CardTitle,
-} from "design/ui/card";
+} from "design/brand/ui/card";
 import Link from "next/link";
 import { parseAsString, useQueryState } from "nuqs";
 import { resolveCountryCode } from "utils";
@@ -86,7 +86,7 @@ export function ErrorStep({
 				)}
 			</CardContent>
 			<CardFooter className="justify-between gap-3">
-				<Button type="button" variant="neutral" onClick={onBack}>
+				<Button type="button" variant="outline" onClick={onBack}>
 					Go back
 				</Button>
 				<Button render={<Link href="/login" />} nativeButton={false}>

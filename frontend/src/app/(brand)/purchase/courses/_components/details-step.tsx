@@ -3,8 +3,7 @@
 import { useForm } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
 import { buyerZod } from "backend/config";
-import { PhoneInput } from "design/reui/phone-input";
-import { Button } from "design/ui/button";
+import { Button } from "design/brand/ui/button";
 import {
 	Card,
 	CardContent,
@@ -12,17 +11,18 @@ import {
 	CardFooter,
 	CardHeader,
 	CardTitle,
-} from "design/ui/card";
+} from "design/brand/ui/card";
 import {
 	Field,
 	FieldDescription,
 	FieldError,
 	FieldGroup,
 	FieldLabel,
-} from "design/ui/field";
-import { Input } from "design/ui/input";
-import { Spinner } from "design/ui/spinner";
+} from "design/brand/ui/field";
+import { Input } from "design/brand/ui/input";
+import { PhoneInput } from "design/reui/phone-input";
 import { toast } from "design/ui/toast";
+import { Loader2Icon } from "lucide-react";
 import { parseAsString, useQueryState } from "nuqs";
 import type { z } from "zod";
 import { api } from "@/hooks/api";
@@ -209,14 +209,14 @@ export function DetailsStep({ onDone }: { onDone: (check: Check) => void }) {
 				<CardFooter className="justify-between gap-3">
 					<Button
 						type="button"
-						variant="neutral"
+						variant="outline"
 						disabled={isPending}
 						onClick={() => void setStep("items")}
 					>
 						Back
 					</Button>
 					<Button type="submit" disabled={isPending}>
-						{isPending && <Spinner />}
+						{isPending && <Loader2Icon className="size-4 animate-spin" />}
 						Continue
 					</Button>
 				</CardFooter>

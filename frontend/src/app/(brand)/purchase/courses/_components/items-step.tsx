@@ -2,9 +2,9 @@
 
 import { keepPreviousData } from "@tanstack/react-query";
 import { DEFAULT_PURCHASE_EXPIRY_LABEL } from "backend/config";
-import { Alert, AlertDescription, AlertTitle } from "design/ui/alert";
-import { Badge } from "design/ui/badge";
-import { Button } from "design/ui/button";
+import { Alert, AlertDescription, AlertTitle } from "design/brand/ui/alert";
+import { Badge } from "design/brand/ui/badge";
+import { Button } from "design/brand/ui/button";
 import {
 	Card,
 	CardContent,
@@ -12,7 +12,7 @@ import {
 	CardFooter,
 	CardHeader,
 	CardTitle,
-} from "design/ui/card";
+} from "design/brand/ui/card";
 import {
 	Item,
 	ItemActions,
@@ -21,7 +21,7 @@ import {
 	ItemGroup,
 	ItemMedia,
 	ItemTitle,
-} from "design/ui/item";
+} from "design/brand/ui/item";
 import { BookOpenTextIcon, PlusIcon, XIcon } from "lucide-react";
 import { parseAsString, useQueryState } from "nuqs";
 import { Countries, formatMoney, resolveCountryCode } from "utils";
@@ -42,9 +42,9 @@ function Cart({ quote }: { quote: Quote }) {
 		<>
 			<ItemGroup>
 				{quote.items.map((item) => (
-					<Item key={item.courseId} variant="neutral">
-						<ItemMedia variant={"image"}>
-							<BookOpenTextIcon />
+					<Item key={item.courseId} variant="surface">
+						<ItemMedia className="size-9 rounded-brand-sm bg-brand-primary-soft text-brand-primary">
+							<BookOpenTextIcon className="size-4" />
 						</ItemMedia>
 						<ItemContent>
 							<ItemTitle>{item.name}</ItemTitle>
@@ -63,7 +63,7 @@ function Cart({ quote }: { quote: Quote }) {
 						<ItemActions>
 							<Button
 								type="button"
-								variant={"red"}
+								variant="outline"
 								size="icon-xs"
 								aria-label={`Remove ${item.name}`}
 								onClick={() =>
@@ -76,7 +76,7 @@ function Cart({ quote }: { quote: Quote }) {
 					</Item>
 				))}
 			</ItemGroup>
-			<Card variant={"main"} size="sm">
+			<Card variant="primarySoft" size="sm">
 				<CardContent className="space-y-3">
 					<div className="flex items-center justify-between">
 						<ItemContent>
@@ -90,16 +90,16 @@ function Cart({ quote }: { quote: Quote }) {
 					{discountText && (
 						<div className="flex justify-between">
 							<ItemContent>
-								<ItemTitle>
+								<ItemTitle className="flex items-center gap-2">
 									Offer Applied
-									<Badge variant="neutral">{quote.percentage}% off</Badge>
+									<Badge variant="amber">{quote.percentage}% off</Badge>
 								</ItemTitle>
 							</ItemContent>
 							<ItemActions>{discountText}</ItemActions>
 						</div>
 					)}
 
-					<div className="flex justify-between">
+					<div className="flex justify-between font-semibold">
 						<ItemContent>
 							<ItemTitle>Total</ItemTitle>
 						</ItemContent>
@@ -108,7 +108,7 @@ function Cart({ quote }: { quote: Quote }) {
 						</ItemActions>
 					</div>
 
-					<div className="flex justify-between text-foreground/70 text-sm">
+					<div className="flex justify-between text-brand-muted text-sm">
 						<ItemContent>
 							<ItemTitle>Course access</ItemTitle>
 						</ItemContent>
@@ -154,7 +154,7 @@ function MoreCourses() {
 
 				if (others.length === 0)
 					return (
-						<Item variant="neutral">
+						<Item variant="surface">
 							<ItemContent>
 								<ItemTitle>You selected all</ItemTitle>
 								<ItemDescription>No other courses available.</ItemDescription>
@@ -163,7 +163,7 @@ function MoreCourses() {
 					);
 
 				return others.map((course) => (
-					<Item key={course.id} variant="neutral">
+					<Item key={course.id} variant="surface">
 						<ItemContent>
 							<ItemTitle>{course.name}</ItemTitle>
 							<ItemDescription>{course.description}</ItemDescription>
@@ -219,7 +219,7 @@ export function ItemsStep() {
 					if (!nextOffer) return null;
 
 					return (
-						<Alert variant={"main"}>
+						<Alert variant="primarySoft">
 							<AlertTitle>Offer</AlertTitle>
 							<AlertDescription>
 								{`Add ${nextOffer.count - ids.length} more to save ${nextOffer.percentage}%`}
@@ -233,7 +233,7 @@ export function ItemsStep() {
 				<CardHeader>
 					<CardTitle>Your courses</CardTitle>
 					<CardDescription>
-						Offer applys automatically after add more courses.
+						Offer applies automatically after adding more courses.
 					</CardDescription>
 				</CardHeader>
 				<CardContent className="space-y-4">
@@ -250,7 +250,7 @@ export function ItemsStep() {
 						</LoadQuery>
 					) : (
 						<ItemGroup>
-							<Item variant="neutral">
+							<Item variant="surface">
 								<ItemContent>
 									<ItemTitle>No courses selected</ItemTitle>
 									<ItemDescription>
@@ -269,7 +269,7 @@ export function ItemsStep() {
 					{hasMultipleCurrencies && (
 						<Button
 							type="button"
-							variant="neutral"
+							variant="outline"
 							onClick={() => void setStep("currency")}
 						>
 							Back

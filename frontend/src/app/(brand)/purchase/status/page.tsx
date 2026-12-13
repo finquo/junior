@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "design/ui/button";
+import { Button } from "design/brand/ui/button";
 import {
 	Card,
 	CardContent,
@@ -8,14 +8,14 @@ import {
 	CardFooter,
 	CardHeader,
 	CardTitle,
-} from "design/ui/card";
+} from "design/brand/ui/card";
 import {
 	Item,
 	ItemContent,
 	ItemDescription,
 	ItemMedia,
 	ItemTitle,
-} from "design/ui/item";
+} from "design/brand/ui/item";
 import { AlertCircle, CheckCircle2, Clock, XCircle } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -34,10 +34,10 @@ function StatusItem({
 	description: string;
 }) {
 	return (
-		<Item variant="main">
+		<Item variant="primarySoft">
 			<ItemMedia>{icon}</ItemMedia>
 			<ItemContent>
-				<ItemTitle className="font-heading">{title}</ItemTitle>
+				<ItemTitle>{title}</ItemTitle>
 				<ItemDescription className="line-clamp-none">
 					{description}
 				</ItemDescription>
