@@ -6,6 +6,7 @@ import { InsertCourseSchema } from "backend/db";
 import { PlusIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { sileo as toast } from "sileo";
 import {
 	Countries,
@@ -40,6 +41,10 @@ import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { api, refetchAPIs } from "@/hooks/api";
 import type { GetFormZod } from "@/lib/utils";
+import {
+	CourseCertificateUpload,
+	uploadCourseCertificate,
+} from "./certificate-upload";
 
 const countryCodes = Object.keys(Countries) as CountryCodes[];
 
@@ -54,23 +59,17 @@ const createCourseSchema = InsertCourseSchema.pick({
 
 export function CreateCourseForm() {
 	const router = useRouter();
+	const [certificateFile, setCertificateFile] = useState<File | null>(null);
+	const [isUploading, setIsUploading] = useState(false);
 
 	const { mutateAsync, isPending } = useMutation(
 		api.core.course.create.mutationOptions({
-			onSuccess: (courses) => {
-				refetchAPIs([
-					api.core.course.list.queryKey(),
-					api.sidebar.courses.queryKey(),
-				]);
-				toast.success({ title: "Course created successfully" });
-				const created = courses?.[0];
-				if (created) router.push(`/courses/${created.id}` as "/");
-			},
 			onError: (err) => {
 				toast.error({ title: err.message || "Failed to create course" });
 			},
 		}),
 	);
+	const isBusy = isPending || isUploading;
 
 	const form = useForm({
 		defaultValues: {
@@ -93,13 +92,36 @@ export function CreateCourseForm() {
 					.map(([code, amount]) => [code, Number(amount)]),
 			);
 
-			await mutateAsync({
+			const courses = await mutateAsync({
 				name: value.name.trim(),
 				description: value.description?.trim() || undefined,
 				language: value.language,
 				price,
 				anchorPrice,
 			});
+			const created = courses?.[0];
+			if (created && certificateFile) {
+				setIsUploading(true);
+				try {
+					await uploadCourseCertificate(created.id, certificateFile);
+				} catch (err) {
+					toast.error({
+						title:
+							err instanceof Error
+								? err.message
+								: "Course created, but certificate upload failed",
+					});
+				} finally {
+					setIsUploading(false);
+				}
+			}
+
+			refetchAPIs([
+				api.core.course.list.queryKey(),
+				api.sidebar.courses.queryKey(),
+			]);
+			toast.success({ title: "Course created successfully" });
+			if (created) router.push(`/courses/${created.id}` as "/");
 		},
 	});
 
@@ -274,18 +296,21 @@ export function CreateCourseForm() {
 					}}
 				/>
 
+				<CourseCertificateUpload
+					file={certificateFile}
+					onFileChange={setCertificateFile}
+					disabled={isBusy}
+				/>
+
 				<ButtonGroup>
-					<Button variant="outline" asChild disabled={isPending}>
+					<Button variant="outline" asChild disabled={isBusy}>
 						<Link href="/courses">Cancel</Link>
 					</Button>
 					<form.Subscribe
 						selector={(state) => [state.canSubmit, state.isDirty]}
 						children={([canSubmit, isDirty]) => (
-							<Button
-								type="submit"
-								disabled={!canSubmit || !isDirty || isPending}
-							>
-								{isPending ? <Spinner /> : <PlusIcon />}
+							<Button type="submit" disabled={!canSubmit || !isDirty || isBusy}>
+								{isBusy ? <Spinner /> : <PlusIcon />}
 								Create Course
 							</Button>
 						)}

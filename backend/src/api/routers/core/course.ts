@@ -2,6 +2,13 @@ import { and, count, desc, eq, inArray, sql } from "drizzle-orm";
 import z from "zod";
 import { getAPI, getError, getRolesProcedure, tryAPI } from "@/api/procedure";
 import { anwserZod, type Quiz, quizSubmitZod, quizZod } from "@/config/quiz";
+import {
+	createCourseCertificateUploadURL,
+	deleteCourseCertificate,
+	getCourseCertificateDownloadURL,
+	hasCourseCertificate,
+} from "@/stream/bucket";
+import { CourseCertificateContentTypeZod } from "@/stream/config";
 import { schema } from "@/db";
 import {
 	InsertCourseSchema,
@@ -460,12 +467,69 @@ export const courseRouter = {
 					.where(eq(schema.video.course, input.id)),
 				[{ count: 0 }],
 			);
+			const hasCertificate = await tryAPI(
+				"aws-s3-head-course-certificate",
+				hasCourseCertificate(input.id),
+			);
+			const certificateUrl = hasCertificate
+				? await tryAPI(
+						"aws-s3-sign-course-certificate",
+						getCourseCertificateDownloadURL(input.id),
+					)
+				: null;
 
 			return {
 				...course,
 				moduleCount: moduleTotal?.count ?? 0,
 				videoCount: videoTotal?.count ?? 0,
+				certificateUrl,
 			};
+		}),
+	certificateUploadUrl: getRolesProcedure(["admin"])
+		.input(
+			z.object({
+				id: z.string(),
+				contentType: CourseCertificateContentTypeZod,
+			}),
+		)
+		.handler(async ({ input }) => {
+			const course = await tryAPI(
+				"db-core-get-course-for-certificate-upload",
+				db.query.course.findFirst({
+					where: { id: input.id },
+					columns: { id: true },
+				}),
+			);
+			if (!course) throw getError("NOT_FOUND", "Course not found");
+
+			return {
+				url: await tryAPI(
+					"aws-s3-presign-course-certificate-upload",
+					createCourseCertificateUploadURL({
+						courseId: input.id,
+						contentType: input.contentType,
+					}),
+				),
+			};
+		}),
+	certificateDelete: getRolesProcedure(["admin"])
+		.input(z.object({ id: z.string() }))
+		.handler(async ({ input }) => {
+			const course = await tryAPI(
+				"db-core-get-course-for-certificate-delete",
+				db.query.course.findFirst({
+					where: { id: input.id },
+					columns: { id: true },
+				}),
+			);
+			if (!course) throw getError("NOT_FOUND", "Course not found");
+
+			await tryAPI(
+				"aws-s3-delete-course-certificate",
+				deleteCourseCertificate(input.id),
+			);
+
+			return { deleted: true };
 		}),
 	create: getRolesProcedure(["admin"])
 		.input(

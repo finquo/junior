@@ -33,3 +33,15 @@ export const courseVideoFilePathSchema = z
 	.min(1)
 	.regex(/^[A-Za-z0-9._/-]+$/)
 	.refine((path) => !path.split("/").includes(".."), "Invalid file path");
+
+export const COURSE_CERTIFICATE_CONTENT_TYPES = [
+	"image/jpeg",
+	"image/png",
+	"image/webp",
+] as const;
+
+export const CourseCertificateContentTypeZod = z.enum(
+	COURSE_CERTIFICATE_CONTENT_TYPES,
+);
+
+export const COURSE_CERTIFICATE_MAX_SIZE = 10 * 1024 * 1024;

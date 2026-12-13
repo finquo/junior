@@ -6,6 +6,7 @@ import { UpdateCourseSchema } from "backend/db";
 import { SaveIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { sileo as toast } from "sileo";
 import {
 	Countries,
@@ -38,8 +39,12 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { api, refetchAPIs } from "@/hooks/api";
-import type { API_Returns } from "@/lib/api";
+import { type API_Returns, orpc } from "@/lib/api";
 import type { GetFormZod } from "@/lib/utils";
+import {
+	CourseCertificateUpload,
+	uploadCourseCertificate,
+} from "./certificate-upload";
 
 const countryCodes = Object.keys(Countries) as CountryCodes[];
 
@@ -56,23 +61,19 @@ type CourseRecord = API_Returns["core"]["course"]["get"];
 
 export function CourseEditForm({ course }: { course: CourseRecord }) {
 	const router = useRouter();
+	const [certificateFile, setCertificateFile] = useState<File | null>(null);
+	const [removeCertificate, setRemoveCertificate] = useState(false);
+	const [isUploading, setIsUploading] = useState(false);
 
 	const { mutateAsync, isPending } = useMutation(
 		api.core.course.update.mutationOptions({
-			onSuccess: () => {
-				refetchAPIs([
-					api.core.course.get.queryKey({ input: { id: course.id } }),
-					api.core.course.list.queryKey(),
-					api.sidebar.courses.queryKey(),
-				]);
-				toast.success({ title: "Course updated successfully" });
-				router.push(`/courses/${course.id}` as "/");
-			},
 			onError: (err) => {
 				toast.error({ title: err.message || "Failed to update course" });
 			},
 		}),
 	);
+	const isBusy = isPending || isUploading;
+	const hasCertificateChange = certificateFile !== null || removeCertificate;
 
 	const form = useForm({
 		defaultValues: {
@@ -117,6 +118,35 @@ export function CourseEditForm({ course }: { course: CourseRecord }) {
 				price,
 				anchorPrice,
 			});
+
+			if (certificateFile || (removeCertificate && course.certificateUrl)) {
+				setIsUploading(true);
+				try {
+					if (certificateFile) {
+						await uploadCourseCertificate(course.id, certificateFile);
+					} else if (removeCertificate && course.certificateUrl) {
+						await orpc.core.course.certificateDelete({ id: course.id });
+					}
+				} catch (err) {
+					toast.error({
+						title:
+							err instanceof Error
+								? err.message
+								: "Failed to update certificate image",
+					});
+					return;
+				} finally {
+					setIsUploading(false);
+				}
+			}
+
+			refetchAPIs([
+				api.core.course.get.queryKey({ input: { id: course.id } }),
+				api.core.course.list.queryKey(),
+				api.sidebar.courses.queryKey(),
+			]);
+			toast.success({ title: "Course updated successfully" });
+			router.push(`/courses/${course.id}` as "/");
 		},
 	});
 
@@ -283,8 +313,18 @@ export function CourseEditForm({ course }: { course: CourseRecord }) {
 						);
 					}}
 				/>
+				<CourseCertificateUpload
+					file={certificateFile}
+					onFileChange={(nextFile) => {
+						setCertificateFile(nextFile);
+						if (nextFile) setRemoveCertificate(false);
+					}}
+					disabled={isBusy}
+					currentUrl={removeCertificate ? null : course.certificateUrl}
+					onRemoveCurrent={() => setRemoveCertificate(true)}
+				/>
 				<ButtonGroup>
-					<Button variant="outline" asChild disabled={isPending}>
+					<Button variant="outline" asChild disabled={isBusy}>
 						<Link href={`/courses/${course.id}` as "/"}>Cancel</Link>
 					</Button>
 					<form.Subscribe
@@ -292,9 +332,11 @@ export function CourseEditForm({ course }: { course: CourseRecord }) {
 						children={([canSubmit, isDirty]) => (
 							<Button
 								type="submit"
-								disabled={!canSubmit || !isDirty || isPending}
+								disabled={
+									!canSubmit || (!isDirty && !hasCertificateChange) || isBusy
+								}
 							>
-								{isPending ? <Spinner /> : <SaveIcon />}
+								{isBusy ? <Spinner /> : <SaveIcon />}
 								Save Changes
 							</Button>
 						)}

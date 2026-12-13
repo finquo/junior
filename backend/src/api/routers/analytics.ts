@@ -5,6 +5,10 @@ import { meetingSummarySchema } from "@/config/summary";
 import { schema } from "@/db";
 import { mediaStorage } from "@/media/config";
 import { db } from "@/services";
+import {
+	getCourseCertificateDownloadURL,
+	hasCourseCertificate,
+} from "@/stream/bucket";
 import { getAPI, getError, tryAPI } from "../procedure";
 
 const publicNextProcedure = os.$context();
@@ -163,12 +167,24 @@ export const analyticsRouter = {
 				.map((completion) => completion.completedAt)
 				.sort((a, b) => b.getTime() - a.getTime())[0];
 
+			const hasCertificate = await tryAPI(
+				"aws-s3-head-course-certificate",
+				hasCourseCertificate(enrollment.courseId),
+			);
+			const certificateUrl = hasCertificate
+				? await tryAPI(
+						"aws-s3-sign-course-certificate",
+						getCourseCertificateDownloadURL(enrollment.courseId),
+					)
+				: null;
+
 			return {
 				enrollmentId: enrollment.id,
 				studentName: enrollment.student?.user?.name ?? "Student",
 				courseName: enrollment.courseInfo?.name ?? "Unknown course",
 				completedAt: completedAt?.toISOString() ?? null,
 				issuedAt: new Date().toISOString(),
+				certificateUrl,
 			};
 		}),
 	slotReport: publicNextProcedure

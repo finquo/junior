@@ -9,8 +9,10 @@ import {
 	type CountryCodes,
 	getCountryCurrencySymbol,
 	getCountryName,
+	getRelateTime,
 } from "utils";
 import { CopyButton } from "@/components/copy";
+import { CERTIFICATE_IMAGE_SRC } from "@/components/pdf/blocks/certificate/certificate";
 import {
 	AlertDialog,
 	AlertDialogAction,
@@ -130,6 +132,8 @@ export function CourseProfile({
 	const moduleNames = new Map(
 		modules.map((module) => [module.id, module.name]),
 	);
+	const certificateSrc = data.certificateUrl ?? CERTIFICATE_IMAGE_SRC;
+	const certificateLabel = data.certificateUrl ? "Custom" : "Default";
 
 	return (
 		<Tabs defaultValue="overview">
@@ -206,18 +210,61 @@ export function CourseProfile({
 									<TableCell className="font-medium">Videos</TableCell>
 									<TableCell>{data.videoCount}</TableCell>
 								</TableRow>
+								<TableRow>
+									<TableCell className="font-medium">Quiz Questions</TableCell>
+									<TableCell>{(data.quiz ?? []).length}</TableCell>
+								</TableRow>
 								{Object.entries(data.price ?? {}).map(([code, amount]) => (
 									<TableRow key={code}>
 										<TableCell className="font-medium">
-											{getCountryName(code)}
+											{getCountryName(code)} Price
 										</TableCell>
 										<TableCell>
 											{formatPrice(code as CountryCodes, amount)}
 										</TableCell>
 									</TableRow>
 								))}
+								{Object.entries(data.anchorPrice ?? {}).map(
+									([code, amount]) => (
+										<TableRow key={`anchor-${code}`}>
+											<TableCell className="font-medium">
+												{getCountryName(code)} Anchor Price
+											</TableCell>
+											<TableCell>
+												{formatPrice(code as CountryCodes, amount)}
+											</TableCell>
+										</TableRow>
+									),
+								)}
+								<TableRow>
+									<TableCell className="font-medium">Created</TableCell>
+									<TableCell>{getRelateTime(data.createdAt)} ago</TableCell>
+								</TableRow>
+								<TableRow>
+									<TableCell className="font-medium">Last Updated</TableCell>
+									<TableCell>{getRelateTime(data.updatedAt)} ago</TableCell>
+								</TableRow>
 							</TableBody>
 						</Table>
+					</CardContent>
+				</Card>
+
+				<Card className="mt-4">
+					<CardHeader>
+						<CardTitle>Certificate</CardTitle>
+						<CardDescription>
+							Background image used to render course completion certificates.
+						</CardDescription>
+						<CardAction>
+							<Badge variant="outline">{certificateLabel}</Badge>
+						</CardAction>
+					</CardHeader>
+					<CardContent>
+						<img
+							src={certificateSrc}
+							alt={`${data.name} certificate`}
+							className="max-h-96 w-auto rounded-lg border object-contain"
+						/>
 					</CardContent>
 				</Card>
 			</TabsContent>
@@ -251,6 +298,25 @@ export function CourseProfile({
 						) : (
 							<ModuleOrderList courseId={data.id} modules={modules} />
 						)}
+					</CardContent>
+				</Card>
+
+				<Card className="mt-4">
+					<CardHeader>
+						<CardTitle>Certificate</CardTitle>
+						<CardDescription>
+							Background image used to render course completion certificates.
+						</CardDescription>
+						<CardAction>
+							<Badge variant="outline">{certificateLabel}</Badge>
+						</CardAction>
+					</CardHeader>
+					<CardContent>
+						<img
+							src={certificateSrc}
+							alt={`${data.name} certificate`}
+							className="max-h-96 w-auto rounded-lg border object-contain"
+						/>
 					</CardContent>
 				</Card>
 			</TabsContent>
@@ -336,6 +402,25 @@ export function CourseProfile({
 								))}
 							</ItemGroup>
 						)}
+					</CardContent>
+				</Card>
+
+				<Card className="mt-4">
+					<CardHeader>
+						<CardTitle>Certificate</CardTitle>
+						<CardDescription>
+							Background image used to render course completion certificates.
+						</CardDescription>
+						<CardAction>
+							<Badge variant="outline">{certificateLabel}</Badge>
+						</CardAction>
+					</CardHeader>
+					<CardContent>
+						<img
+							src={certificateSrc}
+							alt={`${data.name} certificate`}
+							className="max-h-96 w-auto rounded-lg border object-contain"
+						/>
 					</CardContent>
 				</Card>
 			</TabsContent>

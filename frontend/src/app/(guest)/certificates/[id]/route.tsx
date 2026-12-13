@@ -16,24 +16,23 @@ export async function GET(
 	{ params }: { params: Promise<{ id: string }> },
 ) {
 	const { id } = await params;
-	// Fetch through the public CloudFront domain: the Function URL never serves
-	// static assets, so request.url would 404. Each environment reads its own.
+	const data = await call(analyticsRouter.courseCertificate, { id }, {});
+
+	// Fetch through the public CloudFront domain for the fallback asset: the
+	// Function URL never serves static assets, so request.url would 404.
 	const { protocol } = new URL(request.url);
-	const certificateImageUrl = new URL(
+	const fallbackImageUrl = new URL(
 		CERTIFICATE_IMAGE_SRC,
 		`${protocol}//${socials.domain}`,
 	);
-	const [data, certificateImage] = await Promise.all([
-		call(analyticsRouter.courseCertificate, { id }, {}),
-		fetch(certificateImageUrl).then((res) => {
-			if (!res.ok) {
-				throw new Error(
-					`Failed to load ${CERTIFICATE_IMAGE_SRC}: ${res.status}`,
-				);
-			}
-			return res.arrayBuffer();
-		}),
-	]);
+	const certificateImage = await fetch(
+		data.certificateUrl ?? fallbackImageUrl,
+	).then((res) => {
+		if (!res.ok) {
+			throw new Error(`Failed to load certificate image: ${res.status}`);
+		}
+		return res.arrayBuffer();
+	});
 	const completedAt = data.completedAt ?? data.issuedAt;
 
 	return await getPDF(

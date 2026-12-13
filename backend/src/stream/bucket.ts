@@ -16,6 +16,7 @@ import {
 	COURSE_VIDEO_SOURCE_FILENAME,
 	COURSE_VIDEO_SOURCE_KEY,
 	COURSE_VIDEO_SOURCE_PATH,
+	courseCertificateKey,
 	courseVideoHlsKey,
 	courseVideoKey,
 	courseVideoPrefix,
@@ -283,4 +284,58 @@ export async function deleteCourseVideoFile(key: string) {
 			Key: key,
 		}),
 	);
+}
+
+/** Presigned PUT so the browser uploads straight to `certificates/<courseId>`. */
+export function createCourseCertificateUploadURL({
+	courseId,
+	contentType,
+	expiresIn = 600,
+}: {
+	courseId: string;
+	contentType: string;
+	expiresIn?: number;
+}) {
+	return getSignedUrl(
+		bucket,
+		new PutObjectCommand({
+			Bucket: MEDIA_BUCKET,
+			Key: courseCertificateKey(courseId),
+			ContentType: contentType,
+		}),
+		{ expiresIn },
+	);
+}
+
+export async function hasCourseCertificate(courseId: string) {
+	try {
+		await bucket.send(
+			new HeadObjectCommand({
+				Bucket: MEDIA_BUCKET,
+				Key: courseCertificateKey(courseId),
+			}),
+		);
+		return true;
+	} catch (error) {
+		if (isNotFound(error)) return false;
+		throw error;
+	}
+}
+
+export function getCourseCertificateDownloadURL(
+	courseId: string,
+	expiresIn = 3600,
+) {
+	return getSignedUrl(
+		bucket,
+		new GetObjectCommand({
+			Bucket: MEDIA_BUCKET,
+			Key: courseCertificateKey(courseId),
+		}),
+		{ expiresIn },
+	);
+}
+
+export function deleteCourseCertificate(courseId: string) {
+	return deleteCourseVideoFile(courseCertificateKey(courseId));
 }

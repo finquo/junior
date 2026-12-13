@@ -36,6 +36,9 @@ export const courseVideoHlsKey = (videoId: string) =>
 export const courseVideoThumbnailKey = (videoId: string) =>
 	courseVideoKey(videoId, COURSE_VIDEO_THUMBNAIL_PATH);
 
+export const courseCertificateKey = (courseId: string) =>
+	`certificates/${courseId}` as const;
+
 export const courseVideoHlsFileKey = (videoId: string, file: string) =>
 	courseVideoKey(videoId, `hls/${file}`);
 
