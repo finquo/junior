@@ -56,6 +56,7 @@ The two groups are a deliberate split, not duplicates:
 ## Code style tips
 
 - Return the whole table row (`...video`) from procedures instead of picking columns one by one, so a new column reaches the frontend without an API edit. Strip only secrets (for example quiz answers).
+- Put configurable business defaults and duration/lookup helpers (such as course expiry plans and default purchase expiry) in `src/config/` rather than inline in handlers or fulfilment logic, so they are easy to find and edit in one place.
 
 ## Scripts (`script/`)
 

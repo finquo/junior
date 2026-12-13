@@ -1,5 +1,6 @@
 "use client";
 
+import { DEFAULT_PURCHASE_EXPIRY_LABEL } from "backend/config";
 import { Alert, AlertDescription, AlertTitle } from "design/ui/alert";
 import { Badge } from "design/ui/badge";
 import { Button } from "design/ui/button";
@@ -104,6 +105,13 @@ function Cart({ quote }: { quote: Quote }) {
 						<ItemActions>
 							{formatMoney(quote.amount, quote.currency)}
 						</ItemActions>
+					</div>
+
+					<div className="flex justify-between text-foreground/70 text-sm">
+						<ItemContent>
+							<ItemTitle>Course access</ItemTitle>
+						</ItemContent>
+						<ItemActions>{DEFAULT_PURCHASE_EXPIRY_LABEL}</ItemActions>
 					</div>
 				</CardContent>
 			</Card>

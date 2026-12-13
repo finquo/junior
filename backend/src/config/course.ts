@@ -6,6 +6,7 @@ export const CourseExpiryZod = z.enum([
 	"three_months",
 	"six_months",
 	"one_year",
+	"two_years",
 ]);
 export type CourseExpiry = z.infer<typeof CourseExpiryZod>;
 
@@ -15,6 +16,7 @@ const COURSE_EXPIRY_DAYS: Record<CourseExpiry, number | null> = {
 	three_months: 90,
 	six_months: 180,
 	one_year: 365,
+	two_years: 365 * 2,
 };
 
 export const COURSE_EXPIRY_ITEMS = [
@@ -23,7 +25,13 @@ export const COURSE_EXPIRY_ITEMS = [
 	{ value: "three_months", label: "3 months" },
 	{ value: "six_months", label: "6 months" },
 	{ value: "one_year", label: "1 year" },
+	{ value: "two_years", label: "2 years" },
 ] as const satisfies readonly { value: CourseExpiry; label: string }[];
+
+export const DEFAULT_PURCHASE_EXPIRY: CourseExpiry = "two_years";
+export const DEFAULT_PURCHASE_EXPIRY_LABEL =
+	COURSE_EXPIRY_ITEMS.find((item) => item.value === DEFAULT_PURCHASE_EXPIRY)
+		?.label ?? "2 years";
 
 export function getCourseExpiryDate(plan: CourseExpiry, from = new Date()) {
 	const days = COURSE_EXPIRY_DAYS[plan];

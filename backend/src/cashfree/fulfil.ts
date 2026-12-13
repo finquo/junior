@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { tryAPI } from "utils";
+import { DEFAULT_PURCHASE_EXPIRY, getCourseExpiryDate } from "@/config/course";
 import { schema } from "@/db";
 import { auth, db } from "@/services";
 import { findBuyer } from "./buyer";
@@ -70,6 +71,8 @@ export const fulfilOrder = async (orderId: string) => {
 				})
 				.onConflictDoNothing();
 
+			const expiresAt = getCourseExpiryDate(DEFAULT_PURCHASE_EXPIRY);
+
 			for (const item of order.items) {
 				await tx
 					.insert(schema.studentCourse)
@@ -77,7 +80,7 @@ export const fulfilOrder = async (orderId: string) => {
 						studentId: id,
 						courseId: item.courseId,
 						orderId: order.id,
-						expiresAt: null,
+						expiresAt,
 						amount: item.amount,
 						remaining: 0,
 						currency: order.currency,
@@ -87,7 +90,7 @@ export const fulfilOrder = async (orderId: string) => {
 							schema.studentCourse.studentId,
 							schema.studentCourse.courseId,
 						],
-						set: { orderId: order.id, expiresAt: null },
+						set: { orderId: order.id, expiresAt },
 					});
 			}
 

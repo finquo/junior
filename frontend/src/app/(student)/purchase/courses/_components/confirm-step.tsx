@@ -2,6 +2,7 @@
 
 import { load } from "@cashfreepayments/cashfree-js";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { DEFAULT_PURCHASE_EXPIRY_LABEL } from "backend/config";
 import { Alert, AlertDescription, AlertTitle } from "design/ui/alert";
 import { Button } from "design/ui/button";
 import {
@@ -139,6 +140,10 @@ export function ConfirmStep({
 					<Item variant="main">
 						<ItemContent>
 							<ItemTitle>Total</ItemTitle>
+							<ItemDescription className="opacity-80">
+								Includes {DEFAULT_PURCHASE_EXPIRY_LABEL.toLowerCase()} of course
+								access from this purchase.
+							</ItemDescription>
 						</ItemContent>
 						<ItemActions>{total}</ItemActions>
 					</Item>
