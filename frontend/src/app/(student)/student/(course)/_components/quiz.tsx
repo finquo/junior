@@ -33,11 +33,11 @@ import Link from "next/link";
 import { useState } from "react";
 import { api, refetchAPIs } from "@/hooks/api";
 import type { API_Returns } from "@/lib/api";
-import { getQuizState } from "../../courses/_components/quiz-result";
-import { videoHref } from "../../videos/_components/video-neighbors";
-import { refreshProgress } from "../refresh-progress";
-import { PopQuizResult } from "./pop-quiz-result";
-import { moduleHref, type PopModule } from "./pop-state";
+import { getQuizState } from "../courses/_components/quiz-result";
+import { videoHref } from "../videos/_components/video-neighbors";
+import { PopQuizResult } from "./quiz-result";
+import { refreshProgress } from "./refresh-progress";
+import { moduleHref, type PopModule } from "./state";
 
 type QuizAnswer = API_Returns["core"]["module"]["quizAnswers"][number];
 type QuizVideo = API_Returns["student"]["getQuizVideos"][number];

@@ -49,8 +49,8 @@ export default function Page() {
 			)}
 		>
 			{(courses) => {
-				if (courses.length === 1)
-					redirect(`/student/courses/${courses[0].courseId}`);
+				// if (courses.length === 1)
+				// 	redirect(`/student/courses/${courses[0].courseId}`);
 
 				return (
 					<div className="flex flex-col gap-4">

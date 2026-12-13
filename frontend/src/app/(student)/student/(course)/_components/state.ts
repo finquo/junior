@@ -1,5 +1,5 @@
 import type { API_Returns } from "@/lib/api";
-import { videoHref } from "../../videos/_components/video-neighbors";
+import { videoHref } from "../videos/_components/video-neighbors";
 
 /**
  * Pop theme helpers for the recorded course.

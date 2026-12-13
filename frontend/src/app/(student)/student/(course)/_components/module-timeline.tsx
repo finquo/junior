@@ -19,7 +19,7 @@ import {
 	TimelineTitle,
 } from "../../../_components/timeline";
 import { VideoItem } from "../courses/_components/video-item";
-import { quizHref } from "./pop/pop-state";
+import { quizHref } from "./state";
 
 type Module = API_Returns["student"]["getCourseVideoGroups"][number];
 

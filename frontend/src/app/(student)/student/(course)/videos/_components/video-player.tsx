@@ -14,7 +14,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { api } from "@/hooks/api";
 import { VideoPlayer } from "../../../../_components/video-player";
-import { PopVideoDone } from "../../_components/pop/pop-video-done";
+import { PopVideoDone } from "../../_components/video-done";
 import { useAutoPlay } from "../../courses/_components/autoplay";
 import {
 	TRY_DESCRIPTION,

@@ -3,14 +3,14 @@
 import { Button } from "design/ui/button";
 import { ArrowRightIcon, FlagIcon, PlayIcon } from "lucide-react";
 import Link from "next/link";
-import { videoHref } from "../../videos/_components/video-neighbors";
+import { videoHref } from "../videos/_components/video-neighbors";
 import {
 	moduleHref,
 	nextModule,
 	nextStep,
 	type PopModule,
 	quizHref,
-} from "./pop-state";
+} from "./state";
 
 type Action = { href: string; label: string; icon: "play" | "quiz" | "next" };
 

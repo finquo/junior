@@ -7,9 +7,9 @@ import {
 	StudentErrorCard,
 	StudentStateCard,
 } from "../../../../_components/state-card";
-import { PopActionBar } from "../../_components/pop/pop-action-bar";
-import { PopModuleHeader } from "../../_components/pop/pop-module-header";
-import { PopStepList } from "../../_components/pop/pop-step-list";
+import { PopActionBar } from "../../_components/action-bar";
+import { PopModuleHeader } from "../../_components/module-header";
+import { PopStepList } from "../../_components/step-list";
 import { ModuleLockedItem } from "../../courses/_components/module-lock";
 
 function NotFound() {

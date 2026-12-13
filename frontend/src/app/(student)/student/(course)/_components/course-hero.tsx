@@ -16,7 +16,7 @@ import {
 	currentModule,
 	nextStepHref,
 	type PopModule,
-} from "./pop-state";
+} from "./state";
 
 function firstName(name: string | undefined) {
 	const first = name?.trim().split(" ")[0];

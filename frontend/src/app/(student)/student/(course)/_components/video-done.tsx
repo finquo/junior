@@ -9,8 +9,8 @@ import {
 	CardTitle,
 } from "design/ui/card";
 import Link from "next/link";
-import { videoHref } from "../../videos/_components/video-neighbors";
-import { type PopModule, type PopVideo, quizHref } from "./pop-state";
+import { videoHref } from "../videos/_components/video-neighbors";
+import { type PopModule, type PopVideo, quizHref } from "./state";
 
 type Action = { href: string; label: string };
 

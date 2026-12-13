@@ -4,7 +4,7 @@ import { cn } from "cn";
 import { Badge } from "design/ui/badge";
 import { ArrowLeftIcon } from "lucide-react";
 import Link from "next/link";
-import { type PopModule, popTone } from "./pop-state";
+import { type PopModule, popTone } from "./state";
 
 /** Module screen, top: big coloured header in the module's logo colour. */
 export function PopModuleHeader({

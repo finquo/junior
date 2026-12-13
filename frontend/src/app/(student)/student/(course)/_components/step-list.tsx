@@ -5,7 +5,7 @@ import { Badge } from "design/ui/badge";
 import { CheckIcon, FlagIcon, LockIcon, PlayIcon } from "lucide-react";
 import Link from "next/link";
 import { formatVideoDuration } from "@/lib/utils";
-import { videoHref } from "../../videos/_components/video-neighbors";
+import { videoHref } from "../videos/_components/video-neighbors";
 import {
 	nextStep,
 	type PopModule,
@@ -15,7 +15,7 @@ import {
 	quizStage,
 	type StepStage,
 	videoStage,
-} from "./pop-state";
+} from "./state";
 
 const ICON_CLASS: Record<StepStage, string> = {
 	done: "bg-success text-secondary-foreground",

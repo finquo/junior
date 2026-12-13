@@ -13,7 +13,7 @@ import {
 import { CheckIcon, ListChecksIcon, LockIcon, TrophyIcon } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { CourseQuizDialog } from "../../courses/_components/course-quiz-item";
+import { CourseQuizDialog } from "../courses/_components/course-quiz-item";
 import {
 	countDone,
 	currentModule,
@@ -22,7 +22,7 @@ import {
 	moduleStage,
 	type PopModule,
 	popTone,
-} from "./pop-state";
+} from "./state";
 
 const WAVE_OFFSETS = [0, 40, 80, 40] as const;
 

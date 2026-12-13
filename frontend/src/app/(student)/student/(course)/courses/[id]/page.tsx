@@ -8,10 +8,10 @@ import {
 	StudentErrorCard,
 	StudentStateCard,
 } from "../../../../_components/state-card";
-import { PopCertificateCard } from "../../_components/pop/pop-certificate-card";
-import { PopCourseHero } from "../../_components/pop/pop-course-hero";
-import { PopJourney } from "../../_components/pop/pop-journey";
-import { countDone } from "../../_components/pop/pop-state";
+import { PopCertificateCard } from "../../_components/certificate-card";
+import { PopCourseHero } from "../../_components/course-hero";
+import { PopJourney } from "../../_components/journey";
+import { countDone } from "../../_components/state";
 import { CourseQuizItem } from "../_components/course-quiz-item";
 
 /** Pop theme course home: hero, zig-zag path, final quiz, certificate. */

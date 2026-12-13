@@ -12,12 +12,9 @@ import {
 import { PlayIcon, RotateCcwIcon } from "lucide-react";
 import Link from "next/link";
 import type { API_Returns } from "@/lib/api";
-import {
-	getQuizState,
-	ReadOnlyQuiz,
-} from "../../courses/_components/quiz-result";
-import { videoHref } from "../../videos/_components/video-neighbors";
-import { moduleHref, nextModule, type PopModule } from "./pop-state";
+import { getQuizState, ReadOnlyQuiz } from "../courses/_components/quiz-result";
+import { videoHref } from "../videos/_components/video-neighbors";
+import { moduleHref, nextModule, type PopModule } from "./state";
 
 type QuizAnswer = API_Returns["core"]["module"]["quizAnswers"][number];
 type QuizVideo = API_Returns["student"]["getQuizVideos"][number];

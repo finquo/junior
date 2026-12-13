@@ -8,7 +8,7 @@ import {
 	StudentErrorCard,
 	StudentStateCard,
 } from "../../../../../_components/state-card";
-import { PopQuiz, PopQuizLocked } from "../../../_components/pop/pop-quiz";
+import { PopQuiz, PopQuizLocked } from "../../../_components/quiz";
 
 type QuizAnswer = API_Returns["core"]["module"]["quizAnswers"][number];
 type QuizVideo = API_Returns["student"]["getQuizVideos"][number];

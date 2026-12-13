@@ -11,7 +11,7 @@ import { api } from "@/hooks/api";
 import { LoadQuery } from "../../../../_components/load-query";
 import { StudentStatsCard } from "../../../_components/student-stats-card";
 import { TodayGoalCard } from "../../../_components/today-goal-card";
-import { quizHref } from "../../_components/pop/pop-state";
+import { quizHref } from "../../_components/state";
 import { useAutoPlay } from "../../courses/_components/autoplay";
 import { findNeighbors, videoHref } from "./video-neighbors";
 

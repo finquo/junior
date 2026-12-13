@@ -9,7 +9,7 @@ import {
 	CardTitle,
 } from "design/ui/card";
 import { LockIcon } from "lucide-react";
-import { CourseCertificateDialog } from "../../courses/_components/certificate-dialog";
+import { CourseCertificateDialog } from "../courses/_components/certificate-dialog";
 
 type CertificateStage = "ready" | "final-quiz" | "locked";
 
