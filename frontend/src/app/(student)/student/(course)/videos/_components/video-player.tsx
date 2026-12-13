@@ -14,6 +14,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { api } from "@/hooks/api";
 import { VideoPlayer } from "../../../../_components/video-player";
+import { PopVideoDone } from "../../_components/pop/pop-video-done";
 import { useAutoPlay } from "../../courses/_components/autoplay";
 import {
 	TRY_DESCRIPTION,
@@ -107,7 +108,8 @@ export function StudentVideoPlayer({
 	});
 
 	return (
-		<div className="h-auto space-y-4">
+		// Pop theme: Video.js reads its accent (play button, progress fill) from these.
+		<div className="h-auto space-y-4 [--media-accent-color:var(--secondary)] [--media-accent-text-color:var(--secondary-foreground)]">
 			<VideoPlayer
 				key={videoId}
 				sourceUrl={playback.sourceUrl}
@@ -122,23 +124,25 @@ export function StudentVideoPlayer({
 				}}
 				onProgress={tracking.handleProgress}
 				onWatchTime={tracking.handleWatchTime}
+				blockForwardSeek={video?.status !== "watched"}
+				onSeekBlocked={() =>
+					toast.add({
+						id: "seek-blocked",
+						title: "Watch this part first 🙂",
+						description: "You can skip ahead after the first watch.",
+						timeout: 2500,
+					})
+				}
 			/>
 			{completion && (
-				<Card variant="main" size="sm">
-					<CardHeader>
-						<CardTitle>{completion.title}</CardTitle>
-						<CardDescription>{completion.description}</CardDescription>
-					</CardHeader>
-					<CardContent className="flex justify-end">
-						<Button
-							size="sm"
-							variant="neutral"
-							onClick={() => setCompletion(null)}
-						>
-							Close
-						</Button>
-					</CardContent>
-				</Card>
+				<PopVideoDone
+					title={completion.title}
+					description={completion.description}
+					module={module}
+					nextVideo={nextVideo}
+					courseId={page?.courseId}
+					onClose={() => setCompletion(null)}
+				/>
 			)}
 			{tracking.askTryFor === videoId && (
 				<Card variant="amber" size="sm">

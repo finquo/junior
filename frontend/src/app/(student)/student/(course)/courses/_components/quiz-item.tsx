@@ -34,7 +34,7 @@ import { getQuizState, QuizScoreCard, ReadOnlyQuiz } from "./quiz-result";
 type QuizQuestion =
 	API_Returns["student"]["getCourseVideoGroups"][number]["quiz"][number];
 
-function ModuleQuizForm({
+export function ModuleQuizForm({
 	courseId,
 	moduleId,
 	questions,

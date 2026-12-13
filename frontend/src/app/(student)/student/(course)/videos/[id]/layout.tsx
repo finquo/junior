@@ -2,7 +2,6 @@
 
 import { cn } from "cn";
 import { useParams } from "next/navigation";
-import { CourseStepper } from "../../../_components/course-stepper";
 import { CourseContextHeader } from "../../_components/route-header";
 import { AutoPlayBar } from "../_components/autoplay-bar";
 import { VideoTimeline } from "../_components/video-timeline";
@@ -13,7 +12,6 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 	return (
 		<>
 			<CourseContextHeader target={{ videoId }} />
-			<CourseStepper input={{ videoId }} />
 			<div
 				className={cn(
 					"grid grid-cols-1 gap-4",

@@ -185,21 +185,24 @@ export function StudentBottomNav() {
 			aria-label="Student navigation"
 			className="fixed inset-x-0 bottom-0 z-40 flex gap-2 border-border border-t-2 bg-secondary-background p-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] md:hidden"
 		>
-			{items.map((item) => (
-				<Link
-					key={item.id}
-					href={item.href}
-					aria-current={item.active ? "page" : undefined}
-					className={cn(
-						"flex flex-1 flex-col items-center gap-1 rounded-base border-2 border-transparent py-2 font-base text-xs transition-all [&_svg]:size-5",
-						item.active &&
-							"border-border bg-main text-main-foreground shadow-shadow",
-					)}
-				>
-					<item.icon />
-					{item.label}
-				</Link>
-			))}
+			{items.map((item) => {
+				const isActive = item.active || item.subPath;
+				return (
+					<Link
+						key={item.id}
+						href={item.href}
+						aria-current={isActive ? "page" : undefined}
+						className={cn(
+							"flex flex-1 flex-col items-center gap-1 rounded-base border-2 border-transparent py-2 font-base text-xs transition-all [&_svg]:size-5",
+							isActive &&
+								"border-border bg-main text-main-foreground shadow-shadow",
+						)}
+					>
+						<item.icon />
+						{item.label}
+					</Link>
+				);
+			})}
 		</nav>
 	);
 }

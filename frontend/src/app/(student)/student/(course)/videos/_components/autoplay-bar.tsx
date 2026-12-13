@@ -11,8 +11,8 @@ import { api } from "@/hooks/api";
 import { LoadQuery } from "../../../../_components/load-query";
 import { StudentStatsCard } from "../../../_components/student-stats-card";
 import { TodayGoalCard } from "../../../_components/today-goal-card";
+import { quizHref } from "../../_components/pop/pop-state";
 import { useAutoPlay } from "../../courses/_components/autoplay";
-import { ModuleQuizDialog } from "../../courses/_components/quiz-item";
 import { findNeighbors, videoHref } from "./video-neighbors";
 
 export function AutoPlayBar({ videoId }: { videoId: string }) {
@@ -83,18 +83,15 @@ export function AutoPlayBar({ videoId }: { videoId: string }) {
 								</Button>
 							)}
 							{quizNext && (
-								<ModuleQuizDialog
-									courseId={page.courseId}
-									moduleId={module.id}
-									moduleUnlocked={!module.locked}
-									quiz={module.quiz}
-									videosAttended={module.videosCompleted}
+								<Button
+									size="sm"
+									variant="neutral"
+									link
+									render={<Link href={quizHref(module.id)} />}
 								>
-									<Button size="sm" variant="neutral">
-										Next quiz
-										<SkipForwardIcon />
-									</Button>
-								</ModuleQuizDialog>
+									Next quiz
+									<SkipForwardIcon />
+								</Button>
 							)}
 							{!quizNext && !nextModuleReady && nextVideo && (
 								<Button

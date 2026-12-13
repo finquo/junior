@@ -1,24 +1,23 @@
 "use client";
 
-import { Button } from "design/ui/button";
-import { Card, CardFooter } from "design/ui/card";
-import Link from "next/link";
 import { useParams } from "next/navigation";
 import { api } from "@/hooks/api";
+import { useAuth } from "@/hooks/auth";
 import { LoadQuery } from "../../../../_components/load-query";
 import {
 	StudentErrorCard,
 	StudentStateCard,
 } from "../../../../_components/state-card";
-import { ContinueLearningCard } from "../../../_components/continue-learning-card";
-import { CourseRoadmap } from "../../../_components/course-roadmap";
-import { CourseCertificateDialog } from "../_components/certificate-dialog";
+import { PopCertificateCard } from "../../_components/pop/pop-certificate-card";
+import { PopCourseHero } from "../../_components/pop/pop-course-hero";
+import { PopJourney } from "../../_components/pop/pop-journey";
+import { countDone } from "../../_components/pop/pop-state";
 import { CourseQuizItem } from "../_components/course-quiz-item";
-import { Details } from "../_components/details";
-import { CourseProgress } from "../_components/module-progress";
 
+/** Pop theme course home: hero, zig-zag path, final quiz, certificate. */
 export default function Page() {
 	const id = useParams<{ id: string }>().id;
+	const { data: user } = useAuth();
 
 	return (
 		<LoadQuery
@@ -38,74 +37,57 @@ export default function Page() {
 					description="Please try again in a moment."
 				/>
 			)}
-			wrapper={(c) => (
-				<div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2">
-					{c}
-				</div>
-			)}
 		>
 			{(course) => (
-				<>
-					<ContinueLearningCard
-						courses={[{ courseId: course.id, name: course.name }]}
-					/>
-					<Card>
-						<Details course={course}>
-							<LoadQuery
-								label="Course progress"
-								skeleton={{ className: "h-16 w-full" }}
-								api={api.student.getCourseVideoGroups.queryOptions({
-									input: { courseId: id },
-								})}
-								empty={() => <CourseProgress modules={[]} />}
-							>
-								{(modules) => <CourseProgress modules={modules} />}
-							</LoadQuery>
-							{course.quiz.length > 0 && (
-								<LoadQuery
-									label="Course quiz"
-									skeleton={{ className: "h-16 w-full" }}
-									api={api.student.getCourseVideoGroups.queryOptions({
-										input: { courseId: id },
-									})}
-									wrapper={(c) => (
-										<div className="[&>:nth-child(1)]:w-full">{c}</div>
-									)}
-								>
-									{(modules) => {
-										const allDone = modules.every(
-											(module) => module.status === "attended",
-										);
-										if (!allDone) return null;
+				<LoadQuery
+					label="Course modules"
+					skeleton={{ className: "h-96 w-full" }}
+					api={api.student.getCourseVideoGroups.queryOptions({
+						input: { courseId: id },
+					})}
+					empty={() => (
+						<StudentStateCard
+							title="Modules coming soon"
+							description="Your teacher is still adding this course's videos."
+						/>
+					)}
+					wrapper={(c) => <div className="flex flex-col gap-4">{c}</div>}
+				>
+					{(modules) => {
+						const modulesLeft = modules.length - countDone(modules);
+						const showFinalQuiz = course.quiz.length > 0 && modulesLeft === 0;
 
-										return (
-											<CourseQuizItem
-												courseId={course.id}
-												quiz={course.quiz}
-												canAttempt
-											/>
-										);
-									}}
-								</LoadQuery>
-							)}
-						</Details>
-						<CardFooter className="!flex-wrap justify-between">
-							{course.completed && (
-								<CourseCertificateDialog
-									label="View Certificates"
-									enrollmentId={course.enrollmentId}
+						return (
+							<>
+								<PopCourseHero
+									courseName={course.name}
+									studentName={user?.name ?? ""}
+									modules={modules}
 								/>
-							)}
-							<Button
-								nativeButton={false}
-								render={<Link href={`/student/courses/${id}/modules`} />}
-							>
-								Explore modules
-							</Button>
-						</CardFooter>
-					</Card>
-					<CourseRoadmap input={{ courseId: id }} />
-				</>
+								<PopJourney
+									modules={modules}
+									completed={course.completed}
+									courseId={course.id}
+									quiz={course.quiz}
+								/>
+								{showFinalQuiz && (
+									<CourseQuizItem
+										courseId={course.id}
+										quiz={course.quiz}
+										canAttempt
+									/>
+								)}
+								<PopCertificateCard
+									courseName={course.name}
+									studentName={user?.name ?? ""}
+									enrollmentId={course.enrollmentId}
+									completed={course.completed}
+									modulesLeft={modulesLeft}
+								/>
+							</>
+						);
+					}}
+				</LoadQuery>
 			)}
 		</LoadQuery>
 	);

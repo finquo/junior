@@ -1,4 +1,4 @@
-import { and, asc, count, eq, gte, inArray, sql } from "drizzle-orm";
+import { and, asc, count, eq, gte, inArray, isNotNull, sql } from "drizzle-orm";
 import z from "zod";
 import { getUtcDay } from "@/config/gamification";
 import { schema } from "@/db";
@@ -269,6 +269,43 @@ export const studentRouter = {
 				courseId: module.course,
 				modules,
 			};
+		}),
+	getQuizVideos: studentProcedure
+		.input(z.object({ moduleId: z.string() }))
+		.handler(async ({ context, input }) => {
+			const module = await tryAPI(
+				"db-student-quiz-videos-module",
+				db.query.module.findFirst({
+					where: { id: input.moduleId },
+					columns: { course: true },
+				}),
+			);
+			if (!module) throw getError("NOT_FOUND", "Module not found");
+
+			const enrollment = await getStudentEnrollment(
+				context.user.id,
+				module.course,
+			);
+			if (!enrollment) throw getError("FORBIDDEN", "Course not assigned");
+
+			return await getAPI(
+				"db-student-quiz-videos",
+				db
+					.select({
+						quizId: schema.video.quizId,
+						id: schema.video.id,
+						name: schema.video.name,
+						duration: schema.video.duration,
+					})
+					.from(schema.video)
+					.where(
+						and(
+							eq(schema.video.module, input.moduleId),
+							isNotNull(schema.video.quizId),
+						),
+					),
+				[],
+			);
 		}),
 	getVideoPage: studentProcedure
 		.input(z.object({ videoId: z.string() }))

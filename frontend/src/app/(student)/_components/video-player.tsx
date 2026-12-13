@@ -60,6 +60,8 @@ export function VideoPlayer({
 	onEnded,
 	onProgress,
 	onWatchTime,
+	blockForwardSeek = false,
+	onSeekBlocked,
 }: {
 	sourceUrl: string;
 	manifestUrl: string;
@@ -70,6 +72,9 @@ export function VideoPlayer({
 	onEnded?: () => void;
 	onProgress?: (progress: number) => void;
 	onWatchTime?: (seconds: number) => void;
+	/** Stops jumping past the furthest point watched (first watch only). */
+	blockForwardSeek?: boolean;
+	onSeekBlocked?: () => void;
 }) {
 	const lowData = useLowData((state) => state.lowData);
 	const manifestFullUrl = getServerBaseUrl(manifestUrl);
@@ -86,6 +91,8 @@ export function VideoPlayer({
 	const lastStep = useRef(resumeProgress);
 	const lastTime = useRef<number | null>(null);
 	const watchedSeconds = useRef(0);
+	/** Furthest point (seconds) reached by playing, not by jumping. */
+	const furthest = useRef(0);
 
 	/** Sends watch time in ~30s heartbeats while the media is actually playing. */
 	const trackWatchTime = (media: HTMLMediaElement) => {
@@ -112,12 +119,31 @@ export function VideoPlayer({
 		if (resumeProgress <= 0 || resumeProgress >= 100) return;
 		if (!Number.isFinite(media.duration) || media.duration <= 0) return;
 
-		media.currentTime = (media.duration * resumeProgress) / 100;
+		const resumeAt = (media.duration * resumeProgress) / 100;
+		furthest.current = resumeAt;
+		media.currentTime = resumeAt;
+	};
+
+	const trackFurthest = (media: HTMLMediaElement) => {
+		if (media.seeking) return;
+		const ahead = media.currentTime - furthest.current;
+		// Small steps are normal playback; big ones are jumps and do not count.
+		if (ahead > 0 && ahead < 3) furthest.current = media.currentTime;
+	};
+
+	const handleSeeking = (event: React.SyntheticEvent<HTMLMediaElement>) => {
+		if (!blockForwardSeek) return;
+		const media = event.currentTarget;
+		if (media.currentTime <= furthest.current + 1) return;
+
+		media.currentTime = furthest.current;
+		onSeekBlocked?.();
 	};
 
 	const handleTimeUpdate = (event: React.SyntheticEvent<HTMLMediaElement>) => {
 		const media = event.currentTarget;
 		trackWatchTime(media);
+		trackFurthest(media);
 		checkTryAt(media);
 
 		if (!onProgress) return;
@@ -183,6 +209,7 @@ export function VideoPlayer({
 									crossOrigin={crossOrigin}
 									onLoadedMetadata={handleLoadedMetadata}
 									onTimeUpdate={handleTimeUpdate}
+									onSeeking={handleSeeking}
 									onEnded={onEnded}
 								/>
 							) : (
@@ -193,6 +220,7 @@ export function VideoPlayer({
 									preload="metadata"
 									onLoadedMetadata={handleLoadedMetadata}
 									onTimeUpdate={handleTimeUpdate}
+									onSeeking={handleSeeking}
 									onEnded={onEnded}
 								/>
 							)}

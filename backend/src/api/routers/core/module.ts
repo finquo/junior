@@ -96,6 +96,76 @@ async function withVideoCount<T extends { id: string }>(
 	}));
 }
 
+async function saveModuleQuestionAnswer({
+	studentId,
+	moduleId,
+	question,
+	anwser,
+}: {
+	studentId: string;
+	moduleId: string;
+	question: Quiz;
+	anwser: string | string[];
+}) {
+	const answer = anwserZod.parse({
+		id: crypto.randomUUID(),
+		questionId: question.id,
+		type: question.type,
+		anwser,
+	});
+	const status = getAutoAnswerStatus(question, answer);
+
+	const existing = await tryAPI(
+		"db-core-module-quiz-submit-find",
+		db
+			.select({
+				id: schema.moduleAnwser.id,
+				status: schema.moduleAnwser.status,
+			})
+			.from(schema.moduleAnwser)
+			.where(
+				and(
+					eq(schema.moduleAnwser.studentId, studentId),
+					eq(schema.moduleAnwser.moduleId, moduleId),
+					sql`${schema.moduleAnwser.answer}->>'questionId' = ${question.id}`,
+				),
+			)
+			.limit(1),
+		[],
+	);
+
+	const match = existing?.[0];
+	// A retake never undoes an answer that already passed.
+	if (match?.status === "correct") {
+		return { status: "correct" as const, awardedKey: null };
+	}
+
+	if (match) {
+		await tryAPI(
+			"db-core-module-quiz-submit-update",
+			db
+				.update(schema.moduleAnwser)
+				.set({ answer, status })
+				.where(eq(schema.moduleAnwser.id, match.id)),
+		);
+	} else {
+		await tryAPI(
+			"db-core-module-quiz-submit-insert",
+			db.insert(schema.moduleAnwser).values({
+				studentId,
+				moduleId,
+				status,
+				answer,
+			}),
+		);
+	}
+
+	return {
+		status,
+		awardedKey: status === "correct" ? `${moduleId}:${question.id}` : null,
+	};
+}
+
 export const moduleRouter = {
 	list: getRolesProcedure([...readRoles])
 		.input(z.object({ course: z.string() }))
@@ -588,58 +658,14 @@ export const moduleRouter = {
 					throw getError("BAD_REQUEST", `Unknown question ${item.questionId}`);
 				}
 
-				const answer = anwserZod.parse({
-					id: crypto.randomUUID(),
-					questionId: item.questionId,
-					type: question.type,
+				const result = await saveModuleQuestionAnswer({
+					studentId: context.user.id,
+					moduleId: input.moduleId,
+					question,
 					anwser: item.anwser,
 				});
-				const status = getAutoAnswerStatus(question, answer);
-
-				const existing = await tryAPI(
-					"db-core-module-quiz-submit-find",
-					db
-						.select({
-							id: schema.moduleAnwser.id,
-							status: schema.moduleAnwser.status,
-						})
-						.from(schema.moduleAnwser)
-						.where(
-							and(
-								eq(schema.moduleAnwser.studentId, context.user.id),
-								eq(schema.moduleAnwser.moduleId, input.moduleId),
-								sql`${schema.moduleAnwser.answer}->>'questionId' = ${item.questionId}`,
-							),
-						)
-						.limit(1),
-					[],
-				);
-
-				const match = existing?.[0];
-				// A retake never undoes an answer that already passed.
-				if (match?.status === "correct") continue;
-				if (status === "correct") {
-					correctKeys.push(`${input.moduleId}:${item.questionId}`);
-				}
-
-				if (match) {
-					await tryAPI(
-						"db-core-module-quiz-submit-update",
-						db
-							.update(schema.moduleAnwser)
-							.set({ answer, status })
-							.where(eq(schema.moduleAnwser.id, match.id)),
-					);
-				} else {
-					await tryAPI(
-						"db-core-module-quiz-submit-insert",
-						db.insert(schema.moduleAnwser).values({
-							studentId: context.user.id,
-							moduleId: input.moduleId,
-							status,
-							answer,
-						}),
-					);
+				if (result.awardedKey) {
+					correctKeys.push(result.awardedKey);
 				}
 			}
 
@@ -654,5 +680,68 @@ export const moduleRouter = {
 				await updateStudentCourseCompletion(context.user.id, module.course);
 			}
 			return { success: true };
+		}),
+	quizAnswer: getRolesProcedure(["student"])
+		.input(
+			z.object({
+				moduleId: z.string(),
+				questionId: z.string(),
+				anwser: z.union([z.string(), z.array(z.string())]),
+			}),
+		)
+		.handler(async ({ context, input }) => {
+			const module = await tryAPI(
+				"db-core-module-quiz-answer-module",
+				db.query.module.findFirst({
+					where: { id: input.moduleId },
+					columns: { course: true, quiz: true },
+				}),
+			);
+			if (!module) throw getError("NOT_FOUND", "Module not found");
+
+			const enrollment = await getStudentEnrollment(
+				context.user.id,
+				module.course,
+			);
+			if (!enrollment) throw getError("FORBIDDEN", "Course not assigned");
+			if (isEnrollmentExpired(enrollment)) {
+				throw getError("FORBIDDEN", "Course enrollment has expired");
+			}
+
+			const state = await getCourseState(context.user.id, module.course);
+			const current = state?.modules.find(
+				(item) => item.module.id === input.moduleId,
+			);
+			if (!current || current.locked || current.videosLeft > 0) {
+				throw getError("FORBIDDEN", "Finish this module's videos first");
+			}
+
+			const question = (module.quiz ?? []).find(
+				(row) => row.id === input.questionId,
+			);
+			if (!question) {
+				throw getError("BAD_REQUEST", `Unknown question ${input.questionId}`);
+			}
+
+			const result = await saveModuleQuestionAnswer({
+				studentId: context.user.id,
+				moduleId: input.moduleId,
+				question,
+				anwser: input.anwser,
+			});
+
+			await recordQuizSubmit(context.user.id);
+			if (result.awardedKey) {
+				await awardPoints({
+					studentId: context.user.id,
+					action: "quizCorrect",
+					keys: [result.awardedKey],
+				});
+			}
+
+			if (module.course) {
+				await updateStudentCourseCompletion(context.user.id, module.course);
+			}
+			return { status: result.status };
 		}),
 };

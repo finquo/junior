@@ -1,100 +1,95 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { cn } from "cn";
 import { Button } from "design/ui/button";
 import { ArrowLeftIcon, ArrowUpRightIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import { api } from "@/hooks/api";
 
-export function CourseRouteHeader({
-	backHref,
-	backLabel,
-	openHref,
-	openLabel,
+function getOpenLink({
+	pathname,
+	target,
+	coursesHref,
+	courseHref,
+	moduleHref,
 }: {
-	backHref?: Route;
-	backLabel: string;
-	openHref?: Route;
-	openLabel: string;
-}) {
-	return (
-		<header className="mb-5 flex items-center justify-between gap-2">
-			{backHref && (
-				<Button
-					size="sm"
-					variant="neutral"
-					nativeButton={false}
-					render={<Link href={backHref} />}
-				>
-					<ArrowLeftIcon />
-					{backLabel}
-				</Button>
-			)}
-			{openHref && (
-				<Button
-					size="sm"
-					nativeButton={false}
-					render={<Link href={openHref} />}
-				>
-					<ArrowUpRightIcon />
-					{openLabel}
-				</Button>
-			)}
-		</header>
-	);
+	pathname: string;
+	target: { courseId: string } | { moduleId: string } | { videoId: string };
+	coursesHref: Route;
+	courseHref: Route;
+	moduleHref: Route;
+}): { href: Route; label: string } {
+	if (pathname.endsWith("/quiz")) {
+		return { href: moduleHref, label: "Open module" };
+	}
+	if ("videoId" in target) {
+		return { href: moduleHref, label: "Open module" };
+	}
+	if ("moduleId" in target) {
+		return { href: courseHref, label: "Course home" };
+	}
+	return { href: coursesHref, label: "All courses" };
 }
 
 export function CourseContextHeader({
 	target,
-	variant = "course",
+	className,
 }: {
 	target: { courseId: string } | { moduleId: string } | { videoId: string };
-	variant?: "course" | "modules";
+	className?: string;
 }) {
+	const router = useRouter();
+	const pathname = usePathname();
 	const { data } = useQuery(
 		api.student.getCourseContext.queryOptions({ input: target }),
 	);
 	const courseId = data?.courseId;
-	const moduleId = data?.moduleId;
+	const moduleId =
+		data?.moduleId ?? ("moduleId" in target ? target.moduleId : undefined);
+
 	const coursesHref: Route = "/student/courses";
 	const courseHref = courseId
 		? (`/student/courses/${courseId}` as Route)
 		: coursesHref;
-	const modulesHref = courseId
-		? (`/student/courses/${courseId}/modules` as Route)
-		: coursesHref;
+	const moduleHref = moduleId
+		? (`/student/modules/${moduleId}` as Route)
+		: courseHref;
 
-	let resolvedBackHref: Route = coursesHref;
-	let resolvedBackLabel = "Back to courses";
-	let resolvedOpenHref: Route = courseHref;
-	let resolvedOpenLabel = "Open course";
+	const openLink = getOpenLink({
+		pathname,
+		target,
+		coursesHref,
+		courseHref,
+		moduleHref,
+	});
 
-	if ("videoId" in target) {
-		resolvedBackHref = moduleId
-			? (`/student/modules/${moduleId}` as Route)
-			: modulesHref;
-		resolvedBackLabel = "Back to module";
-		resolvedOpenHref = courseHref;
-		resolvedOpenLabel = "Open course";
-	} else if ("moduleId" in target) {
-		resolvedBackHref = modulesHref;
-		resolvedBackLabel = "Back to timeline";
-		resolvedOpenHref = courseHref;
-		resolvedOpenLabel = "Open course";
-	} else if (variant === "course") {
-		resolvedBackHref = coursesHref;
-		resolvedBackLabel = "Back to courses";
-		resolvedOpenHref = modulesHref;
-		resolvedOpenLabel = "Open modules";
-	}
+	const handleBack = () => {
+		if (window.history.length > 1) {
+			router.back();
+			return;
+		}
+		router.push(openLink.href);
+	};
 
 	return (
-		<CourseRouteHeader
-			backHref={resolvedBackHref}
-			backLabel={resolvedBackLabel}
-			openHref={resolvedOpenHref}
-			openLabel={resolvedOpenLabel}
-		/>
+		<header
+			className={cn("mb-5 flex items-center justify-between gap-2", className)}
+		>
+			<Button size="sm" variant="neutral" onClick={handleBack}>
+				<ArrowLeftIcon />
+				Back
+			</Button>
+			<Button
+				size="sm"
+				nativeButton={false}
+				render={<Link href={openLink.href} />}
+			>
+				<ArrowUpRightIcon />
+				{openLink.label}
+			</Button>
+		</header>
 	);
 }
