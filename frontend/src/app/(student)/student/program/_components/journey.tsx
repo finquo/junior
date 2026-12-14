@@ -35,16 +35,10 @@ import {
 	ItemMedia,
 	ItemTitle,
 } from "design/ui/item";
-import { Progress } from "design/ui/progress";
+import { Progress, ProgressLabel, ProgressValue } from "design/ui/progress";
 import { ScrollArea } from "design/ui/scroll-area";
 import { langFlag, langName } from "language-emoji";
-import {
-	BookOpenIcon,
-	CalendarClockIcon,
-	CircleCheckBigIcon,
-	ListIcon,
-} from "lucide-react";
-import { useState } from "react";
+import { BookOpenIcon, CircleCheckBigIcon, ListIcon } from "lucide-react";
 import { LoadQuery } from "@/app/(student)/_components/load-query";
 import { api } from "@/hooks/api";
 import type { API_Returns } from "@/lib/api";
@@ -134,10 +128,9 @@ export function Journey({
 	lessons: LessonRecord[];
 	slots: SlotRecord[];
 }) {
-	const [showSchedule, setShowSchedule] = useState(false);
 	const doneCount = lessons.filter((lesson) => lesson.attended).length;
 	const progressValue =
-		lessons.length > 0 ? (doneCount / lessons.length) * 100 : 0;
+		lessons.length > 0 ? Math.round((doneCount / lessons.length) * 100) : 0;
 	const nextLesson = lessons.find((lesson) => !lesson.attended);
 	const description =
 		program.description ?? "Every lesson you finish is one step forward!";
@@ -161,49 +154,38 @@ export function Journey({
 							<ItemActions>
 								<LessonsDialog lessons={lessons} />
 							</ItemActions>
-							<Progress value={progressValue} className="w-full" />
+							<Progress value={progressValue} className="w-full">
+								<ProgressLabel>Progress</ProgressLabel>
+								<ProgressValue />
+							</Progress>
 						</Item>
-						{nextLesson ? (
-							<Item>
-								<ItemMedia variant="icon">
-									<BookOpenIcon />
-								</ItemMedia>
-								<ItemContent>
-									<ItemTitle>{`Next up: Lesson ${nextLesson.position}`}</ItemTitle>
-									<ItemDescription>{nextLesson.name}</ItemDescription>
-								</ItemContent>
-								<ItemActions>
-									<Button
-										size="sm"
-										variant={showSchedule ? "neutral" : "default"}
-										onClick={() => setShowSchedule((prev) => !prev)}
-									>
-										<CalendarClockIcon />
-										Upcoming Lesson
-									</Button>
-								</ItemActions>
-							</Item>
-						) : null}
-						<LoadQuery
-							label="Student Profile"
-							skeleton={{ className: "h-16 w-full" }}
-							api={api.core.self.student.queryOptions()}
-							empty={() => <Mentor mentorId={null} />}
-							error={() => <></>}
-						>
-							{(student) => <Mentor mentorId={student.mentorId} />}
-						</LoadQuery>
+						<div className={nextLesson ? "grid gap-4 md:grid-cols-2" : undefined}>
+							{nextLesson ? (
+								<Item variant="amber">
+									<ItemMedia variant="icon">
+										<BookOpenIcon />
+									</ItemMedia>
+									<ItemContent>
+										<ItemTitle>{`Next up: Lesson ${nextLesson.position}`}</ItemTitle>
+										<ItemDescription>{nextLesson.name}</ItemDescription>
+									</ItemContent>
+								</Item>
+							) : null}
+							<LoadQuery
+								label="Student Profile"
+								skeleton={{ className: "h-16 w-full" }}
+								api={api.core.self.student.queryOptions()}
+								empty={() => <Mentor mentorId={null} />}
+								error={() => <></>}
+							>
+								{(student) => <Mentor mentorId={student.mentorId} />}
+							</LoadQuery>
+						</div>
 					</ItemGroup>
 				</CardContent>
 			</Card>
 
-			{showSchedule && (
-				<UpcomingLessonCard
-					lessons={lessons}
-					slots={slots}
-					onClose={() => setShowSchedule(false)}
-				/>
-			)}
+			<UpcomingLessonCard lessons={lessons} slots={slots} />
 		</div>
 	);
 }

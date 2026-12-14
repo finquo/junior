@@ -303,7 +303,7 @@ function RateSlotDialog({ slotId }: { slotId: string }) {
 
 	return (
 		<Dialog open={open} onOpenChange={setOpen}>
-			<DialogTrigger render={<Button size="sm" variant="amber" />}>
+			<DialogTrigger render={<Button size="sm" variant="default" />}>
 				<StarIcon />
 				Rate class
 			</DialogTrigger>
