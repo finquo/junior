@@ -1,5 +1,6 @@
 "use client";
 
+import { generateDefaultPassword } from "backend/config";
 import { Button } from "design/brand/ui/button";
 import {
 	Card,
@@ -16,11 +17,19 @@ import {
 	ItemMedia,
 	ItemTitle,
 } from "design/brand/ui/item";
-import { AlertCircle, CheckCircle2, Clock, XCircle } from "lucide-react";
+import {
+	AlertCircle,
+	CheckCircle2,
+	Clock,
+	Loader2Icon,
+	XCircle,
+} from "lucide-react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { api } from "@/hooks/api";
 import { useAuth } from "@/hooks/auth";
+import { MutationButton } from "@/hooks/button";
+import { authClient } from "@/lib/auth";
 import { Container } from "../../_components/container";
 import { LoadQuery } from "../../_components/load-query";
 
@@ -46,6 +55,66 @@ function StatusItem({
 	);
 }
 
+function NewAccountContinueButton({
+	name,
+	email,
+	phoneNumber,
+	loginHref,
+}: {
+	name: string;
+	email: string;
+	phoneNumber: string;
+	loginHref: string;
+}) {
+	const router = useRouter();
+
+	return (
+		<MutationButton
+			api={{
+				mutationKey: ["purchase-auto-login", email],
+				mutationFn: async () => {
+					const password = generateDefaultPassword({
+						name,
+						email,
+						number: phoneNumber,
+					});
+					const { data, error } = await authClient.signIn.email({
+						email,
+						password,
+						callbackURL: "/me",
+					});
+					if (error) {
+						router.push(loginHref as "/");
+						return null;
+					}
+					return data;
+				},
+			}}
+			isPending={
+				<Button disabled>
+					<Loader2Icon className="animate-spin" />
+					Signing in...
+				</Button>
+			}
+			isSuccess={
+				<Button disabled>
+					<Loader2Icon className="animate-spin" />
+					Redirecting...
+				</Button>
+			}
+			isError={null}
+			mutate={(mutate) => (
+				<Button onClick={() => mutate()}>Account created, Continue</Button>
+			)}
+			reTry={(mutate) => (
+				<Button variant="outline" onClick={() => mutate()}>
+					Error! Try Again
+				</Button>
+			)}
+		/>
+	);
+}
+
 function Status({
 	orderId,
 	hasSession,
@@ -67,14 +136,12 @@ function Status({
 			errorWrapper={(children) => <CardContent>{children}</CardContent>}
 		>
 			{(order) => {
-				const showLogin = hasSession || order.fulfilled || Boolean(order.role);
-
 				const status = order.fulfilled
 					? {
 							icon: <CheckCircle2 className="size-5" />,
 							title: "You are enrolled",
 							description:
-								"Your payment is confirmed and your course is ready. You can log in now.",
+								"Your payment is confirmed and your course is ready. Credentials will also be shared on your WhatsApp & email.",
 						}
 					: order.status === "failed" || order.status === "expired"
 						? {
@@ -87,23 +154,46 @@ function Status({
 								icon: <Clock className="size-5" />,
 								title: "Confirming your payment...",
 								description:
-									"Don't worry — you don't need to wait here. Once your payment is successful, we'll send your details on WhatsApp.",
+									"Don't worry — you don't need to wait here. Once your payment is successful, credentials will be shared on your WhatsApp & email.",
 							};
+
+				const loginHref =
+					order.matchedBy === "phone"
+						? `/login?tab=phone&phoneNumber=${encodeURIComponent(order.phoneNumber)}`
+						: `/login?tab=email&email=${encodeURIComponent(order.email)}`;
+				let action: React.ReactNode = null;
+				if (order.fulfilled) {
+					if (hasSession) {
+						action = (
+							<Button render={<Link href="/me" />} nativeButton={false}>
+								Continue
+							</Button>
+						);
+					} else if (order.isNew) {
+						action = (
+							<NewAccountContinueButton
+								name={order.name}
+								email={order.email}
+								phoneNumber={order.phoneNumber}
+								loginHref={loginHref}
+							/>
+						);
+					} else {
+						action = (
+							<Button
+								render={<Link href={loginHref as "/"} />}
+								nativeButton={false}
+							>
+								Course added, continue
+							</Button>
+						);
+					}
+				}
 
 				return (
 					<>
 						<StatusItem {...status} />
-						{showLogin && (
-							<div className="flex justify-end">
-								<Button
-									variant="default"
-									render={<Link href="/login" />}
-									nativeButton={false}
-								>
-									Log in
-								</Button>
-							</div>
-						)}
+						{action && <div className="flex justify-end">{action}</div>}
 					</>
 				);
 			}}

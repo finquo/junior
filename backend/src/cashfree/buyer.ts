@@ -7,7 +7,7 @@ export const findBuyer = async (email: string, phoneNumber: string) => {
 		"cashfree-find-user-by-phone",
 		db.query.user.findFirst({
 			where: { phoneNumber },
-			columns: { id: true, role: true },
+			columns: { id: true, role: true, createdAt: true },
 		}),
 	);
 
@@ -15,7 +15,7 @@ export const findBuyer = async (email: string, phoneNumber: string) => {
 		"cashfree-find-user-by-email",
 		db.query.user.findFirst({
 			where: { email },
-			columns: { id: true, role: true },
+			columns: { id: true, role: true, createdAt: true },
 		}),
 	);
 

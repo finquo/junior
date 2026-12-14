@@ -168,6 +168,8 @@ export const courseRouter = {
 					columns: {
 						status: true,
 						fulfilledAt: true,
+						createdAt: true,
+						name: true,
 						email: true,
 						phoneNumber: true,
 					},
@@ -176,12 +178,24 @@ export const courseRouter = {
 
 			if (!order) throw getError("NOT_FOUND", "Order not found");
 
-			const { user } = await findBuyer(order.email, order.phoneNumber);
+			const { user, matchedBy } = await findBuyer(
+				order.email,
+				order.phoneNumber,
+			);
+			const fulfilled = !!order.fulfilledAt;
+			const isNew = Boolean(
+				fulfilled && user && user.createdAt >= order.createdAt,
+			);
 
 			return {
 				status: order.status,
-				fulfilled: !!order.fulfilledAt,
+				fulfilled,
 				role: user?.role ?? null,
+				matchedBy,
+				isNew,
+				name: order.name,
+				email: order.email,
+				phoneNumber: order.phoneNumber,
 			};
 		}),
 	data: publicProcedure
