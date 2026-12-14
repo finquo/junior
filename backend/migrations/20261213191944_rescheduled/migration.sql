@@ -1,0 +1,1 @@
+ALTER TABLE "student" ADD COLUMN "rescheduled" jsonb DEFAULT '[]' NOT NULL;

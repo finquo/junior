@@ -14,6 +14,7 @@ import Link from "next/link";
 import {
 	countDone,
 	currentModule,
+	isModuleDone,
 	nextStepHref,
 	type PopModule,
 } from "./state";
@@ -38,6 +39,9 @@ export function PopCourseHero({
 	const total = modules.length;
 	const percent = total > 0 ? Math.round((done / total) * 100) : 0;
 	const current = currentModule(modules);
+	const hasStarted = modules.some(
+		(m) => isModuleDone(m) || m.videos.some((v) => v.status === "watched"),
+	);
 
 	return (
 		<Card variant="main">
@@ -48,7 +52,11 @@ export function PopCourseHero({
 				<CardTitle className="text-2xl">{`Hi ${firstName(studentName)} 👋`}</CardTitle>
 			</CardHeader>
 			<CardContent className="flex flex-col gap-4">
-				<Progress value={percent} aria-label="Course progress">
+				<Progress
+					value={percent}
+					aria-label="Course progress"
+					className="[&_[data-slot=progress-indicator]]:bg-success"
+				>
 					<ProgressLabel className="text-foreground">
 						{`${done} of ${total} modules done`}
 					</ProgressLabel>
@@ -62,7 +70,7 @@ export function PopCourseHero({
 						render={<Link href={nextStepHref(current)} />}
 					>
 						<PlayIcon />
-						{`Continue · Module ${current.position}`}
+						{`${hasStarted ? "Continue" : "Start"} · Module ${current.position}`}
 					</Button>
 				)}
 			</CardContent>

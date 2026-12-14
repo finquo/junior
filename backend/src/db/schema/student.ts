@@ -12,6 +12,7 @@ import {
 } from "drizzle-orm/pg-core";
 import type { CountryCodes, CurrencyCodes, LanguageCodes } from "utils";
 import type { Address, Note, Schooling } from "@/config/profile";
+import type { StudentLessonReschedule } from "@/config/program";
 import {
 	createdAt,
 	generateId,
@@ -53,6 +54,10 @@ export const student = pgTable(
 		program: getTempId().references(() => program.id),
 		startAt: timestamp({ withTimezone: true, mode: "date" }),
 		attendedLessons: getId().array().default([]),
+		rescheduled: jsonb()
+			.$type<StudentLessonReschedule[]>()
+			.default([])
+			.notNull(),
 
 		currency: char({ length: 3 })
 			.$type<CurrencyCodes>()

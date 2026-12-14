@@ -26,7 +26,7 @@ function ProgramView({
 }) {
 	return (
 		<div className="space-y-4">
-			<Journey program={program} lessons={lessons} />
+			<Journey program={program} lessons={lessons} slots={slots} />
 			<ProgramSchedule slots={slots} />
 			<MaterialsCard program={program} />
 		</div>

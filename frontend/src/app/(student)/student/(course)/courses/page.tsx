@@ -10,14 +10,22 @@ import {
 	CardHeader,
 	CardTitle,
 } from "design/ui/card";
+import {
+	Item,
+	ItemActions,
+	ItemContent,
+	ItemDescription,
+	ItemGroup,
+	ItemTitle,
+} from "design/ui/item";
 import { langFlag, langName } from "language-emoji";
 import {
+	ArrowUpRightIcon,
 	GraduationCapIcon,
 	MessageSquarePlusIcon,
 	VideoIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { api } from "@/hooks/api";
 import type { API_Returns } from "@/lib/api";
 import { BadgeGroup } from "../../../_components/badge-group";
@@ -48,29 +56,25 @@ export default function Page() {
 				/>
 			)}
 		>
-			{(courses) => {
-				// if (courses.length === 1)
-				// 	redirect(`/student/courses/${courses[0].courseId}`);
-
-				return (
-					<div className="flex flex-col gap-4">
-						<div className="flex items-center justify-between gap-2">
-							<h1 className="font-heading text-2xl">Your courses</h1>
-							<FeedbackDialog type="dashboard">
-								<Button size="xs" variant="neutral">
-									<MessageSquarePlusIcon />
-									Feedback
-								</Button>
-							</FeedbackDialog>
-						</div>
-						<div className="grid items-start gap-4 sm:grid-cols-2">
-							{courses.map((course) => (
-								<CourseCard key={course.courseId} course={course} />
-							))}
-						</div>
+			{(courses) => (
+				<div className="flex flex-col gap-4">
+					<div className="flex items-center justify-between gap-2">
+						<h1 className="font-heading text-2xl">Your courses</h1>
+						<FeedbackDialog type="dashboard">
+							<Button size="xs" variant="neutral">
+								<MessageSquarePlusIcon />
+								Feedback
+							</Button>
+						</FeedbackDialog>
 					</div>
-				);
-			}}
+					<div className="columns-1 gap-4 space-y-4 *:break-inside-avoid md:columns-2">
+						{courses.map((course) => (
+							<CourseCard key={course.courseId} course={course} />
+						))}
+						<MoreCoursesCard />
+					</div>
+				</div>
+			)}
 		</LoadQuery>
 	);
 }
@@ -103,10 +107,83 @@ function CourseCard({ course }: { course: Course }) {
 				</BadgeGroup>
 			</CardContent>
 			<CardFooter>
-				<Button render={<Link href={`/student/courses/${course.courseId}`} />}>
+				<Button
+					render={<Link href={`/student/courses/${course.courseId}`} />}
+					nativeButton={false}
+				>
 					Open course
 				</Button>
 			</CardFooter>
 		</Card>
+	);
+}
+
+function MoreCoursesCard() {
+	return (
+		<LoadQuery
+			label="More courses"
+			api={api.student.getAvailableCourses.queryOptions()}
+			pending={null}
+			empty={() => null}
+			error={() => null}
+		>
+			{(courses) => (
+				<Card>
+					<CardHeader>
+						<CardTitle>More courses</CardTitle>
+						<CardDescription>
+							Continue your learning with another course.
+						</CardDescription>
+					</CardHeader>
+					<CardContent>
+						<ItemGroup>
+							{courses.slice(0, 2).map((course) => (
+								<Item
+									key={course.id}
+									size="sm"
+									render={
+										<a
+											href="https://courses.finquo.ai"
+											target="_blank"
+											rel="noopener noreferrer"
+										/>
+									}
+								>
+									<ItemContent>
+										<ItemTitle>{course.name}</ItemTitle>
+										{course.description && (
+											<ItemDescription className="line-clamp-1">
+												{course.description}
+											</ItemDescription>
+										)}
+									</ItemContent>
+									<ItemActions>
+										<Badge variant="violet">
+											{langFlag(course.language) ?? ""}{" "}
+											{langName(course.language) ?? ""}
+										</Badge>
+									</ItemActions>
+								</Item>
+							))}
+						</ItemGroup>
+					</CardContent>
+					<CardFooter>
+						<Button
+							render={
+								<a
+									href="https://courses.finquo.ai"
+									target="_blank"
+									rel="noopener noreferrer"
+								/>
+							}
+							nativeButton={false}
+						>
+							Explore courses
+							<ArrowUpRightIcon />
+						</Button>
+					</CardFooter>
+				</Card>
+			)}
+		</LoadQuery>
 	);
 }

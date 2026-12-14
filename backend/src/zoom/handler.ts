@@ -53,7 +53,13 @@ export const zoomEventHandler = zoomEvents(
 					"zoom-session-ended-find-slot",
 					db.query.slot.findFirst({
 						where: { id: sessionName },
-						columns: { id: true, sessionKey: true, participants: true },
+						columns: {
+							id: true,
+							sessionKey: true,
+							participants: true,
+							studentId: true,
+							lessonId: true,
+						},
 					}),
 				);
 
@@ -89,6 +95,18 @@ export const zoomEventHandler = zoomEvents(
 						})
 						.where(eq(schema.slot.id, slot.id)),
 				);
+
+				if (slot.studentId && userIds.includes(slot.studentId)) {
+					await tryAPI(
+						"zoom-session-ended-mark-attended-student",
+						db
+							.update(schema.student)
+							.set({
+								attendedLessons: sql`ARRAY(SELECT DISTINCT unnest(${schema.student.attendedLessons} || ARRAY[${slot.lessonId}]::text[]))`,
+							})
+							.where(eq(schema.student.id, slot.studentId)),
+					);
+				}
 			},
 			user_joined: async (c) => {
 				const sessionName = c.var.data?.object.session_name;

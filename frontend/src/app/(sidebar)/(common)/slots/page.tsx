@@ -6,6 +6,7 @@ import {
 	ArrowUpRightIcon,
 	MoreHorizontalIcon,
 	PlusIcon,
+	StarIcon,
 	UserIcon,
 	VideoIcon,
 } from "lucide-react";
@@ -258,6 +259,25 @@ const columns: ColumnDef<DataTableFeatures, SlotRecord>[] =
 							{snakeToTitleCase(status)}
 						</Badge>
 					</Link>
+				);
+			},
+		}),
+		columnHelper.accessor("rating", {
+			id: "rating",
+			header: ({ column }) => (
+				<DataTableColumnHeader column={column} label="Rating" />
+			),
+			enableSorting: true,
+			cell: ({ getValue }) => {
+				const rating = getValue();
+				if (rating == null) {
+					return <span className="text-muted-foreground text-xs">—</span>;
+				}
+				return (
+					<Badge variant="outline" className="gap-1">
+						<StarIcon className="size-3 fill-amber-400 text-amber-400" />
+						{rating}/5
+					</Badge>
 				);
 			},
 		}),

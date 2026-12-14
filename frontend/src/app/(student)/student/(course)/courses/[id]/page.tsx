@@ -12,7 +12,6 @@ import { PopCertificateCard } from "../../_components/certificate-card";
 import { PopCourseHero } from "../../_components/course-hero";
 import { PopJourney } from "../../_components/journey";
 import { countDone } from "../../_components/state";
-import { CourseQuizItem } from "../_components/course-quiz-item";
 
 /** Pop theme course home: hero, zig-zag path, final quiz, certificate. */
 export default function Page() {
@@ -55,7 +54,6 @@ export default function Page() {
 				>
 					{(modules) => {
 						const modulesLeft = modules.length - countDone(modules);
-						const showFinalQuiz = course.quiz.length > 0 && modulesLeft === 0;
 
 						return (
 							<>
@@ -70,13 +68,6 @@ export default function Page() {
 									courseId={course.id}
 									quiz={course.quiz}
 								/>
-								{showFinalQuiz && (
-									<CourseQuizItem
-										courseId={course.id}
-										quiz={course.quiz}
-										canAttempt
-									/>
-								)}
 								<PopCertificateCard
 									courseName={course.name}
 									studentName={user?.name ?? ""}

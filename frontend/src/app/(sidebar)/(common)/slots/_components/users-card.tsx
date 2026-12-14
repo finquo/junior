@@ -15,6 +15,7 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { api } from "@/hooks/api";
 import { RenderWhenRole } from "@/hooks/role";
+import { LessonRecommendation } from "./lesson-recommendation";
 import { LessonSelector, PeriodSelector } from "./selecter";
 
 function StudentProgramField() {
@@ -70,6 +71,7 @@ export function UsersCard() {
 						if (l.period) setDuration(getDurationFromInterval(l.period));
 					}}
 				/>
+				<LessonRecommendation />
 				<UserSelector
 					name="teacherId"
 					label="Teacher"

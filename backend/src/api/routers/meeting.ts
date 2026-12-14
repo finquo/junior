@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import z from "zod";
 import {
 	getAPI,
@@ -182,6 +182,8 @@ export const meetingRouter = {
 		.input(z.object({ id: z.string() }))
 		.handler(async ({ input, context }) => {
 			let startTime = new Date();
+			let slotInfo: { studentId: string | null; lessonId: string } | null =
+				null;
 
 			if (input.id !== DEMO_ID) {
 				const slot = await tryAPI(
@@ -191,11 +193,18 @@ export const meetingRouter = {
 							admin: { id: input.id },
 							scheduler: { id: input.id, schedulerId: context.user.id },
 						}),
-						columns: { id: true, startTime: true, expectedEndTime: true },
+						columns: {
+							id: true,
+							startTime: true,
+							expectedEndTime: true,
+							studentId: true,
+							lessonId: true,
+						},
 					}),
 				);
 				if (!slot) throw getError("NOT_FOUND", "Slot not found");
 				startTime = slot.startTime;
+				slotInfo = { studentId: slot.studentId, lessonId: slot.lessonId };
 			}
 
 			const zoomAPI = await getZoomAPI();
@@ -236,6 +245,18 @@ export const meetingRouter = {
 							}),
 						),
 				);
+
+				if (slotInfo?.studentId) {
+					await tryAPI(
+						"db-meeting-end-mark-attended-student",
+						db
+							.update(schema.student)
+							.set({
+								attendedLessons: sql`ARRAY(SELECT DISTINCT unnest(${schema.student.attendedLessons} || ARRAY[${slotInfo.lessonId}]::text[]))`,
+							})
+							.where(eq(schema.student.id, slotInfo.studentId)),
+					);
+				}
 			}
 
 			for (const session of sessions) {

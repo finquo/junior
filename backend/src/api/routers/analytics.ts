@@ -78,53 +78,61 @@ export const analyticsRouter = {
 
 			if (!student) throw getError("NOT_FOUND", "Student not found");
 
-			const attendedIds = student.attendedLessons ?? [];
+			const [slots, payments, materials, answers] = await Promise.all([
+				getAPI(
+					"db-analytics-student-report-slots",
+					db
+						.select()
+						.from(schema.slot)
+						.where(eq(schema.slot.studentId, input.id)),
+					[],
+				),
+				getAPI(
+					"db-analytics-student-report-payments",
+					db
+						.select()
+						.from(schema.programPayment)
+						.where(eq(schema.programPayment.studentId, input.id)),
+					[],
+				),
+				getAPI(
+					"db-analytics-student-report-materials",
+					db
+						.select()
+						.from(schema.material)
+						.where(eq(schema.material.studentId, input.id)),
+					[],
+				),
+				getAPI(
+					"db-analytics-student-report-answers",
+					db
+						.select()
+						.from(schema.lessonAnwser)
+						.where(eq(schema.lessonAnwser.studentId, input.id)),
+					[],
+				),
+			]);
 
-			const [attendedLessons, slots, payments, materials, answers] =
-				await Promise.all([
-					attendedIds.length === 0
-						? []
-						: getAPI(
-								"db-analytics-student-report-attended-lessons",
-								db
-									.select()
-									.from(schema.lesson)
-									.where(inArray(schema.lesson.id, attendedIds)),
-								[],
-							),
-					getAPI(
-						"db-analytics-student-report-slots",
-						db
-							.select()
-							.from(schema.slot)
-							.where(eq(schema.slot.studentId, input.id)),
-						[],
-					),
-					getAPI(
-						"db-analytics-student-report-payments",
-						db
-							.select()
-							.from(schema.programPayment)
-							.where(eq(schema.programPayment.studentId, input.id)),
-						[],
-					),
-					getAPI(
-						"db-analytics-student-report-materials",
-						db
-							.select()
-							.from(schema.material)
-							.where(eq(schema.material.studentId, input.id)),
-						[],
-					),
-					getAPI(
-						"db-analytics-student-report-answers",
-						db
-							.select()
-							.from(schema.lessonAnwser)
-							.where(eq(schema.lessonAnwser.studentId, input.id)),
-						[],
-					),
-				]);
+			const attendedIds = [
+				...new Set([
+					...(student.attendedLessons ?? []),
+					...slots
+						.filter((slot) => slot.status === "attended")
+						.map((slot) => slot.lessonId),
+				]),
+			];
+
+			const attendedLessons =
+				attendedIds.length === 0
+					? []
+					: await getAPI(
+							"db-analytics-student-report-attended-lessons",
+							db
+								.select()
+								.from(schema.lesson)
+								.where(inArray(schema.lesson.id, attendedIds)),
+							[],
+						);
 
 			return {
 				generatedAt: new Date().toISOString(),

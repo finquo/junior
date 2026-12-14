@@ -8,6 +8,7 @@ import { FeedbackDialog } from "@/components/custom/feedback-dialog";
 import { Button } from "@/components/ui/button";
 import {
 	Card,
+	CardContent,
 	CardDescription,
 	CardFooter,
 	CardHeader,
@@ -15,6 +16,7 @@ import {
 } from "@/components/ui/card";
 import { useHasRole } from "@/hooks/role";
 import { CallAuthButton } from "../../_components/call-auth-button";
+import { SlotRating } from "../_components/slot-rating";
 
 export default function Page() {
 	const id = useParams<{ id: string }>()?.id;
@@ -34,6 +36,11 @@ export default function Page() {
 						You can rejoin as long as the meeting is still live.
 					</CardDescription>
 				</CardHeader>
+				{id && (
+					<CardContent>
+						<SlotRating slotId={id} />
+					</CardContent>
+				)}
 				<CardFooter className="flex-wrap justify-center md:justify-end">
 					{id && (
 						<FeedbackDialog type="join" reference={`slot:${id}`}>

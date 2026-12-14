@@ -49,14 +49,17 @@ import {
 	CircleCheckBigIcon,
 	ClockIcon,
 	MessageSquarePlusIcon,
+	StarIcon,
 	UserRoundIcon,
 	VideoIcon,
 } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
 import { api, refetchAPIs } from "@/hooks/api";
 import { FetchLesson } from "@/hooks/lesson";
 import { FetchUser } from "@/hooks/user";
 import type { API_Returns } from "@/lib/api";
+import { cn } from "@/lib/utils";
 import { FeedbackDialog } from "../../../_components/feedback-dialog";
 import { slotLabel, slotVariant } from "../../../_components/slot-status";
 import { QuizResultsDialog } from "./quiz-results-dialog";
@@ -269,8 +272,104 @@ function SlotDetailsDialog({ slot }: { slot: SlotRecord }) {
 	);
 }
 
+function RateSlotDialog({ slotId }: { slotId: string }) {
+	const [open, setOpen] = useState(false);
+	const [selected, setSelected] = useState(0);
+	const [hovered, setHovered] = useState(0);
+
+	const { mutate, isPending } = useMutation(
+		api.student.rateSlot.mutationOptions({
+			onSuccess: async () => {
+				await refetchAPIs([
+					api.student.getSlots.queryKey(),
+					api.student.getSlot.queryKey({ input: { id: slotId } }),
+				]);
+				toast.add({
+					title: "Thanks for rating your class",
+					type: "success",
+				});
+				setOpen(false);
+			},
+			onError: (error) => {
+				toast.add({
+					title: error.message || "Couldn't submit rating",
+					type: "error",
+				});
+			},
+		}),
+	);
+
+	const activeStars = hovered || selected;
+
+	return (
+		<Dialog open={open} onOpenChange={setOpen}>
+			<DialogTrigger render={<Button size="sm" variant="amber" />}>
+				<StarIcon />
+				Rate class
+			</DialogTrigger>
+			<DialogContent>
+				<DialogHeader>
+					<DialogTitle>Rate this class</DialogTitle>
+					<DialogDescription>
+						Select 1 to 5 stars. You can also share optional written feedback.
+					</DialogDescription>
+				</DialogHeader>
+				<div
+					role="radiogroup"
+					aria-label="Class rating"
+					className="flex items-center justify-center gap-2 py-2"
+					onMouseLeave={() => setHovered(0)}
+				>
+					{[1, 2, 3, 4, 5].map((star) => {
+						const filled = star <= activeStars;
+						return (
+							<button
+								key={star}
+								type="button"
+								disabled={isPending}
+								aria-label={`Rate ${star} out of 5 stars`}
+								onMouseEnter={() => setHovered(star)}
+								onClick={() => setSelected(star)}
+								className="cursor-pointer rounded p-1 transition-transform hover:scale-110"
+							>
+								<StarIcon
+									className={cn(
+										"size-7 transition-colors",
+										filled
+											? "fill-amber-400 text-amber-400"
+											: "text-foreground/40",
+									)}
+								/>
+							</button>
+						);
+					})}
+				</div>
+				<DialogFooter className="gap-2">
+					<FeedbackDialog type="join" reference={`slot:${slotId}`}>
+						<Button size="sm" variant="neutral" className="me-auto">
+							<MessageSquarePlusIcon />
+							Written feedback
+						</Button>
+					</FeedbackDialog>
+					<DialogClose render={<Button size="sm" variant="neutral" />}>
+						Cancel
+					</DialogClose>
+					<Button
+						size="sm"
+						disabled={selected === 0 || isPending}
+						onClick={() => mutate({ id: slotId, rating: selected })}
+					>
+						{isPending ? "Submitting..." : "Submit"}
+					</Button>
+				</DialogFooter>
+			</DialogContent>
+		</Dialog>
+	);
+}
+
 export function PastSlotItem({ slot }: { slot: SlotRecord }) {
 	const canReschedule = slot.status !== "request_reschedule";
+	const canRate = slot.status === "attended" && slot.rating == null;
 
 	return (
 		<Item orientation="horizontal">
@@ -283,17 +382,24 @@ export function PastSlotItem({ slot }: { slot: SlotRecord }) {
 					{(lesson: LessonData) => <ItemTitle>{lesson.name}</ItemTitle>}
 				</FetchLesson>
 				<ItemDescription>{slotTime(slot)}</ItemDescription>
-				<div className="flex gap-1">
+				<div className="flex flex-wrap gap-1">
 					{slot.lessonId ? (
 						<LessonDetailsDialog lessonId={slot.lessonId} />
 					) : null}
 					<Badge variant={"neutral"}>{slotLabel[slot.status]}</Badge>
+					{slot.rating != null && (
+						<Badge variant={"amber"}>
+							<StarIcon className="size-3 fill-current" />
+							{slot.rating}/5
+						</Badge>
+					)}
 				</div>
 			</ItemContent>
 			<ItemMedia variant="icon">
 				<CircleCheckBigIcon />
 			</ItemMedia>
 			<ItemActions className="*:flex-1" style={{ flexBasis: "100%" }}>
+				{canRate && <RateSlotDialog slotId={slot.id} />}
 				{canReschedule && <RescheduleDialog slotId={slot.id} />}
 				<QuizResultsDialog slot={slot} />
 			</ItemActions>

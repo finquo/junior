@@ -17,6 +17,7 @@ import {
 	quizZod,
 	schoolingZod,
 	slotParticipantZod,
+	StudentLessonRescheduleZod,
 } from "@/config";
 import * as schema from "./schema/index";
 
@@ -73,6 +74,7 @@ export const InsertStudentSchema = createInsertSchema(
 	currentAddress: addressZod.nullable().optional(),
 	country: CountryZod.nullable().optional(),
 	currency: CurrencyZod.nullable().optional(),
+	rescheduled: StudentLessonRescheduleZod.array().optional(),
 });
 export const SelectStudentSchema = createSelectSchema(
 	schema.student,
@@ -85,6 +87,7 @@ export const SelectStudentSchema = createSelectSchema(
 	currentAddress: addressZod.nullable(),
 	country: CountryZod.nullable(),
 	currency: CurrencyZod.nullable(),
+	rescheduled: StudentLessonRescheduleZod.array(),
 });
 export const UpdateStudentSchema = createUpdateSchema(
 	schema.student,
@@ -97,6 +100,7 @@ export const UpdateStudentSchema = createUpdateSchema(
 	currentAddress: addressZod.nullable().optional(),
 	country: CountryZod.nullable().optional(),
 	currency: CurrencyZod.nullable().optional(),
+	rescheduled: StudentLessonRescheduleZod.array().optional(),
 });
 
 // Program

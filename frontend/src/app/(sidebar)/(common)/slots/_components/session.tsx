@@ -12,6 +12,7 @@ import {
 	PhoneOffIcon,
 	RefreshCwIcon,
 	ScrollTextIcon,
+	StarIcon,
 	UserRoundIcon,
 	VideoIcon,
 } from "lucide-react";
@@ -187,6 +188,7 @@ export function SessionProfile({ data }: { data: SlotData }) {
 		(expectedEnd.getTime() - start.getTime()) / 60_000,
 	);
 	const activeStep = statusStep[data.status] ?? 1;
+	const rating = "rating" in data ? data.rating : null;
 
 	return (
 		<Card>
@@ -204,6 +206,12 @@ export function SessionProfile({ data }: { data: SlotData }) {
 						{snakeToTitleCase(data.status)}
 					</ColorBadge>
 					<Badge variant="outline">{durationMinutes} mins</Badge>
+					{rating != null && (
+						<Badge variant="outline" className="gap-1">
+							<StarIcon className="size-3 fill-amber-400 text-amber-400" />
+							{rating}/5
+						</Badge>
+					)}
 				</BadgeGroup>
 
 				<CardAction>
@@ -396,6 +404,29 @@ export function SessionProfile({ data }: { data: SlotData }) {
 									icon={<CalendarClockIcon />}
 									label="Created"
 									value={formatDateTime(data.createdAt)}
+								/>
+								<DetailRow
+									icon={<StarIcon />}
+									label="Student Rating"
+									value={
+										rating != null ? (
+											<span className="inline-flex items-center gap-1">
+												{[1, 2, 3, 4, 5].map((star) => (
+													<StarIcon
+														key={star}
+														className={
+															star <= rating
+																? "size-3.5 fill-amber-400 text-amber-400"
+																: "size-3.5 text-muted-foreground/40"
+														}
+													/>
+												))}
+												<span className="ml-1">{rating}/5</span>
+											</span>
+										) : (
+											"Not rated yet"
+										)
+									}
 								/>
 							</ItemGroup>
 						</CardContent>

@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
 	index,
+	integer,
 	jsonb,
 	pgEnum,
 	pgTable,
@@ -60,6 +61,8 @@ export const slot = pgTable(
 
 		status: slotStatusEnum("status").notNull().default("scheduled"),
 
+		rating: integer(),
+
 		summary: jsonb().$type<MeetingSummary>(),
 
 		createdAt: createdAt(),
@@ -69,6 +72,9 @@ export const slot = pgTable(
 	(table) => [
 		// Ensure a real interval
 		sql`CHECK (${table.startTime} < ${table.expectedEndTime})`,
+
+		// Limit rating to 1-5 stars when set
+		sql`CHECK (${table.rating} IS NULL OR (${table.rating} >= 1 AND ${table.rating} <= 5))`,
 
 		index("slot_teacher_student_idx").on(
 			table.teacherId,

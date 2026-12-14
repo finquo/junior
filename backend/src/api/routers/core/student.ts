@@ -17,6 +17,32 @@ import { appOrigin } from "@/utils/app-url";
 import { MapRole } from "@/utils/role";
 import { orderLessons } from "./program";
 
+async function getMergedAttendedLessons(
+	studentId: string,
+	attendedLessons?: string[] | null,
+) {
+	const attendedSlots = await getAPI(
+		"db-core-student-attended-slots",
+		db
+			.select({ lessonId: schema.slot.lessonId })
+			.from(schema.slot)
+			.where(
+				and(
+					eq(schema.slot.studentId, studentId),
+					eq(schema.slot.status, "attended"),
+				),
+			),
+		[],
+	);
+
+	return [
+		...new Set([
+			...(attendedLessons ?? []),
+			...attendedSlots.map((slot) => slot.lessonId),
+		]),
+	];
+}
+
 export const studentRouter = {
 	list: getRolesProcedure([
 		"admin",
@@ -155,7 +181,39 @@ export const studentRouter = {
 				}),
 			);
 
-			return data?.attendedLessons ?? [];
+			if (!data) return [];
+
+			return await getMergedAttendedLessons(input.id, data.attendedLessons);
+		}),
+	getSlots: getRolesProcedure(["admin", "teacher", "scheduler"])
+		.input(
+			z.object({
+				id: z.string(),
+			}),
+		)
+		.handler(async ({ input, context }) => {
+			const student = await tryAPI(
+				"db-core-get-student-slots-student",
+				db.query.student.findFirst({
+					where: MapRole(context.role, {
+						admin: { id: input.id },
+						teacher: { id: input.id, mentorId: context.user.id },
+						scheduler: { id: input.id, supervisorId: context.user.id },
+					}),
+					columns: { id: true },
+				}),
+			);
+
+			if (!student) return [];
+
+			return await getAPI(
+				"db-core-get-student-slots",
+				db
+					.select()
+					.from(schema.slot)
+					.where(eq(schema.slot.studentId, input.id)),
+				[],
+			);
 		}),
 	getCurriculum: getRolesProcedure(["admin", "teacher", "scheduler"])
 		.input(
@@ -187,7 +245,9 @@ export const studentRouter = {
 				}),
 			);
 
-			const attendedLessons = student?.attendedLessons ?? [];
+			const attendedLessons = student
+				? await getMergedAttendedLessons(input.id, student.attendedLessons)
+				: [];
 
 			if (!student?.program) {
 				return { program: null, lessons: [], attendedLessons };
@@ -253,7 +313,9 @@ export const studentRouter = {
 				}),
 			);
 
-			const attendedLessons = student?.attendedLessons ?? [];
+			const attendedLessons = student
+				? await getMergedAttendedLessons(input.id, student.attendedLessons)
+				: [];
 
 			if (!student?.program) {
 				return {

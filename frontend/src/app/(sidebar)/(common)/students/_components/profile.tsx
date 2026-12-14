@@ -83,7 +83,10 @@ import { StudentCourseSummary } from "./course-summary";
 import { StudentCourses } from "./courses";
 import { EditStudentDrawer } from "./edit-drawer";
 import { StudentPaymentsList } from "./payments-list";
+import { StudentLessonSchedule } from "./lesson-schedule";
+import { StudentLessons } from "./lessons";
 import { StudentProgram } from "./program";
+import { StudentSlots } from "./slots";
 import { StartAtCountdown } from "./start-at-countdown";
 
 type StudentData = NonNullable<API_Returns["core"]["student"]["get"]>;
@@ -234,12 +237,6 @@ export function StudentProfile({ data }: { data: StudentData }) {
 								</Button>
 							</DropdownMenuTrigger>
 							<DropdownMenuContent align="end">
-								<DropdownMenuItem asChild>
-									<Link href={`/students/${data.id}/lessons` as "/"}>
-										<BookOpenIcon />
-										Manage Lessons
-									</Link>
-								</DropdownMenuItem>
 								<RenderWhenRole role="admin">
 									<DropdownMenuItem asChild>
 										<Link href={`/students/${data.id}/payments` as "/"}>
@@ -304,6 +301,16 @@ export function StudentProfile({ data }: { data: StudentData }) {
 								Courses
 							</TabsTrigger>
 						</RenderWhenRole>
+						<TabsTrigger value="lessons">
+							<BookOpenIcon />
+							Lessons
+						</TabsTrigger>
+						<RenderWhenRole role={["admin", "teacher", "scheduler"]}>
+							<TabsTrigger value="slots">
+								<VideoIcon />
+								Slots
+							</TabsTrigger>
+						</RenderWhenRole>
 						<TabsTrigger value="notes">
 							<NotebookPenIcon />
 							Notes
@@ -318,6 +325,7 @@ export function StudentProfile({ data }: { data: StudentData }) {
 
 					<TabsContent value="overview" className="flex flex-col gap-4">
 						{data.startAt && <StartAtCountdown startAt={data.startAt} />}
+						<StudentLessonSchedule student={data} />
 
 						<Card size="sm">
 							<CardHeader>
@@ -553,6 +561,16 @@ export function StudentProfile({ data }: { data: StudentData }) {
 					<RenderWhenRole role="admin">
 						<TabsContent value="program" className="flex flex-col gap-4">
 							<StudentProgram student={data} />
+						</TabsContent>
+					</RenderWhenRole>
+
+					<TabsContent value="lessons" className="flex flex-col gap-4">
+						<StudentLessons studentId={data.id} />
+					</TabsContent>
+
+					<RenderWhenRole role={["admin", "teacher", "scheduler"]}>
+						<TabsContent value="slots" className="flex flex-col gap-4">
+							<StudentSlots studentId={data.id} />
 						</TabsContent>
 					</RenderWhenRole>
 

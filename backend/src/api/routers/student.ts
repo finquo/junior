@@ -1,4 +1,14 @@
-import { and, asc, count, eq, gte, inArray, isNotNull, sql } from "drizzle-orm";
+import {
+	and,
+	asc,
+	count,
+	eq,
+	gte,
+	inArray,
+	isNotNull,
+	isNull,
+	sql,
+} from "drizzle-orm";
 import z from "zod";
 import { getUtcDay } from "@/config/gamification";
 import { schema } from "@/db";
@@ -71,6 +81,52 @@ export const studentRouter = {
 			[],
 		);
 	}),
+	getSlot: studentProcedure
+		.input(z.object({ id: z.string() }))
+		.handler(async ({ context, input }) => {
+			return await tryAPI(
+				"db-student-get-slot-query",
+				db.query.slot.findFirst({
+					where: { id: input.id, studentId: context.user.id },
+				}),
+			);
+		}),
+	rateSlot: studentProcedure
+		.input(
+			z.object({
+				id: z.string(),
+				rating: z.number().int().min(1).max(5),
+			}),
+		)
+		.handler(async ({ context, input }) => {
+			const updated = await tryAPI(
+				"db-student-rate-slot",
+				db
+					.update(schema.slot)
+					.set({ rating: input.rating })
+					.where(
+						and(
+							eq(schema.slot.id, input.id),
+							eq(schema.slot.studentId, context.user.id),
+							isNull(schema.slot.rating),
+						),
+					)
+					.returning(),
+			);
+
+			if (updated && updated.length > 0) return updated[0];
+
+			const existing = await tryAPI(
+				"db-student-rate-slot-check",
+				db.query.slot.findFirst({
+					where: { id: input.id, studentId: context.user.id },
+					columns: { id: true, rating: true },
+				}),
+			);
+
+			if (!existing) throw getError("NOT_FOUND", "Slot not found");
+			throw getError("BAD_REQUEST", "You have already rated this class");
+		}),
 	requestReschedule: studentProcedure
 		.input(z.object({ id: z.string() }))
 		.handler(async ({ context, input }) => {
@@ -85,6 +141,72 @@ export const studentRouter = {
 							eq(schema.slot.studentId, context.user.id),
 						),
 					)
+					.returning(),
+			);
+		}),
+	rescheduleLesson: studentProcedure
+		.input(
+			z.object({
+				lessonId: z.string(),
+				timestamp: z.coerce.date().nullable(),
+			}),
+		)
+		.handler(async ({ context, input }) => {
+			if (!context?.data?.program) {
+				throw getError("BAD_REQUEST", "No program assigned");
+			}
+
+			const program = await tryAPI(
+				"db-student-reschedule-lesson-program",
+				db.query.program.findFirst({
+					where: { id: context.data.program },
+					columns: { lessons: true },
+				}),
+			);
+
+			if (!program?.lessons?.includes(input.lessonId)) {
+				throw getError("BAD_REQUEST", "Lesson is not part of your program");
+			}
+
+			const existingSlot = await tryAPI(
+				"db-student-reschedule-lesson-slot",
+				db.query.slot.findFirst({
+					where: {
+						studentId: context.user.id,
+						lessonId: input.lessonId,
+					},
+					columns: { id: true },
+				}),
+			);
+
+			if (existingSlot) {
+				throw getError(
+					"BAD_REQUEST",
+					"This lesson already has a scheduled slot. Request a reschedule on the slot instead.",
+				);
+			}
+
+			const current = context.data.rescheduled ?? [];
+			const filtered = current.filter(
+				(entry) => entry.lessonId !== input.lessonId,
+			);
+			const next =
+				input.timestamp === null
+					? filtered
+					: [
+							...filtered,
+							{
+								lessonId: input.lessonId,
+								timestamp: input.timestamp.toISOString(),
+							},
+						];
+
+			return await tryAPI(
+				"db-student-reschedule-lesson-update",
+				db
+					.update(schema.student)
+					.set({ rescheduled: next })
+					.where(eq(schema.student.id, context.user.id))
 					.returning(),
 			);
 		}),
@@ -189,6 +311,73 @@ export const studentRouter = {
 				};
 			}),
 		);
+	}),
+	getAvailableCourses: studentProcedure.handler(async ({ context }) => {
+		const [enrollments, allCourses] = await Promise.all([
+			getAPI(
+				"db-student-enrolled-course-ids-query",
+				db.query.studentCourse.findMany({
+					where: { studentId: context.user.id },
+					columns: { courseId: true },
+				}),
+				[],
+			),
+			getAPI(
+				"db-student-available-courses-query",
+				db.query.course.findMany({
+					columns: {
+						id: true,
+						name: true,
+						description: true,
+						language: true,
+						price: true,
+					},
+					orderBy: { createdAt: "desc" },
+				}),
+				[],
+			),
+		]);
+
+		const owned = new Set(enrollments.map((e) => e.courseId));
+		const country = context.data?.country;
+
+		return allCourses
+			.filter((row) => !owned.has(row.id))
+			.filter((row) =>
+				country
+					? (row.price[country] ?? 0) > 0
+					: Object.values(row.price).some((p) => (p ?? 0) > 0),
+			)
+			.map((row) => ({
+				id: row.id,
+				name: row.name,
+				description: row.description,
+				language: row.language,
+			}));
+	}),
+	getPointsBreakdown: studentProcedure.handler(async ({ context }) => {
+		const rows = await getAPI(
+			"db-student-points-breakdown-query",
+			db
+				.select({
+					type: schema.studentPoints.type,
+					point: schema.studentPoints.point,
+				})
+				.from(schema.studentPoints)
+				.where(eq(schema.studentPoints.studentId, context.user.id)),
+			[],
+		);
+
+		const totals: Record<string, number> = {};
+		for (const row of rows) {
+			const baseType = row.type.split(":")[0] ?? row.type;
+			totals[baseType] = (totals[baseType] ?? 0) + row.point;
+		}
+
+		return Object.entries(totals).map(([type, points]) => ({
+			type,
+			points,
+		}));
 	}),
 	getCourseMeta: studentProcedure
 		.input(z.object({ courseId: z.string() }))

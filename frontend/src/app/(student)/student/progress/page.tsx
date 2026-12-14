@@ -7,6 +7,7 @@ import { StudentErrorCard } from "../../_components/state-card";
 import { StudentStatsCard } from "../_components/student-stats-card";
 import { ActivityHeatmap } from "./_components/activity-heatmap";
 import { BadgesCard } from "./_components/badges-card";
+import { PointsBreakdown } from "./_components/points-breakdown";
 import { QuizBreakdown } from "./_components/quiz-breakdown";
 import { WatchTimeChart } from "./_components/watch-time-chart";
 
@@ -40,7 +41,10 @@ export default function Page() {
 			>
 				{(activity) => <ActivitySection activity={activity} />}
 			</LoadQuery>
-			<QuizBreakdown />
+			<div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+				<QuizBreakdown />
+				<PointsBreakdown />
+			</div>
 		</div>
 	);
 }

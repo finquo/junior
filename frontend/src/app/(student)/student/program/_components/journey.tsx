@@ -38,14 +38,22 @@ import {
 import { Progress } from "design/ui/progress";
 import { ScrollArea } from "design/ui/scroll-area";
 import { langFlag, langName } from "language-emoji";
-import { BookOpenIcon, CircleCheckBigIcon, ListIcon } from "lucide-react";
+import {
+	BookOpenIcon,
+	CalendarClockIcon,
+	CircleCheckBigIcon,
+	ListIcon,
+} from "lucide-react";
+import { useState } from "react";
 import { LoadQuery } from "@/app/(student)/_components/load-query";
 import { api } from "@/hooks/api";
 import type { API_Returns } from "@/lib/api";
 import { Mentor } from "./mentor";
+import { UpcomingLessonCard } from "./upcoming-lesson-card";
 
 type ProgramData = NonNullable<API_Returns["student"]["getProgram"]>;
 type LessonRecord = API_Returns["student"]["getLessons"][number];
+type SlotRecord = API_Returns["student"]["getSlots"][number];
 
 function LessonStep({ lesson }: { lesson: LessonRecord }) {
 	const details = [
@@ -71,31 +79,6 @@ function LessonStep({ lesson }: { lesson: LessonRecord }) {
 			</ItemContent>
 			<ItemActions>{badge}</ItemActions>
 		</Item>
-	);
-}
-
-function UpcomingLessonDialog({ lesson }: { lesson: LessonRecord }) {
-	return (
-		<Dialog>
-			<DialogTrigger render={<Button size="sm" />}>
-				<BookOpenIcon />
-				Upcoming Lesson
-			</DialogTrigger>
-			<DialogContent>
-				<DialogHeader>
-					<DialogTitle>Upcoming lesson</DialogTitle>
-					<DialogDescription>
-						Your next unattended lesson in this program.
-					</DialogDescription>
-				</DialogHeader>
-				<ItemGroup>
-					<LessonStep lesson={lesson} />
-				</ItemGroup>
-				<DialogFooter>
-					<DialogClose render={<Button variant="neutral" />}>Close</DialogClose>
-				</DialogFooter>
-			</DialogContent>
-		</Dialog>
 	);
 }
 
@@ -145,10 +128,13 @@ export function LessonsDialog({ lessons }: { lessons: LessonRecord[] }) {
 export function Journey({
 	program,
 	lessons,
+	slots,
 }: {
 	program: ProgramData;
 	lessons: LessonRecord[];
+	slots: SlotRecord[];
 }) {
+	const [showSchedule, setShowSchedule] = useState(false);
 	const doneCount = lessons.filter((lesson) => lesson.attended).length;
 	const progressValue =
 		lessons.length > 0 ? (doneCount / lessons.length) * 100 : 0;
@@ -157,50 +143,67 @@ export function Journey({
 		program.description ?? "Every lesson you finish is one step forward!";
 
 	return (
-		<Card>
-			<CardHeader>
-				<CardTitle>{program.name}</CardTitle>
-				<CardDescription>{description}</CardDescription>
-			</CardHeader>
-			<CardContent>
-				<ItemGroup>
-					<Item variant="main">
-						<ItemContent>
-							<ItemTitle>Your journey</ItemTitle>
-							<ItemDescription>
-								You finished {doneCount} of {lessons.length} lessons
-							</ItemDescription>
-						</ItemContent>
-						<ItemActions>
-							<LessonsDialog lessons={lessons} />
-						</ItemActions>
-						<Progress value={progressValue} className="w-full" />
-					</Item>
-					{nextLesson ? (
-						<Item>
-							<ItemMedia variant="icon">
-								<BookOpenIcon />
-							</ItemMedia>
+		<div className="space-y-4">
+			<Card>
+				<CardHeader>
+					<CardTitle>{program.name}</CardTitle>
+					<CardDescription>{description}</CardDescription>
+				</CardHeader>
+				<CardContent>
+					<ItemGroup>
+						<Item variant="main">
 							<ItemContent>
-								<ItemTitle>{`Next up: Lesson ${nextLesson.position}`}</ItemTitle>
-								<ItemDescription>{nextLesson.name}</ItemDescription>
+								<ItemTitle>Your journey</ItemTitle>
+								<ItemDescription>
+									You finished {doneCount} of {lessons.length} lessons
+								</ItemDescription>
 							</ItemContent>
 							<ItemActions>
-								<UpcomingLessonDialog lesson={nextLesson} />
+								<LessonsDialog lessons={lessons} />
 							</ItemActions>
+							<Progress value={progressValue} className="w-full" />
 						</Item>
-					) : null}
-					<LoadQuery
-						label="Student Profile"
-						skeleton={{ className: "h-16 w-full" }}
-						api={api.core.self.student.queryOptions()}
-						empty={() => <Mentor mentorId={null} />}
-						error={() => <></>}
-					>
-						{(student) => <Mentor mentorId={student.mentorId} />}
-					</LoadQuery>
-				</ItemGroup>
-			</CardContent>
-		</Card>
+						{nextLesson ? (
+							<Item>
+								<ItemMedia variant="icon">
+									<BookOpenIcon />
+								</ItemMedia>
+								<ItemContent>
+									<ItemTitle>{`Next up: Lesson ${nextLesson.position}`}</ItemTitle>
+									<ItemDescription>{nextLesson.name}</ItemDescription>
+								</ItemContent>
+								<ItemActions>
+									<Button
+										size="sm"
+										variant={showSchedule ? "neutral" : "default"}
+										onClick={() => setShowSchedule((prev) => !prev)}
+									>
+										<CalendarClockIcon />
+										Upcoming Lesson
+									</Button>
+								</ItemActions>
+							</Item>
+						) : null}
+						<LoadQuery
+							label="Student Profile"
+							skeleton={{ className: "h-16 w-full" }}
+							api={api.core.self.student.queryOptions()}
+							empty={() => <Mentor mentorId={null} />}
+							error={() => <></>}
+						>
+							{(student) => <Mentor mentorId={student.mentorId} />}
+						</LoadQuery>
+					</ItemGroup>
+				</CardContent>
+			</Card>
+
+			{showSchedule && (
+				<UpcomingLessonCard
+					lessons={lessons}
+					slots={slots}
+					onClose={() => setShowSchedule(false)}
+				/>
+			)}
+		</div>
 	);
 }
