@@ -1,3 +1,4 @@
+export * from "@/auth/config";
 export * from "@/media/lesson/config";
 export * from "@/profile/config";
 export * from "@/stream/config";

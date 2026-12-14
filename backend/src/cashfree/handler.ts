@@ -6,7 +6,7 @@ import { notifyPurchase } from "@/chat/notify";
 import { schema } from "@/db";
 import { db } from "@/services";
 import type { CashfreeEvents } from "./event";
-import { DefaultPassword, fulfilOrder } from "./fulfil";
+import { fulfilOrder } from "./fulfil";
 import { type CashfreeWebhookEnv, cashfreeEvents } from "./webhook";
 
 const paymentSuccess = async (
@@ -48,7 +48,7 @@ const paymentSuccess = async (
 	const fulfilled = await fulfilOrder(orderId);
 	if (!fulfilled) return;
 
-	const { order: bought, isNew } = fulfilled;
+	const { order: bought, password } = fulfilled;
 
 	const courses = await tryAPI(
 		"cashfree-payment-success-find-courses",
@@ -61,9 +61,7 @@ const paymentSuccess = async (
 
 	const courseNames = (courses ?? []).map((course) => course.name);
 	const amount = formatMoney(bought.amount, bought.currency);
-	const credentials = isNew
-		? { email: bought.email, password: DefaultPassword }
-		: undefined;
+	const credentials = password ? { email: bought.email, password } : undefined;
 	const loginLink = buildLoginLink(credentials);
 
 	await Promise.allSettled([

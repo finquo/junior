@@ -1,11 +1,10 @@
 import { eq } from "drizzle-orm";
 import { tryAPI } from "utils";
+import { generateDefaultPassword } from "@/auth/config";
 import { DEFAULT_PURCHASE_EXPIRY, getCourseExpiryDate } from "@/config/course";
 import { schema } from "@/db";
 import { auth, db } from "@/services";
 import { findBuyer } from "./buyer";
-
-export const DefaultPassword = "1234567890";
 
 /**
  * Turns a paid order into a student account (or reuses the existing one),
@@ -31,15 +30,21 @@ export const fulfilOrder = async (orderId: string) => {
 	}
 
 	let studentId = existing?.id;
+	let password: string | undefined;
 
 	if (!studentId) {
+		password = generateDefaultPassword({
+			name: order.name,
+			email: order.email,
+			number: order.phoneNumber,
+		});
 		const created = await tryAPI(
 			"cashfree-fulfil-create-student-account",
 			auth.api.createUser({
 				body: {
 					name: order.name,
 					email: order.email,
-					password: DefaultPassword,
+					password,
 					role: "student",
 					data: {
 						phoneNumber: order.phoneNumber,
@@ -105,5 +110,5 @@ export const fulfilOrder = async (orderId: string) => {
 
 	if (!done) return null;
 
-	return { studentId: id, isNew: !existing, order };
+	return { studentId: id, isNew: !existing, order, password };
 };

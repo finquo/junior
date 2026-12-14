@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
+import { PhoneInput } from "design/reui/phone-input";
 import { Button } from "design/ui/button";
 import {
 	Card,
@@ -10,8 +11,7 @@ import {
 	CardHeader,
 	CardTitle,
 } from "design/ui/card";
-import { Field, FieldDescription, FieldLabel } from "design/ui/field";
-import { Input } from "design/ui/input";
+import { Field, FieldLabel } from "design/ui/field";
 import { Spinner } from "design/ui/spinner";
 import Link from "next/link";
 import { authClient } from "@/lib/auth";
@@ -51,17 +51,15 @@ export function PhoneStep({
 				<CardContent>
 					<Field>
 						<FieldLabel htmlFor="phone">Phone number</FieldLabel>
-						<Input
+						<PhoneInput
 							id="phone"
-							type="tel"
+							international
+							defaultCountry="IN"
 							autoComplete="tel"
-							placeholder="9876543210"
-							value={phoneNumber}
-							onChange={(e) => setPhoneNumber(e.target.value)}
+							placeholder="Enter phone number"
+							value={phoneNumber || undefined}
+							onChange={(value) => setPhoneNumber(value ?? "")}
 						/>
-						<FieldDescription>
-							Outside India? Start with your country code.
-						</FieldDescription>
 					</Field>
 				</CardContent>
 				<CardFooter className="justify-between gap-2">

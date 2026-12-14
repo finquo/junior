@@ -46,7 +46,7 @@ export default function Page() {
 						<FeedbackDialog type="join" reference={`slot:${id}`}>
 							<Button variant="outline">
 								<MessageSquarePlusIcon />
-								Report an issue
+								Share written feedback
 							</Button>
 						</FeedbackDialog>
 					)}

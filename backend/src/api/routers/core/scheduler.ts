@@ -1,6 +1,7 @@
 import { desc, eq, sql } from "drizzle-orm";
 import z from "zod";
 import { getAPI, getError, getRolesProcedure, tryAPI } from "@/api/procedure";
+import { generateDefaultPassword } from "@/auth/config";
 import { sendWelcomeAccountEmail } from "@/chat/email";
 import { schema } from "@/db";
 import { InsertUserSchema } from "@/db/zod";
@@ -92,11 +93,18 @@ export const schedulerRouter = {
 				password: z
 					.string()
 					.min(6, "Password must be at least 6 characters")
-					.default("1234567890"),
+					.optional(),
 			}),
 		)
 		.handler(async ({ input }) => {
-			const { user, password } = input;
+			const { user } = input;
+			const password =
+				input.password?.trim() ||
+				generateDefaultPassword({
+					name: user.name,
+					email: user.email,
+					number: user.phoneNumber,
+				});
 
 			const createdUser = await tryAPI(
 				"db-core-create-scheduler-account",

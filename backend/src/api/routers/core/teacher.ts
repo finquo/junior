@@ -2,6 +2,7 @@ import { and, desc, eq, sql } from "drizzle-orm";
 import { SwitchFunc } from "utils";
 import z from "zod";
 import { getAPI, getError, getRolesProcedure, tryAPI } from "@/api/procedure";
+import { generateDefaultPassword } from "@/auth/config";
 import { sendWelcomeAccountEmail } from "@/chat/email";
 import { getAvailabilityForDay, getDaykey, periodZod } from "@/config/time";
 import { schema } from "@/db";
@@ -323,11 +324,18 @@ export const teacherRouter = {
 				password: z
 					.string()
 					.min(6, "Password must be at least 6 characters")
-					.default("1234567890"),
+					.optional(),
 			}),
 		)
 		.handler(async ({ input }) => {
-			const { user, teacher, password } = input;
+			const { user, teacher } = input;
+			const password =
+				input.password?.trim() ||
+				generateDefaultPassword({
+					name: user.name,
+					email: user.email,
+					number: user.phoneNumber,
+				});
 
 			const createdUser = await tryAPI(
 				"db-core-create-teacher-account",

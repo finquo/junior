@@ -1,0 +1,163 @@
+"use client";
+
+import { Button } from "design/ui/button";
+import {
+	Card,
+	CardContent,
+	CardDescription,
+	CardFooter,
+	CardHeader,
+	CardTitle,
+} from "design/ui/card";
+import { Field, FieldGroup, FieldLabel } from "design/ui/field";
+import { Input } from "design/ui/input";
+import { Spinner } from "design/ui/spinner";
+import Link from "next/link";
+import { useQueryState } from "nuqs";
+import { useState } from "react";
+import { MutationButton } from "@/hooks/button";
+import { authClient } from "@/lib/auth";
+import { PasswordField } from "./password-field";
+
+function LoginFields({
+	email,
+	setEmail,
+	password,
+	setPassword,
+	defaultVisible = false,
+}: {
+	email: string;
+	setEmail: (email: string) => void;
+	password: string;
+	setPassword: (password: string) => void;
+	defaultVisible?: boolean;
+}) {
+	return (
+		<CardContent>
+			<FieldGroup>
+				<Field>
+					<FieldLabel htmlFor="email">Email</FieldLabel>
+					<Input
+						id="email"
+						type="email"
+						autoComplete="email"
+						placeholder="name@example.com"
+						value={email}
+						onChange={(e) => setEmail(e.target.value)}
+					/>
+				</Field>
+				<Field>
+					<FieldLabel htmlFor="password">Password</FieldLabel>
+					<PasswordField
+						id="password"
+						autoComplete="current-password"
+						value={password}
+						onChange={setPassword}
+						defaultVisible={defaultVisible}
+					/>
+				</Field>
+			</FieldGroup>
+		</CardContent>
+	);
+}
+
+export function EmailLoginCard({ callbackURL }: { callbackURL: string }) {
+	const [email, setEmail] = useQueryState("email", { defaultValue: "" });
+	const [passwordParam] = useQueryState("password", { defaultValue: "" });
+	const [password, setPassword] = useState(passwordParam);
+	const fields = { email, setEmail, password, setPassword };
+	const canSubmit = Boolean(email && password);
+
+	return (
+		<MutationButton
+			api={{
+				mutationKey: ["login-with-password"],
+				mutationFn: async () => {
+					// Accept a bare username by appending the internal domain.
+					const input = email.trim();
+					const signInEmail = input.includes("@")
+						? input
+						: `${input.toLowerCase()}@finquo.ai`;
+
+					const { data, error } = await authClient.signIn.email({
+						email: signInEmail,
+						password,
+						callbackURL,
+					});
+
+					if (error) throw error;
+					return data;
+				},
+			}}
+			wrapper={(children, mutate) => (
+				<form
+					noValidate
+					onSubmit={(e) => {
+						e.preventDefault();
+						mutate();
+					}}
+				>
+					<Card>
+						<CardHeader>
+							<CardTitle>Login</CardTitle>
+							<CardDescription>
+								Login with credentials you got from us
+							</CardDescription>
+						</CardHeader>
+						{children}
+					</Card>
+				</form>
+			)}
+			children={
+				<>
+					<LoginFields {...fields} />
+					<CardFooter className="justify-between">
+						<Button
+							variant="neutral"
+							render={<Link href="/forgot" />}
+							nativeButton={false}
+						>
+							Forgot password
+						</Button>
+						<Button type="submit" disabled={!canSubmit}>
+							Sign In
+						</Button>
+					</CardFooter>
+				</>
+			}
+			isPending={
+				<CardFooter className="justify-end">
+					<Button disabled>
+						<Spinner />
+						Signing In...
+					</Button>
+				</CardFooter>
+			}
+			isSuccess={
+				<CardFooter className="justify-end">
+					<Button disabled>
+						<Spinner />
+						Redirecting...
+					</Button>
+				</CardFooter>
+			}
+			isError={
+				<>
+					<LoginFields {...fields} defaultVisible />
+					<CardFooter className="justify-between">
+						<Button
+							variant="neutral"
+							render={<Link href="/forgot" />}
+							nativeButton={false}
+						>
+							Forgot password
+						</Button>
+						<Button type="submit" variant="red" disabled={!canSubmit}>
+							Error! Try Again
+						</Button>
+					</CardFooter>
+				</>
+			}
+		/>
+	);
+}

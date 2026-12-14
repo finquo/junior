@@ -1,7 +1,7 @@
 import { drizzleAdapter } from "@better-auth/drizzle-adapter/relations-v2";
 import { betterAuth } from "better-auth";
 import { admin as adminPlugin, phoneNumber } from "better-auth/plugins";
-import { sendPasswordResetOtpEmail } from "@/chat/email";
+import { sendLoginOtpEmail, sendPasswordResetOtpEmail } from "@/chat/email";
 import { OtpTemplate } from "@/chat/template/otp";
 import type { Database } from "@/db";
 import * as schema from "@/db/schema/auth";
@@ -65,7 +65,26 @@ export function createAuth(db: Database) {
 				roles,
 			}),
 			phoneNumber({
-				sendOTP: () => {},
+				sendOTP: async ({ phoneNumber, code }) => {
+					const user = await db.query.user
+						.findFirst({
+							where: { phoneNumber },
+							columns: { email: true },
+						})
+						.catch((error) => {
+							console.error("[login-otp-user]", error);
+							return null;
+						});
+
+					await Promise.allSettled([
+						OtpTemplate(phoneNumber.replace(/\D/g, ""), code).catch((error) => {
+							console.error("[login-otp-whatsapp]", error);
+						}),
+						user?.email
+							? sendLoginOtpEmail({ email: user.email, code })
+							: Promise.resolve(),
+					]);
+				},
 				sendPasswordResetOTP: async ({ phoneNumber, code }) => {
 					const user = await db.query.user
 						.findFirst({

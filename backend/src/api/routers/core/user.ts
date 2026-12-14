@@ -1,6 +1,7 @@
 import { or, sql } from "drizzle-orm";
 import z from "zod";
 import { getAPI, getRolesProcedure, tryAPI } from "@/api/procedure";
+import { generateDefaultPassword } from "@/auth/config";
 import { roleEnumZod } from "@/auth/permissions";
 import { sendWelcomeAccountEmail } from "@/chat/email";
 import { schema } from "@/db";
@@ -60,18 +61,26 @@ export const userRouter = {
 				email: true,
 				phoneNumber: true,
 			}).extend({
-				password: z.string().default("1234567890"),
+				password: z.string().optional(),
 				role: roleEnumZod.default("user"),
 			}),
 		)
 		.handler(async ({ input }) => {
-			const { phoneNumber, role, ...body } = input;
+			const { phoneNumber, role, password: rawPassword, ...body } = input;
+			const password =
+				rawPassword?.trim() ||
+				generateDefaultPassword({
+					name: body.name,
+					email: body.email,
+					number: phoneNumber,
+				});
 
 			const createdUser = await tryAPI(
 				"db-core-create-account",
 				auth.api.createUser({
 					body: {
 						...body,
+						password,
 						role,
 						data: { phoneNumber },
 					},
@@ -82,7 +91,7 @@ export const userRouter = {
 				await sendWelcomeAccountEmail({
 					name: body.name,
 					email: body.email,
-					password: body.password,
+					password,
 				});
 			}
 

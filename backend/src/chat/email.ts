@@ -67,6 +67,25 @@ export const sendPasswordResetOtpEmail = async ({
 	});
 };
 
+export const sendLoginOtpEmail = async ({
+	email,
+	code,
+}: {
+	email: string;
+	code: string;
+}) => {
+	await sendEmail({
+		to: email,
+		subject: "Your Finquo Junior login OTP",
+		html: `
+			<p>Hi,</p>
+			<p>Use the following OTP to sign in to Finquo Junior:</p>
+			<p style="font-size: 24px; font-weight: bold; letter-spacing: 4px;">${escapeHtml(code)}</p>
+			<p>If you did not request this code, you can ignore this email.</p>
+		`,
+	});
+};
+
 export const sendWelcomeAccountEmail = async ({
 	name,
 	email,

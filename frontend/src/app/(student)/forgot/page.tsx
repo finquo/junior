@@ -1,6 +1,7 @@
 "use client";
 
 import { Tabs, TabsContent } from "design/ui/tabs";
+import { useQueryState } from "nuqs";
 import { useState } from "react";
 import { Container } from "../_components/container";
 import { OtpStep } from "./_components/otp-step";
@@ -9,7 +10,9 @@ import { PhoneStep } from "./_components/phone-step";
 
 export default function Page() {
 	const [step, setStep] = useState<"phone" | "otp" | "password">("phone");
-	const [phoneNumber, setPhoneNumber] = useState("");
+	const [phoneNumber, setPhoneNumber] = useQueryState("phoneNumber", {
+		defaultValue: "",
+	});
 	const [otp, setOtp] = useState("");
 
 	return (

@@ -95,12 +95,6 @@ export function SlotRating({ slotId }: { slotId: string }) {
 				</div>
 			</div>
 			<div className="flex flex-wrap items-center justify-end gap-2">
-				<FeedbackDialog type="join" reference={`slot:${slotId}`}>
-					<Button variant="outline" size="sm">
-						<MessageSquarePlusIcon />
-						Share written feedback
-					</Button>
-				</FeedbackDialog>
 				{slot.rating == null && (
 					<Button
 						size="sm"

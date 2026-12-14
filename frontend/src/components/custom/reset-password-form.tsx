@@ -31,9 +31,7 @@ export function ResetPasswordForm({
 	userName: string;
 }) {
 	const form = useForm({
-		defaultValues: {
-			password: "1234567890",
-		} as z.infer<typeof resetPasswordSchema>,
+		defaultValues: {} as z.infer<typeof resetPasswordSchema>,
 		validators: {
 			onSubmit: resetPasswordSchema as GetFormZod<typeof resetPasswordSchema>,
 		},
@@ -53,7 +51,7 @@ export function ResetPasswordForm({
 			<AlertDialogHeader>
 				<AlertDialogTitle>Reset password for {userName}?</AlertDialogTitle>
 				<AlertDialogDescription>
-					Enter a new password for this user. The default is 1234567890.
+					Enter a new password for this user (at least 8 characters).
 				</AlertDialogDescription>
 			</AlertDialogHeader>
 			<FieldGroup>
@@ -68,7 +66,8 @@ export function ResetPasswordForm({
 								<FieldLabel htmlFor="reset-password">New password</FieldLabel>
 								<Input
 									id="reset-password"
-									value={field.state.value}
+									placeholder="Enter new password"
+									value={field.state.value ?? ""}
 									onBlur={field.handleBlur}
 									onChange={(e) => field.handleChange(e.target.value)}
 									aria-invalid={isInvalid}

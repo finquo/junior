@@ -2,6 +2,7 @@ import { and, desc, eq, sql } from "drizzle-orm";
 import { CurrencyZod, resolveDefaultAmount } from "utils";
 import z from "zod";
 import { getAPI, getError, getRolesProcedure, tryAPI } from "@/api/procedure";
+import { generateDefaultPassword } from "@/auth/config";
 import { sendWelcomeAccountEmail } from "@/chat/email";
 import { notifyStudentReport } from "@/chat/notify";
 import { noteZod } from "@/config/profile";
@@ -573,11 +574,18 @@ export const studentRouter = {
 				password: z
 					.string()
 					.min(6, "Password must be at least 6 characters")
-					.default("1234567890"),
+					.optional(),
 			}),
 		)
 		.handler(async ({ input }) => {
-			const { user, student, password } = input;
+			const { user, student } = input;
+			const password =
+				input.password?.trim() ||
+				generateDefaultPassword({
+					name: user.name,
+					email: user.email,
+					number: user.phoneNumber,
+				});
 
 			const createdUser = await tryAPI(
 				"db-core-create-student-account",

@@ -2,8 +2,13 @@
 
 import { useForm } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
-import { type Address, type Schooling, schoolingZod } from "backend/config";
-import { PlusIcon } from "lucide-react";
+import {
+	type Address,
+	generateDefaultPassword,
+	type Schooling,
+	schoolingZod,
+} from "backend/config";
+import { PlusIcon, WandSparklesIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -40,6 +45,12 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
+	InputGroup,
+	InputGroupAddon,
+	InputGroupButton,
+	InputGroupInput,
+} from "@/components/ui/input-group";
+import {
 	Select,
 	SelectContent,
 	SelectGroup,
@@ -62,7 +73,8 @@ const createStudentSchema = z.object({
 	password: z
 		.string()
 		.min(6, "Password must be at least 6 characters")
-		.default("1234567890"),
+		.optional()
+		.or(z.literal("")),
 	program: z.string().optional(),
 	mentorId: z.string().optional(),
 	supervisorId: z.string().optional(),
@@ -116,9 +128,7 @@ export default function Page() {
 	);
 
 	const form = useForm({
-		defaultValues: {
-			password: "1234567890",
-		} as CreateStudentValues,
+		defaultValues: {} as CreateStudentValues,
 		validators: {
 			onSubmit: createStudentSchema as GetFormZod<typeof createStudentSchema>,
 		},
@@ -143,7 +153,7 @@ export default function Page() {
 					languages: value.languages as LanguageCodes[],
 					address: (value.address ?? null) as Address | null,
 				},
-				password: value.password,
+				password: value.password?.trim() || undefined,
 			});
 		},
 	});
@@ -359,20 +369,41 @@ export default function Page() {
 								return (
 									<Field data-invalid={isInvalid}>
 										<FieldLabel htmlFor={field.name}>Password</FieldLabel>
-										<Input
-											id={field.name}
-											name={field.name}
-											type="text"
-											placeholder="1234567890"
-											value={field.state.value}
-											onBlur={field.handleBlur}
-											onChange={(e) => field.handleChange(e.target.value)}
-											aria-invalid={isInvalid}
-											disabled={isPending}
-										/>
+										<InputGroup>
+											<InputGroupInput
+												id={field.name}
+												name={field.name}
+												type="text"
+												placeholder="Auto-generated if left blank"
+												value={field.state.value ?? ""}
+												onBlur={field.handleBlur}
+												onChange={(e) => field.handleChange(e.target.value)}
+												aria-invalid={isInvalid}
+												disabled={isPending}
+											/>
+											<InputGroupAddon align="inline-end">
+												<InputGroupButton
+													type="button"
+													size="xs"
+													disabled={isPending}
+													onClick={() =>
+														field.handleChange(
+															generateDefaultPassword({
+																name: form.getFieldValue("name"),
+																email: form.getFieldValue("email"),
+																number: form.getFieldValue("phoneNumber"),
+															}),
+														)
+													}
+												>
+													<WandSparklesIcon />
+													Generate
+												</InputGroupButton>
+											</InputGroupAddon>
+										</InputGroup>
 										<FieldDescription>
-											Default password is 1234567890. User can change it after
-											logging in.
+											Leave blank to auto-generate a password. User can change
+											it after logging in.
 										</FieldDescription>
 										{isInvalid && (
 											<FieldError

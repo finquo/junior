@@ -6,6 +6,8 @@ export const normalizePhoneNumberMiddleware = createAuthMiddleware(
 		if (
 			ctx.path !== "/phone-number/request-password-reset" &&
 			ctx.path !== "/phone-number/reset-password" &&
+			ctx.path !== "/phone-number/send-otp" &&
+			ctx.path !== "/phone-number/verify" &&
 			ctx.path !== "/sign-in/phone-number"
 		)
 			return;

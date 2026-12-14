@@ -2,7 +2,8 @@
 
 import { useForm } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
-import { UserPlusIcon } from "lucide-react";
+import { generateDefaultPassword } from "backend/config";
+import { UserPlusIcon, WandSparklesIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -27,6 +28,12 @@ import {
 	FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import {
+	InputGroup,
+	InputGroupAddon,
+	InputGroupButton,
+	InputGroupInput,
+} from "@/components/ui/input-group";
 import { Spinner } from "@/components/ui/spinner";
 import { api, refetchAPIs } from "@/hooks/api";
 import type { GetFormZod } from "@/lib/utils";
@@ -39,7 +46,8 @@ const createSchedulerSchema = z.object({
 	password: z
 		.string()
 		.min(6, "Password must be at least 6 characters")
-		.default("1234567890"),
+		.optional()
+		.or(z.literal("")),
 });
 
 const toUsername = (str: string) => {
@@ -71,9 +79,7 @@ export default function Page() {
 	);
 
 	const form = useForm({
-		defaultValues: {
-			password: "1234567890",
-		} as CreateSchedulerValues,
+		defaultValues: {} as CreateSchedulerValues,
 		validators: {
 			onSubmit: createSchedulerSchema as GetFormZod<
 				typeof createSchedulerSchema
@@ -86,7 +92,7 @@ export default function Page() {
 					email: value.email.trim().toLowerCase(),
 					phoneNumber: value.phoneNumber?.trim() || undefined,
 				},
-				password: value.password,
+				password: value.password?.trim() || undefined,
 			});
 		},
 	});
@@ -300,20 +306,41 @@ export default function Page() {
 								return (
 									<Field data-invalid={isInvalid}>
 										<FieldLabel htmlFor={field.name}>Password</FieldLabel>
-										<Input
-											id={field.name}
-											name={field.name}
-											type="text"
-											placeholder="1234567890"
-											value={field.state.value}
-											onBlur={field.handleBlur}
-											onChange={(e) => field.handleChange(e.target.value)}
-											aria-invalid={isInvalid}
-											disabled={isPending}
-										/>
+										<InputGroup>
+											<InputGroupInput
+												id={field.name}
+												name={field.name}
+												type="text"
+												placeholder="Auto-generated if left blank"
+												value={field.state.value ?? ""}
+												onBlur={field.handleBlur}
+												onChange={(e) => field.handleChange(e.target.value)}
+												aria-invalid={isInvalid}
+												disabled={isPending}
+											/>
+											<InputGroupAddon align="inline-end">
+												<InputGroupButton
+													type="button"
+													size="xs"
+													disabled={isPending}
+													onClick={() =>
+														field.handleChange(
+															generateDefaultPassword({
+																name: form.getFieldValue("name"),
+																email: form.getFieldValue("email"),
+																number: form.getFieldValue("phoneNumber"),
+															}),
+														)
+													}
+												>
+													<WandSparklesIcon />
+													Generate
+												</InputGroupButton>
+											</InputGroupAddon>
+										</InputGroup>
 										<FieldDescription>
-											Default password is 1234567890. User can change it after
-											logging in.
+											Leave blank to auto-generate a password. User can change
+											it after logging in.
 										</FieldDescription>
 										{isInvalid && (
 											<FieldError
