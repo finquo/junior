@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import type { Context } from "hono";
 import { formatMoney, tryAPI } from "utils";
+import { sendPurchaseEmail } from "@/chat/email";
 import { notifyPurchase } from "@/chat/notify";
 import { schema } from "@/db";
 import { db } from "@/services";
@@ -59,16 +60,31 @@ const paymentSuccess = async (
 		[],
 	);
 
-	await notifyPurchase({
-		name: bought.name,
-		phoneNumber: bought.phoneNumber,
-		courses: (courses ?? []).map((course) => course.name),
-		amount: formatMoney(bought.amount, bought.currency),
-		loginLink: appOrigin(c.req.url, "/login"),
-		credentials: isNew
-			? { email: bought.email, password: DefaultPassword }
-			: undefined,
-	});
+	const courseNames = (courses ?? []).map((course) => course.name);
+	const amount = formatMoney(bought.amount, bought.currency);
+	const loginLink = appOrigin(c.req.url, "/login");
+	const credentials = isNew
+		? { email: bought.email, password: DefaultPassword }
+		: undefined;
+
+	await Promise.allSettled([
+		notifyPurchase({
+			name: bought.name,
+			phoneNumber: bought.phoneNumber,
+			courses: courseNames,
+			amount,
+			loginLink,
+			credentials,
+		}),
+		sendPurchaseEmail({
+			name: bought.name,
+			email: bought.email,
+			courses: courseNames,
+			amount,
+			loginLink,
+			credentials,
+		}),
+	]);
 };
 
 const paymentFailed = async (

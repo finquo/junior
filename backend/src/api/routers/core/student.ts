@@ -2,6 +2,7 @@ import { and, desc, eq, sql } from "drizzle-orm";
 import { CurrencyZod, resolveDefaultAmount } from "utils";
 import z from "zod";
 import { getAPI, getError, getRolesProcedure, tryAPI } from "@/api/procedure";
+import { sendWelcomeAccountEmail } from "@/chat/email";
 import { notifyStudentReport } from "@/chat/notify";
 import { noteZod } from "@/config/profile";
 import { schema } from "@/db";
@@ -550,6 +551,12 @@ export const studentRouter = {
 					})
 					.onConflictDoNothing(),
 			);
+
+			await sendWelcomeAccountEmail({
+				name: user.name,
+				email: user.email,
+				password,
+			});
 
 			return createdUser.user;
 		}),

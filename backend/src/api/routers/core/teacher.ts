@@ -2,6 +2,7 @@ import { and, desc, eq, sql } from "drizzle-orm";
 import { SwitchFunc } from "utils";
 import z from "zod";
 import { getAPI, getError, getRolesProcedure, tryAPI } from "@/api/procedure";
+import { sendWelcomeAccountEmail } from "@/chat/email";
 import { getAvailabilityForDay, getDaykey, periodZod } from "@/config/time";
 import { schema } from "@/db";
 import { AppendLeave, leaveItemZod } from "@/db/column/leave-range";
@@ -361,6 +362,12 @@ export const teacherRouter = {
 					})
 					.onConflictDoNothing(),
 			);
+
+			await sendWelcomeAccountEmail({
+				name: user.name,
+				email: user.email,
+				password,
+			});
 
 			return createdUser.user;
 		}),

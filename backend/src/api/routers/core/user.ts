@@ -2,6 +2,7 @@ import { or, sql } from "drizzle-orm";
 import z from "zod";
 import { getAPI, getRolesProcedure, tryAPI } from "@/api/procedure";
 import { roleEnumZod } from "@/auth/permissions";
+import { sendWelcomeAccountEmail } from "@/chat/email";
 import { schema } from "@/db";
 import { InsertUserSchema } from "@/db/zod";
 import { auth, db } from "@/services";
@@ -66,7 +67,7 @@ export const userRouter = {
 		.handler(async ({ input }) => {
 			const { phoneNumber, role, ...body } = input;
 
-			return await tryAPI(
+			const createdUser = await tryAPI(
 				"db-core-create-account",
 				auth.api.createUser({
 					body: {
@@ -76,5 +77,15 @@ export const userRouter = {
 					},
 				}),
 			);
+
+			if (createdUser?.user) {
+				await sendWelcomeAccountEmail({
+					name: body.name,
+					email: body.email,
+					password: body.password,
+				});
+			}
+
+			return createdUser;
 		}),
 };

@@ -71,6 +71,7 @@
 		"drizzle-orm": "1.0.0-rc.4",
 		"hono": "^4.13.13",
 		"postgres": "^3.4.9",
+		"resend": "^6.44.0",
 		"unstorage": "^1.17.6",
 		"utils": "workspace:*",
 		"varlock": "catalog:",

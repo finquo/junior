@@ -1,6 +1,7 @@
 import { desc, eq, sql } from "drizzle-orm";
 import z from "zod";
 import { getAPI, getError, getRolesProcedure, tryAPI } from "@/api/procedure";
+import { sendWelcomeAccountEmail } from "@/chat/email";
 import { schema } from "@/db";
 import { InsertUserSchema } from "@/db/zod";
 import { auth, db } from "@/services";
@@ -127,6 +128,12 @@ export const schedulerRouter = {
 					.values({ id: createdUser.user.id })
 					.onConflictDoNothing(),
 			);
+
+			await sendWelcomeAccountEmail({
+				name: user.name,
+				email: user.email,
+				password,
+			});
 
 			return createdUser.user;
 		}),
