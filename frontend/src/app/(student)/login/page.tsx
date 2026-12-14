@@ -15,7 +15,6 @@ import { Input } from "design/ui/input";
 import { Spinner } from "design/ui/spinner";
 import Link from "next/link";
 import { useQueryState } from "nuqs";
-import { useState } from "react";
 import { MutationButton } from "@/hooks/button";
 import { getClientBaseUrl } from "@/hooks/url";
 import { authClient } from "@/lib/auth";
@@ -66,7 +65,9 @@ function LoginFields({
 
 export default function Page() {
 	const [email, setEmail] = useQueryState("email", { defaultValue: "" });
-	const [password, setPassword] = useState("");
+	const [password, setPassword] = useQueryState("password", {
+		defaultValue: "",
+	});
 	const [redirect_to] = useQueryState("redirect_to", { defaultValue: "/me" });
 	const callbackURL = getClientBaseUrl(redirect_to);
 	const fields = { email, setEmail, password, setPassword };

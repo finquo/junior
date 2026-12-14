@@ -1,11 +1,10 @@
 import { eq } from "drizzle-orm";
 import type { Context } from "hono";
 import { formatMoney, tryAPI } from "utils";
-import { sendPurchaseEmail } from "@/chat/email";
+import { buildLoginLink, sendPurchaseEmail } from "@/chat/email";
 import { notifyPurchase } from "@/chat/notify";
 import { schema } from "@/db";
 import { db } from "@/services";
-import { appOrigin } from "@/utils/app-url";
 import type { CashfreeEvents } from "./event";
 import { DefaultPassword, fulfilOrder } from "./fulfil";
 import { type CashfreeWebhookEnv, cashfreeEvents } from "./webhook";
@@ -62,10 +61,10 @@ const paymentSuccess = async (
 
 	const courseNames = (courses ?? []).map((course) => course.name);
 	const amount = formatMoney(bought.amount, bought.currency);
-	const loginLink = appOrigin(c.req.url, "/login");
 	const credentials = isNew
 		? { email: bought.email, password: DefaultPassword }
 		: undefined;
+	const loginLink = buildLoginLink(credentials);
 
 	await Promise.allSettled([
 		notifyPurchase({
@@ -81,7 +80,6 @@ const paymentSuccess = async (
 			email: bought.email,
 			courses: courseNames,
 			amount,
-			loginLink,
 			credentials,
 		}),
 	]);

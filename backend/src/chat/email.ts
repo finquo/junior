@@ -3,7 +3,19 @@ import { Resend } from "resend";
 export const resend = new Resend(process.env.RESEND_API_KEY);
 
 const FROM_EMAIL = "Finquo Junior <system@app.finquo.ai>";
-const DEFAULT_LOGIN_LINK = `https://${process.env.DOMAIN_NAME}/login`;
+const DEFAULT_LOGIN_LINK = `https://${process.env.DOMAIN_NAME || "app.finquo.ai"}/login`;
+
+export const buildLoginLink = (credentials?: {
+	email: string;
+	password: string;
+}) => {
+	const url = new URL(DEFAULT_LOGIN_LINK);
+	if (credentials) {
+		url.searchParams.set("email", credentials.email);
+		url.searchParams.set("password", credentials.password);
+	}
+	return url.toString();
+};
 
 const escapeHtml = (value: string) =>
 	value
@@ -59,25 +71,24 @@ export const sendWelcomeAccountEmail = async ({
 	name,
 	email,
 	password,
-	loginLink = DEFAULT_LOGIN_LINK,
 }: {
 	name: string;
 	email: string;
 	password: string;
-	loginLink?: string;
 }) => {
-	const safeLoginLink = escapeHtml(loginLink);
+	const safeLoginLink = escapeHtml(buildLoginLink({ email, password }));
 	await sendEmail({
 		to: email,
 		subject: "Welcome to Finquo Junior",
 		html: `
 			<p>Hi ${escapeHtml(name)},</p>
 			<p>Welcome to Finquo Junior! Your account has been created.</p>
+			<p>Start learning here: <a href="${safeLoginLink}">${safeLoginLink}</a></p>
 			<p>
 				<strong>Email:</strong> ${escapeHtml(email)}<br />
 				<strong>Password:</strong> ${escapeHtml(password)}
 			</p>
-			<p>Start learning here: <a href="${safeLoginLink}">${safeLoginLink}</a></p>
+			<p>A copy of these credentials will also be shared on WhatsApp.</p>
 		`,
 	});
 };
@@ -87,26 +98,26 @@ export const sendPurchaseEmail = async ({
 	email,
 	courses,
 	amount,
-	loginLink = DEFAULT_LOGIN_LINK,
 	credentials,
 }: {
 	name: string;
 	email: string;
 	courses: string[];
 	amount: string;
-	loginLink?: string;
 	credentials?: { email: string; password: string };
 }) => {
-	const safeLoginLink = escapeHtml(loginLink);
+	const safeLoginLink = escapeHtml(buildLoginLink(credentials));
 	const accountHtml = credentials
 		? `
 			<p>Your account is ready:</p>
+			<p>Start learning here: <a href="${safeLoginLink}">${safeLoginLink}</a></p>
 			<p>
 				<strong>Email:</strong> ${escapeHtml(credentials.email)}<br />
 				<strong>Password:</strong> ${escapeHtml(credentials.password)}
 			</p>
+			<p>A copy of these credentials will also be shared on WhatsApp.</p>
 		`
-		: "";
+		: `<p>Start learning here: <a href="${safeLoginLink}">${safeLoginLink}</a></p>`;
 
 	await sendEmail({
 		to: email,
@@ -115,7 +126,6 @@ export const sendPurchaseEmail = async ({
 			<p>Hi ${escapeHtml(name)},</p>
 			<p>We received your payment of <strong>${escapeHtml(amount)}</strong> for <strong>${escapeHtml(courses.join(", "))}</strong>.</p>
 			${accountHtml}
-			<p>Start learning here: <a href="${safeLoginLink}">${safeLoginLink}</a></p>
 		`,
 	});
 };

@@ -107,14 +107,14 @@ export const notifyPurchase = async ({
 	credentials?: { email: string; password: string };
 }) => {
 	const account = credentials
-		? ` Your account is ready. Email: ${credentials.email}, Password: ${credentials.password}.`
-		: "";
+		? ` Your account is ready. Start learning: ${loginLink}. Email: ${credentials.email}, Password: ${credentials.password}. A copy of these credentials will also be shared on Email.`
+		: ` Start learning: ${loginLink}`;
 
 	await sendAll([
 		{
 			number: phoneNumber,
 			title: "Purchase confirmed",
-			message: `we received your payment of ${amount} for ${courses.join(", ")}.${account} Start learning: ${loginLink}`,
+			message: `we received your payment of ${amount} for ${courses.join(", ")}.${account}`,
 		},
 	]);
 };
