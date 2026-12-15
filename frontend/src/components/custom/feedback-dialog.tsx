@@ -1,7 +1,7 @@
 "use client";
 
 import { useForm } from "@tanstack/react-form";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { FeedbackTypeZod, InsertFeedbackSchema } from "backend/db";
 import { CheckIcon } from "lucide-react";
 import type React from "react";
@@ -44,12 +44,13 @@ type FeedbackType = z.infer<typeof feedbackSchema>["type"];
 
 const feedbackLabels: Record<(typeof FeedbackTypeZod.options)[number], string> =
 	{
-		join: "About the meeting",
+		join: "About calls",
+		course: "About courses and videos",
 		dashboard: "Dashboard or Pages",
 		media: "Audio or Video",
 		bug: "Bug or Error",
 		confusion: "Something is unclear",
-		suggestion: "Suggestion",
+		suggestion: "Suggestions & Recommendations",
 	};
 
 /** Lightweight feedback form for end users: the who and the where are already known, so only type and content are asked. */
@@ -72,6 +73,30 @@ export function FeedbackDialog({
 	const [uncontrolled, setUncontrolled] = useState(false);
 	const open = openProp ?? uncontrolled;
 	const referenceValue = reference ?? referId;
+	const isStudent = user?.role === "student";
+
+	const { data: program, isPending: isProgramPending } = useQuery({
+		...api.student.getProgram.queryOptions(),
+		enabled: isStudent,
+	});
+	const { data: courses = [], isPending: isCoursesPending } = useQuery({
+		...api.student.getCourses.queryOptions(),
+		enabled: isStudent,
+	});
+
+	const hasProgram = Boolean(program);
+	const hasCourses = courses.length > 0;
+	const availableOptions = FeedbackTypeZod.options.filter((option) => {
+		if (option === "join" && isStudent && !hasProgram) {
+			return isProgramPending && type === "join";
+		}
+		if (option === "course") {
+			return (
+				isStudent && (hasCourses || (isCoursesPending && type === "course"))
+			);
+		}
+		return true;
+	});
 
 	const addFeedback = useMutation(
 		api.feedback.addFeedback.mutationOptions({
@@ -104,7 +129,12 @@ export function FeedbackDialog({
 	function setOpen(next: boolean) {
 		if (openProp === undefined) setUncontrolled(next);
 		onOpenChange?.(next);
-		if (next) form.reset({ type });
+		if (next) {
+			const defaultType = availableOptions.includes(type)
+				? type
+				: (availableOptions[0] ?? "dashboard");
+			form.reset({ type: defaultType });
+		}
 	}
 
 	const submitIcon = addFeedback.isPending ? <Spinner /> : <CheckIcon />;
@@ -161,7 +191,7 @@ export function FeedbackDialog({
 											</SelectTrigger>
 											<SelectContent>
 												<SelectGroup>
-													{FeedbackTypeZod.options.map((option) => (
+													{availableOptions.map((option) => (
 														<SelectItem key={option} value={option}>
 															{feedbackLabels[option]}
 														</SelectItem>

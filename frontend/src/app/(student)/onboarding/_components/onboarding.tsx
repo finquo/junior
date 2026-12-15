@@ -19,11 +19,11 @@ import {
 } from "../../_components/timeline";
 import { ClassForm } from "./class-form";
 import { NameForm } from "./name-form";
-import { SettingsForm } from "./settings-form";
 
 type StudentData = NonNullable<API_Returns["student"]["get"]>;
 
-const steps = ["Welcome", "Name", "Class", "Settings", "Start"] as const;
+// "Settings" step is hidden for now.
+const steps = ["Welcome", "Name", "Class", "Start"] as const;
 const lastStep = steps.length - 1;
 const formId = "onboarding-step";
 
@@ -116,9 +116,6 @@ export function Onboarding({ student }: { student: StudentData }) {
 					<ClassForm id={formId} student={student} onDone={advance} />
 				</TabsContent>
 				<TabsContent value={3}>
-					<SettingsForm id={formId} student={student} onDone={advance} />
-				</TabsContent>
-				<TabsContent value={4}>
 					<Card variant="main">
 						<CardHeader>
 							<CardTitle className="text-2xl">

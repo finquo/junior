@@ -18,17 +18,11 @@ import { api, refetchAPIs } from "@/hooks/api";
 import { authClient, useAuth } from "@/hooks/auth";
 import type { API_Returns } from "@/lib/api";
 import type { GetFormZod } from "@/lib/utils";
-import {
-	AvatarUpload,
-	uploadProfileImage,
-} from "../../_components/avatar-upload";
 
 type StudentData = NonNullable<API_Returns["student"]["get"]>;
 
 const nameSchema = SelectStudentSchema.pick({ age: true }).extend({
 	name: z.string().trim().min(1, "Name cannot be empty"),
-	/** Newly picked picture; `null` keeps the current one. */
-	avatar: z.instanceof(File).nullable(),
 });
 
 type NameValues = z.infer<typeof nameSchema>;
@@ -49,12 +43,10 @@ export function NameForm({
 		api.student.update.mutationOptions(),
 	);
 
-	// Name lives on the auth user, age on the student row, picture in the bucket.
+	// Name lives on the auth user, age on the student row.
 	const { mutateAsync, isPending } = useMutation({
 		mutationKey: ["onboarding", "name"],
 		mutationFn: async (value: NameValues) => {
-			if (value.avatar) await uploadProfileImage(value.avatar);
-
 			const name = value.name.trim();
 			if (name !== user?.name) {
 				const { error } = await authClient.updateUser({ name });
@@ -85,7 +77,6 @@ export function NameForm({
 		defaultValues: {
 			name: user?.name ?? undefined,
 			age: student.age ?? null,
-			avatar: null,
 		} as NameValues,
 		validators: {
 			onSubmit: nameSchema as GetFormZod<typeof nameSchema>,
@@ -107,24 +98,10 @@ export function NameForm({
 			<Card>
 				<CardHeader>
 					<CardTitle>Tell us about you</CardTitle>
-					<CardDescription>
-						Add a picture, and check your name and age.
-					</CardDescription>
+					<CardDescription>Check your name and age.</CardDescription>
 				</CardHeader>
 				<CardContent>
 					<FieldGroup>
-						<form.Field
-							name="avatar"
-							children={(field) => (
-								<Field>
-									<AvatarUpload
-										defaultAvatar={user?.image ?? undefined}
-										onFileChange={(_, file) => field.handleChange(file)}
-									/>
-								</Field>
-							)}
-						/>
-
 						<form.Field
 							name="name"
 							children={(field) => {

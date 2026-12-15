@@ -4,6 +4,7 @@ import { user } from "./auth";
 
 export const feedbackTypes = [
 	"join",
+	"course",
 	"dashboard",
 	"media",
 	"bug",

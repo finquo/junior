@@ -22,6 +22,7 @@ import {
 	CheckCircle2,
 	Clock,
 	Loader2Icon,
+	MailCheck,
 	XCircle,
 } from "lucide-react";
 import Link from "next/link";
@@ -141,7 +142,7 @@ function Status({
 							icon: <CheckCircle2 className="size-5" />,
 							title: "You are enrolled",
 							description:
-								"Your payment is confirmed and your course is ready. Credentials will also be shared on your WhatsApp & email.",
+								"Your payment is confirmed and your course is ready.",
 						}
 					: order.status === "failed" || order.status === "expired"
 						? {
@@ -193,6 +194,18 @@ function Status({
 				return (
 					<>
 						<StatusItem {...status} />
+						{order.fulfilled && (
+							<Item variant="amber">
+								<ItemMedia>
+									<MailCheck className="size-5" />
+								</ItemMedia>
+								<ItemContent>
+									<ItemTitle>
+										Credentials are shared via WhatsApp and email
+									</ItemTitle>
+								</ItemContent>
+							</Item>
+						)}
 						{action && <div className="flex justify-end">{action}</div>}
 					</>
 				);

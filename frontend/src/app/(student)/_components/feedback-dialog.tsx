@@ -1,7 +1,7 @@
 "use client";
 
 import { useForm } from "@tanstack/react-form";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { FeedbackTypeZod, InsertFeedbackSchema } from "backend/db";
 import { Button } from "design/ui/button";
 import {
@@ -41,17 +41,13 @@ type FeedbackType = z.infer<typeof feedbackSchema>["type"];
 const feedbackLabels: Record<(typeof FeedbackTypeZod.options)[number], string> =
 	{
 		join: "About calls",
+		course: "About courses and videos",
 		dashboard: "Dashboard or Pages",
 		media: "Audio or Video",
 		bug: "Bug or Error",
 		confusion: "Something is unclear",
 		suggestion: "Suggestions & Recommendations",
 	};
-
-const feedbackItems = FeedbackTypeZod.options.map((option) => ({
-	value: option,
-	label: feedbackLabels[option],
-}));
 
 export function FeedbackDialog({
 	type,
@@ -64,6 +60,34 @@ export function FeedbackDialog({
 }) {
 	const { data: user } = useAuth();
 	const [open, setOpen] = useState(false);
+	const isStudent = user?.role === "student";
+
+	const { data: program, isPending: isProgramPending } = useQuery({
+		...api.student.getProgram.queryOptions(),
+		enabled: isStudent,
+	});
+	const { data: courses = [], isPending: isCoursesPending } = useQuery({
+		...api.student.getCourses.queryOptions(),
+		enabled: isStudent,
+	});
+
+	const hasProgram = Boolean(program);
+	const hasCourses = courses.length > 0;
+	const availableOptions = FeedbackTypeZod.options.filter((option) => {
+		if (option === "join" && isStudent && !hasProgram) {
+			return isProgramPending && type === "join";
+		}
+		if (option === "course") {
+			return (
+				isStudent && (hasCourses || (isCoursesPending && type === "course"))
+			);
+		}
+		return true;
+	});
+	const feedbackItems = availableOptions.map((option) => ({
+		value: option,
+		label: feedbackLabels[option],
+	}));
 
 	const addFeedback = useMutation(
 		api.feedback.addFeedback.mutationOptions({
@@ -98,7 +122,12 @@ export function FeedbackDialog({
 
 	function handleOpenChange(next: boolean) {
 		setOpen(next);
-		if (next) form.reset({ type });
+		if (next) {
+			const defaultType = availableOptions.includes(type)
+				? type
+				: (availableOptions[0] ?? "dashboard");
+			form.reset({ type: defaultType });
+		}
 	}
 
 	const submitIcon = addFeedback.isPending ? <Spinner /> : <CheckIcon />;
