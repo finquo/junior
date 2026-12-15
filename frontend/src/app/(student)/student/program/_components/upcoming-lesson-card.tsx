@@ -414,14 +414,60 @@ function JoinButton({ slot, now }: { slot: SlotRecord; now: number }) {
 	);
 }
 
+const UNSCHEDULED_STATUS_LABELS: Record<
+	Exclude<ScheduleRow["source"], "slot" | null> | "unset",
+	string
+> = {
+	rescheduled: "Preferred Time",
+	projected: "Based on a 1 week gap",
+	unset: "Pending First Schedule",
+};
+
 function UnscheduledStatusBadge({ source }: { source: ScheduleRow["source"] }) {
-	if (source === "rescheduled") {
-		return <Badge variant="amber">Preferred</Badge>;
-	}
-	if (source === "projected") {
-		return <Badge variant="neutral">Estimated</Badge>;
-	}
-	return <Badge variant="neutral">Not set</Badge>;
+	if (source === "slot") return null;
+	const key = source ?? "unset";
+	const variant = source === "rescheduled" ? "amber" : "neutral";
+	return <Badge variant={variant}>{UNSCHEDULED_STATUS_LABELS[key]}</Badge>;
+}
+
+function TimingTooltip({
+	slot,
+	source,
+	dateValue,
+	now,
+	children,
+}: {
+	slot: SlotRecord | null;
+	source: ScheduleRow["source"];
+	dateValue: Date | null;
+	now: number;
+	children: React.ReactElement;
+}) {
+	const targetDate = slot ? new Date(slot.startTime) : dateValue;
+	const relative = targetDate
+		? targetDate.getTime() > now
+			? `in ${getRelateTime(targetDate, true)}`
+			: `${getRelateTime(targetDate)} ago`
+		: null;
+	const reason = slot
+		? "Confirmed class slot scheduled with your teacher."
+		: source === "rescheduled"
+			? "Your preferred date and time suggested to your scheduler."
+			: source === "projected"
+				? "Estimated 1 week after your previous lesson or program start date."
+				: "Estimated once your program start date or previous class is scheduled.";
+
+	return (
+		<TooltipProvider>
+			<Tooltip>
+				<TooltipTrigger render={children} />
+				<TooltipContent className="max-w-xs text-left">
+					{relative && <div className="font-heading">{relative}</div>}
+					<div className="text-xs opacity-90">{reason}</div>
+				</TooltipContent>
+			</Tooltip>
+		</TooltipProvider>
+	);
 }
 
 type LessonFilter = "all" | "past" | "current" | "upcoming";
@@ -581,15 +627,22 @@ export function UpcomingLessonCard({ rows }: { rows: ScheduleRow[] }) {
 															{item.lesson.description}
 														</ItemDescription>
 													)}
-													<ItemDescription>
-														{slot
-															? scheduled
-																? `${slotTime(slot)} (in ${getRelateTime(new Date(slot.startTime), true)})`
-																: slotTime(slot)
-															: dateValue
-																? format(dateValue, "EEE, MMM d, yyyy · p")
-																: "Date not set"}
-													</ItemDescription>
+													<TimingTooltip
+														slot={slot}
+														source={item.source}
+														dateValue={dateValue}
+														now={now}
+													>
+														<ItemDescription className="w-fit cursor-help">
+															{slot
+																? scheduled
+																	? `${slotTime(slot)} (in ${getRelateTime(new Date(slot.startTime), true)})`
+																	: slotTime(slot)
+																: dateValue
+																	? format(dateValue, "EEE, MMM d, yyyy · p")
+																	: "Date not set"}
+														</ItemDescription>
+													</TimingTooltip>
 													<div className="mt-1 flex flex-wrap gap-1.5">
 														{slot ? (
 															<Badge variant={past ? "main" : "neutral"}>
@@ -681,10 +734,10 @@ export function UpcomingLessonCard({ rows }: { rows: ScheduleRow[] }) {
 								</ItemGroup>
 
 								<div className="hidden md:block">
-									<Table>
+									<Table className="table-fixed">
 										<TableHeader>
 											<TableRow>
-												<TableHead>Lesson</TableHead>
+												<TableHead className="w-2/5">Lesson</TableHead>
 												<TableHead className="text-center">Timing</TableHead>
 												<TableHead className="text-right">Actions</TableHead>
 											</TableRow>
@@ -706,61 +759,75 @@ export function UpcomingLessonCard({ rows }: { rows: ScheduleRow[] }) {
 																	{i + 1}. {item.lesson.name}
 																</span>
 																{item.lesson.description && (
-																	<span className="text-foreground/70 text-xs">
+																	<span className="wrap-break-word text-foreground/70 text-xs">
 																		{item.lesson.description}
 																	</span>
 																)}
-																<div className="flex flex-wrap gap-1.5">
-																	{slot ? (
-																		<Badge variant={past ? "main" : "neutral"}>
-																			{slotLabel[slot.status]}
-																		</Badge>
-																	) : (
-																		<UnscheduledStatusBadge
-																			source={item.source}
-																		/>
-																	)}
-																	{item.outOfOrder && <OutOfOrderWarning />}
-																</div>
+																{(slot || item.outOfOrder) && (
+																	<div className="flex flex-wrap gap-1.5">
+																		{slot && (
+																			<Badge
+																				variant={past ? "main" : "neutral"}
+																			>
+																				{slotLabel[slot.status]}
+																			</Badge>
+																		)}
+																		{item.outOfOrder && <OutOfOrderWarning />}
+																	</div>
+																)}
 																<PreviousSlotsToggle
 																	slots={item.previousSlots}
 																/>
 															</div>
 														</TableCell>
 														<TableCell className="text-center">
-															{slot ? (
-																<div className="flex flex-col gap-0.5">
-																	<span className="text-sm">
-																		{format(
-																			new Date(slot.startTime),
-																			"EEE, MMM d, yyyy",
-																		)}
-																	</span>
-																	<span className="text-foreground/70 text-xs">
-																		{`${format(new Date(slot.startTime), "p")} - ${format(new Date(slot.expectedEndTime), "p")}`}
-																	</span>
-																	{scheduled && (
-																		<span className="text-foreground/70 text-xs">
-																			in{" "}
-																			{getRelateTime(
-																				new Date(slot.startTime),
-																				true,
+															<TimingTooltip
+																slot={slot}
+																source={item.source}
+																dateValue={dateValue}
+																now={now}
+															>
+																<div className="flex flex-col items-center gap-1">
+																	{slot ? (
+																		<>
+																			<span className="text-sm">
+																				{format(
+																					new Date(slot.startTime),
+																					"EEE, MMM d, yyyy",
+																				)}
+																			</span>
+																			<span className="text-foreground/70 text-xs">
+																				{`${format(new Date(slot.startTime), "p")} - ${format(new Date(slot.expectedEndTime), "p")}`}
+																			</span>
+																			{scheduled && (
+																				<span className="text-foreground/70 text-xs">
+																					in{" "}
+																					{getRelateTime(
+																						new Date(slot.startTime),
+																						true,
+																					)}
+																				</span>
 																			)}
-																		</span>
+																		</>
+																	) : dateValue ? (
+																		<>
+																			<span className="text-sm">
+																				{format(dateValue, "EEE, MMM d, yyyy")}
+																			</span>
+																			<span className="text-foreground/70 text-xs">
+																				{format(dateValue, "p")}
+																			</span>
+																		</>
+																	) : (
+																		<span className="text-sm">—</span>
+																	)}
+																	{!slot && (
+																		<UnscheduledStatusBadge
+																			source={item.source}
+																		/>
 																	)}
 																</div>
-															) : dateValue ? (
-																<div className="flex flex-col gap-0.5">
-																	<span className="text-sm">
-																		{format(dateValue, "EEE, MMM d, yyyy")}
-																	</span>
-																	<span className="text-foreground/70 text-xs">
-																		{format(dateValue, "p")}
-																	</span>
-																</div>
-															) : (
-																<span className="text-sm">—</span>
-															)}
+															</TimingTooltip>
 														</TableCell>
 														<TableCell className="text-right">
 															<div className="flex flex-row flex-wrap justify-end gap-2">

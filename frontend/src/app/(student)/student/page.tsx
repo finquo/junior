@@ -126,9 +126,7 @@ function HomeWithProgram() {
 	return (
 		<LoadQuery
 			label="Program"
-			api={api.student.getProgram.queryOptions({
-				enabled: false,
-			})}
+			api={api.student.getProgram.queryOptions()}
 			empty={() => <WelcomeCard />}
 			error={() => <WelcomeCard />}
 			errorWrapper={(c) => (
