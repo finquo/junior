@@ -71,17 +71,10 @@ import { QuizResultsDialog } from "./quiz-results-dialog";
 type SlotRecord = API_Returns["student"]["getSlots"][number];
 type LessonData = NonNullable<API_Returns["common"]["getLesson"]>;
 
-const JOIN_WINDOW_MS = 10 * 60 * 1000;
+export const JOIN_WINDOW_MS = 10 * 60 * 1000;
 
-function slotTime(slot: SlotRecord) {
+export function slotTime(slot: SlotRecord) {
 	return `${format(new Date(slot.startTime), "EEE, MMM d · p")} - ${format(new Date(slot.expectedEndTime), "p")}`;
-}
-
-function slotRelativeTime(startTime: Date | string) {
-	const start = new Date(startTime);
-	return start.getTime() > Date.now()
-		? `in ${getRelateTime(start, true)}`
-		: `${getRelateTime(start)} ago`;
 }
 
 function LessonDetails({ lessonId }: { lessonId: string }) {
@@ -113,7 +106,7 @@ function LessonDetails({ lessonId }: { lessonId: string }) {
 	);
 }
 
-function SlotDetailsDialog({
+export function SlotDetailsDialog({
 	slot,
 	showJoin = true,
 	children,
@@ -122,7 +115,11 @@ function SlotDetailsDialog({
 	showJoin?: boolean;
 	children: React.ReactElement;
 }) {
-	const relative = slotRelativeTime(slot.startTime);
+	const start = new Date(slot.startTime);
+	const relative =
+		start.getTime() > Date.now()
+			? `in ${getRelateTime(start, true)}`
+			: `${getRelateTime(start)} ago`;
 	const canReschedule = slot.status !== "request_reschedule";
 
 	return (
@@ -252,7 +249,10 @@ export function RescheduleDialog({
 	const { mutate, isPending } = useMutation(
 		api.student.requestReschedule.mutationOptions({
 			onSuccess: async () => {
-				await refetchAPIs([api.student.getSlots.queryKey()]);
+				await refetchAPIs([
+					api.student.getSlots.queryKey(),
+					api.student.getProgramSchedule.queryKey(),
+				]);
 				toast.add({
 					title: "Reschedule requested",
 					description: "Your teacher will be notified.",
@@ -301,16 +301,26 @@ export function RescheduleDialog({
 	);
 }
 
-function RateSlotDialog({
+export function RateSlotDialog({
 	slotId,
+	initialRating,
 	children,
 }: {
 	slotId: string;
+	initialRating?: number | null;
 	children: React.ReactElement;
 }) {
 	const [open, setOpen] = useState(false);
-	const [selected, setSelected] = useState(0);
+	const [selected, setSelected] = useState(initialRating ?? 0);
 	const [hovered, setHovered] = useState(0);
+
+	const handleOpenChange = (nextOpen: boolean) => {
+		if (nextOpen) {
+			setSelected(initialRating ?? 0);
+			setHovered(0);
+		}
+		setOpen(nextOpen);
+	};
 
 	const { mutate, isPending } = useMutation(
 		api.student.rateSlot.mutationOptions({
@@ -318,6 +328,7 @@ function RateSlotDialog({
 				await refetchAPIs([
 					api.student.getSlots.queryKey(),
 					api.student.getSlot.queryKey({ input: { id: slotId } }),
+					api.student.getProgramSchedule.queryKey(),
 				]);
 				toast.add({
 					title: "Thanks for rating your class",
@@ -337,7 +348,7 @@ function RateSlotDialog({
 	const activeStars = hovered || selected;
 
 	return (
-		<Dialog open={open} onOpenChange={setOpen}>
+		<Dialog open={open} onOpenChange={handleOpenChange}>
 			<DialogTrigger render={children} />
 			<DialogContent>
 				<DialogHeader>
@@ -378,7 +389,7 @@ function RateSlotDialog({
 				</div>
 				<DialogFooter className="gap-2">
 					<FeedbackDialog type="join" reference={`slot:${slotId}`}>
-						<Button size="sm" variant="neutral" className="me-auto">
+						<Button size="sm" variant="neutral" className="md:me-auto">
 							<MessageSquarePlusIcon />
 							Written feedback
 						</Button>
@@ -452,7 +463,11 @@ export function PastSlotItem({ slot }: { slot: SlotRecord }) {
 function CurrentSlotItem({ slot }: { slot: SlotRecord }) {
 	const canJoin =
 		Date.now() >= new Date(slot.startTime).getTime() - JOIN_WINDOW_MS;
-	const relative = slotRelativeTime(slot.startTime);
+	const start = new Date(slot.startTime);
+	const relative =
+		start.getTime() > Date.now()
+			? `in ${getRelateTime(start, true)}`
+			: `${getRelateTime(start)} ago`;
 
 	return (
 		<Item orientation="horizontal">
@@ -549,7 +564,7 @@ function PastClassesDialog({
 	);
 }
 
-function isPastSlot(slot: SlotRecord, now: number) {
+export function isPastSlot(slot: SlotRecord, now: number) {
 	if (slot.status === "attended") return true;
 	if (slot.status === "request_reschedule") {
 		const endedAt = new Date(slot.endTime ?? slot.expectedEndTime).getTime();

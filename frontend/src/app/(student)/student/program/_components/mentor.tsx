@@ -141,9 +141,7 @@ function MentorItem({ mentor }: { mentor: MentorData }) {
 			</ItemMedia>
 			<ItemContent>
 				<ItemTitle className="capitalize">{mentor.name}</ItemTitle>
-				<ItemDescription>
-					Stuck on something? Your mentor is here to help you.
-				</ItemDescription>
+				<ItemDescription>Your mentor is here to help you.</ItemDescription>
 				{languages.length > 0 ? (
 					<BadgeGroup>
 						{languages.map((language) => (

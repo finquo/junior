@@ -2,6 +2,7 @@ import {
 	and,
 	asc,
 	count,
+	desc,
 	eq,
 	gte,
 	inArray,
@@ -10,7 +11,8 @@ import {
 	sql,
 } from "drizzle-orm";
 import z from "zod";
-import { getUtcDay } from "@/config/gamification";
+import { getUtcDay, pointActions } from "@/config/gamification";
+import { projectLessonSchedule } from "@/config/program";
 import { schema } from "@/db";
 import { UpdateStudentSchema } from "@/db/zod";
 import { db } from "@/services";
@@ -164,24 +166,15 @@ export const studentRouter = {
 						and(
 							eq(schema.slot.id, input.id),
 							eq(schema.slot.studentId, context.user.id),
-							isNull(schema.slot.rating),
 						),
 					)
 					.returning(),
 			);
 
-			if (updated && updated.length > 0) return updated[0];
-
-			const existing = await tryAPI(
-				"db-student-rate-slot-check",
-				db.query.slot.findFirst({
-					where: { id: input.id, studentId: context.user.id },
-					columns: { id: true, rating: true },
-				}),
-			);
-
-			if (!existing) throw getError("NOT_FOUND", "Slot not found");
-			throw getError("BAD_REQUEST", "You have already rated this class");
+			if (!updated || updated.length === 0) {
+				throw getError("NOT_FOUND", "Slot not found");
+			}
+			return updated[0];
 		}),
 	requestReschedule: studentProcedure
 		.input(z.object({ id: z.string() }))
@@ -323,6 +316,138 @@ export const studentRouter = {
 				attended: attended.has(lesson.id),
 			}),
 		);
+	}),
+	getProgramSchedule: studentProcedure.handler(async ({ context }) => {
+		if (!context?.data?.program) return null;
+
+		const [program, slots, answerRows] = await Promise.all([
+			tryAPI(
+				"db-student-program-schedule-program",
+				db.query.program.findFirst({
+					where: { id: context.data.program },
+					columns: {
+						id: true,
+						name: true,
+						description: true,
+						materials: true,
+						lessons: true,
+					},
+					with: {
+						lessonList: true,
+					},
+				}),
+			),
+			getAPI(
+				"db-student-program-schedule-slots",
+				db
+					.select()
+					.from(schema.slot)
+					.where(eq(schema.slot.studentId, context.user.id))
+					.orderBy(desc(schema.slot.startTime)),
+				[],
+			),
+			getAPI(
+				"db-student-program-schedule-answers",
+				db
+					.select({
+						lessonId: schema.lessonAnwser.lessonId,
+						status: schema.lessonAnwser.status,
+						answer: schema.lessonAnwser.answer,
+					})
+					.from(schema.lessonAnwser)
+					.where(eq(schema.lessonAnwser.studentId, context.user.id)),
+				[],
+			),
+		]);
+
+		if (!program) return null;
+
+		const attended = new Set([
+			...(context.data.attendedLessons ?? []),
+			...slots
+				.filter((slot) => slot.status === "attended")
+				.map((slot) => slot.lessonId),
+		]);
+
+		const slotsByLesson = new Map<string, typeof slots>();
+		for (const slot of slots) {
+			const list = slotsByLesson.get(slot.lessonId);
+			if (list) list.push(slot);
+			else slotsByLesson.set(slot.lessonId, [slot]);
+		}
+
+		const quizStatsByLesson = new Map<
+			string,
+			{ answeredCount: number; correctCount: number }
+		>();
+		for (const row of answerRows) {
+			if (!row.answer) continue;
+			const current = quizStatsByLesson.get(row.lessonId) ?? {
+				answeredCount: 0,
+				correctCount: 0,
+			};
+			current.answeredCount += 1;
+			if (row.status === "correct") {
+				current.correctCount += 1;
+			}
+			quizStatsByLesson.set(row.lessonId, current);
+		}
+
+		const orderedLessons = orderLessons(
+			program.lessonList ?? [],
+			program.lessons ?? [],
+		);
+
+		const projected = projectLessonSchedule({
+			lessons: orderedLessons,
+			startAt: context.data.startAt,
+			slots,
+			rescheduled: context.data.rescheduled ?? [],
+		});
+
+		const rows = projected.map((item) => {
+			const lessonSlots = slotsByLesson.get(item.lesson.id) ?? [];
+			const totalQuestions = item.lesson.quiz?.length ?? 0;
+			const stats = quizStatsByLesson.get(item.lesson.id) ?? {
+				answeredCount: 0,
+				correctCount: 0,
+			};
+			const pointsPerCorrect = pointActions.lessonQuizCorrect.points;
+
+			return {
+				lesson: {
+					id: item.lesson.id,
+					name: item.lesson.name,
+					description: item.lesson.description,
+					language: item.lesson.language,
+					position: item.position,
+					attended: attended.has(item.lesson.id),
+				},
+				date: item.date,
+				source: item.source,
+				outOfOrder: item.outOfOrder,
+				latestSlot: lessonSlots[0] ?? null,
+				previousSlots: lessonSlots.slice(1),
+				quiz: {
+					totalQuestions,
+					answeredCount: stats.answeredCount,
+					correctCount: stats.correctCount,
+					earnedPoints: stats.correctCount * pointsPerCorrect,
+					totalPoints: totalQuestions * pointsPerCorrect,
+				},
+			};
+		});
+
+		return {
+			program: {
+				id: program.id,
+				name: program.name,
+				description: program.description,
+				materials: program.materials,
+				lessons: program.lessons,
+			},
+			rows,
+		};
 	}),
 	getCourses: studentProcedure.handler(async ({ context }) => {
 		const enrollments = await getAPI(

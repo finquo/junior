@@ -99,6 +99,7 @@ function SlotQuizForm({
 			onSuccess: () => {
 				void refetchAPIs([
 					api.student.getSlotQuizResults.queryKey({ input: { slotId } }),
+					api.student.getProgramSchedule.queryKey(),
 					api.student.get.queryKey(),
 					api.student.getActivity.queryKey({ input: { days: 1 } }),
 					api.student.getActivity.queryKey({ input: { days: 365 } }),
@@ -173,7 +174,7 @@ function SlotQuizForm({
 				</div>
 			</ScrollArea>
 			<div className="flex gap-2">
-				{onCancel ? (
+				{onCancel && (
 					<Button
 						type="button"
 						variant="neutral"
@@ -182,7 +183,7 @@ function SlotQuizForm({
 					>
 						Back to results
 					</Button>
-				) : null}
+				)}
 				<Button
 					type="submit"
 					variant="amber"
