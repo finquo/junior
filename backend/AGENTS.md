@@ -57,6 +57,8 @@ The two groups are a deliberate split, not duplicates:
 
 - Return the whole table row (`...video`) from procedures instead of picking columns one by one, so a new column reaches the frontend without an API edit. Strip only secrets (for example quiz answers).
 - Put configurable business defaults and duration/lookup helpers (such as course expiry plans and default purchase expiry) in `src/config/` rather than inline in handlers or fulfilment logic, so they are easy to find and edit in one place.
+- Don't write manual `try/catch` blocks just to log errors; use `tryAPI` / `getAPI` (or `triedAsync` from `utils`) so error logging and future observability stay centralized.
+- Keep data transformations (such as turning `credentials` into a `loginLink`) inside the template or sender that consumes them; callers should only pass the raw data so there is a single source of truth.
 
 ## Scripts (`script/`)
 

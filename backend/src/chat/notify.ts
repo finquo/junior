@@ -1,4 +1,6 @@
+import { tryAPI } from "utils";
 import { NotificationTemplate } from "./template/notification";
+import { PurchaseTemplate } from "./template/purchase";
 
 type SlotNotification = {
 	startTime: Date;
@@ -96,27 +98,26 @@ export const notifyPurchase = async ({
 	phoneNumber,
 	courses,
 	amount,
-	loginLink,
 	credentials,
 }: {
 	name: string;
 	phoneNumber: string;
 	courses: string[];
 	amount: string;
-	loginLink: string;
 	credentials?: { email: string; password: string };
 }) => {
-	const account = credentials
-		? ` Your account is ready. Start learning: ${loginLink}. Email: ${credentials.email}, Password: ${credentials.password}. A copy of these credentials will also be shared on Email.`
-		: ` Start learning: ${loginLink}`;
+	const number = phoneNumber?.replace(/\D/g, "");
+	if (!number) return;
 
-	await sendAll([
-		{
-			number: phoneNumber,
-			title: "Purchase confirmed",
-			message: `we received your payment of ${amount} for ${courses.join(", ")}.${account}`,
-		},
-	]);
+	await tryAPI(
+		"notify-purchase",
+		PurchaseTemplate(number, {
+			name,
+			amount,
+			courses,
+			credentials,
+		}),
+	);
 };
 
 export const notifySlotSummary = async ({

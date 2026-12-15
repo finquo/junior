@@ -1,3 +1,4 @@
+import { buildLoginLink } from "../email";
 import { whatsappAdapter } from "../whatsapp";
 import { bodyComponent } from "./components";
 
@@ -22,17 +23,16 @@ export const PurchaseTemplate = async (
 		name,
 		amount,
 		courses,
-		loginLink,
 		credentials,
 	}: {
 		name: string;
 		amount: string;
 		courses: string[];
-		loginLink: string;
 		credentials?: { email: string; password: string };
 	},
 ) => {
 	const threadId = await whatsappAdapter.openDM(number);
+	const loginLink = buildLoginLink(credentials);
 
 	const accountInfo = credentials
 		? `Email: ${credentials.email} | Password: ${credentials.password} (Credentials have also been sent to your email.)`

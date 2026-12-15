@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import type { Context } from "hono";
 import { formatMoney, tryAPI } from "utils";
-import { buildLoginLink, sendPurchaseEmail } from "@/chat/email";
+import { sendPurchaseEmail } from "@/chat/email";
 import { notifyPurchase } from "@/chat/notify";
 import { schema } from "@/db";
 import { db } from "@/services";
@@ -62,7 +62,6 @@ const paymentSuccess = async (
 	const courseNames = (courses ?? []).map((course) => course.name);
 	const amount = formatMoney(bought.amount, bought.currency);
 	const credentials = password ? { email: bought.email, password } : undefined;
-	const loginLink = buildLoginLink(credentials);
 
 	await Promise.allSettled([
 		notifyPurchase({
@@ -70,7 +69,6 @@ const paymentSuccess = async (
 			phoneNumber: bought.phoneNumber,
 			courses: courseNames,
 			amount,
-			loginLink,
 			credentials,
 		}),
 		sendPurchaseEmail({
