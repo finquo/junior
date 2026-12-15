@@ -8,7 +8,7 @@ import {
 } from "@/config/gamification";
 import { schema } from "@/db";
 import { db } from "@/services";
-import { tryAPI } from "../procedure";
+import { getAPI, tryAPI } from "../procedure";
 
 export async function recordWatchSeconds(studentId: string, seconds: number) {
 	const day = getUtcDay();
@@ -90,6 +90,26 @@ export async function recordPauseTry(studentId: string) {
 	);
 }
 
+export async function recordClassAttended(studentId: string) {
+	const day = getUtcDay();
+
+	return await tryAPI(
+		"db-student-daily-classes-attended",
+		db
+			.insert(schema.studentDailyActivity)
+			.values({ studentId, day, classesAttended: 1 })
+			.onConflictDoUpdate({
+				target: [
+					schema.studentDailyActivity.studentId,
+					schema.studentDailyActivity.day,
+				],
+				set: {
+					classesAttended: sql`${schema.studentDailyActivity.classesAttended} + 1`,
+				},
+			}),
+	);
+}
+
 export async function awardPoints({
 	studentId,
 	action,
@@ -159,4 +179,66 @@ export async function awardPoints({
 			return entries;
 		}),
 	);
+}
+
+/** Awards class attendance points, records daily activity, and awards program completion if all lessons are attended. */
+export async function awardSlotAttended({
+	slotId,
+	studentId,
+}: {
+	slotId: string;
+	studentId: string;
+}) {
+	const entries = await awardPoints({
+		studentId,
+		action: "classAttended",
+		keys: [slotId],
+	});
+	if (entries && entries.length > 0) {
+		await recordClassAttended(studentId);
+	}
+
+	const student = await tryAPI(
+		"db-student-program-completion-student",
+		db.query.student.findFirst({
+			where: { id: studentId },
+			columns: { program: true, attendedLessons: true },
+		}),
+	);
+	if (!student?.program) return;
+
+	const program = await tryAPI(
+		"db-student-program-completion-program",
+		db.query.program.findFirst({
+			where: { id: student.program },
+			columns: { id: true, lessons: true },
+		}),
+	);
+	if (!program || program.lessons.length === 0) return;
+
+	const attendedSlots = await getAPI(
+		"db-student-program-completion-slots",
+		db
+			.select({ lessonId: schema.slot.lessonId })
+			.from(schema.slot)
+			.where(
+				and(
+					eq(schema.slot.studentId, studentId),
+					eq(schema.slot.status, "attended"),
+				),
+			),
+		[],
+	);
+
+	const attended = new Set([
+		...(student.attendedLessons ?? []),
+		...attendedSlots.map((slot) => slot.lessonId),
+	]);
+	if (program.lessons.every((lessonId) => attended.has(lessonId))) {
+		await awardPoints({
+			studentId,
+			action: "programCompleted",
+			keys: [program.id],
+		});
+	}
 }

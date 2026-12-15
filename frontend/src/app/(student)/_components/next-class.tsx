@@ -40,7 +40,9 @@ export function NextClass({ slot }: { slot: SlotRecord | undefined }) {
 
 	const action =
 		slot.status === "attended" ? (
-			<RescheduleDialog slotId={slot.id} />
+			<RescheduleDialog slotId={slot.id}>
+				<Button variant="amber">Request reschedule</Button>
+			</RescheduleDialog>
 		) : (
 			<Button
 				nativeButton={false}

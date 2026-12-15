@@ -49,6 +49,18 @@ const chartConfig = {
 		label: "Pause & try",
 		color: "var(--chart-5)",
 	},
+	class_attended: {
+		label: "Classes attended",
+		color: "#16a34a",
+	},
+	lesson_quiz_correct: {
+		label: "Class quizzes",
+		color: "#ec4899",
+	},
+	program_completed: {
+		label: "Program completed",
+		color: "#ef4444",
+	},
 } satisfies ChartConfig;
 
 export function PointsBreakdown() {
@@ -78,8 +90,8 @@ export function PointsBreakdown() {
 					Where your points come from across learning activities.
 				</CardDescription>
 			</CardHeader>
-			<CardContent>
-				{data.length === 0 ? (
+			{data.length === 0 ? (
+				<CardContent>
 					<Empty>
 						<EmptyHeader>
 							<EmptyMedia variant="icon">
@@ -91,26 +103,26 @@ export function PointsBreakdown() {
 							</EmptyDescription>
 						</EmptyHeader>
 					</Empty>
-				) : (
-					<ChartContainer
-						config={chartConfig}
-						className="mx-auto aspect-square h-64"
-					>
-						<PieChart>
-							<ChartTooltip
-								cursor={false}
-								content={<ChartTooltipContent nameKey="key" />}
-							/>
-							<Pie data={data} dataKey="value" nameKey="key" innerRadius={48}>
-								{data.map((entry) => (
-									<Cell key={entry.key} fill={`var(--color-${entry.key})`} />
-								))}
-							</Pie>
-							<ChartLegend content={<ChartLegendContent nameKey="key" />} />
-						</PieChart>
-					</ChartContainer>
-				)}
-			</CardContent>
+				</CardContent>
+			) : (
+				<ChartContainer
+					config={chartConfig}
+					className="mx-auto h-64 max-w-full"
+				>
+					<PieChart>
+						<ChartTooltip
+							cursor={false}
+							content={<ChartTooltipContent nameKey="key" />}
+						/>
+						<Pie data={data} dataKey="value" nameKey="key" innerRadius={48}>
+							{data.map((entry) => (
+								<Cell key={entry.key} fill={`var(--color-${entry.key})`} />
+							))}
+						</Pie>
+						<ChartLegend content={<ChartLegendContent nameKey="key" />} />
+					</PieChart>
+				</ChartContainer>
+			)}
 		</Card>
 	);
 }

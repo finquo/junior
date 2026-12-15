@@ -91,6 +91,62 @@ export const studentRouter = {
 				}),
 			);
 		}),
+	getSlotQuizResults: studentProcedure
+		.input(z.object({ slotId: z.string() }))
+		.handler(async ({ context, input }) => {
+			const slot = await tryAPI(
+				"db-student-slot-quiz-slot",
+				db.query.slot.findFirst({
+					where: { id: input.slotId, studentId: context.user.id },
+					columns: { lessonId: true },
+				}),
+			);
+			if (!slot) throw getError("NOT_FOUND", "Slot not found");
+
+			const [lesson, rows] = await Promise.all([
+				tryAPI(
+					"db-student-slot-quiz-lesson",
+					db.query.lesson.findFirst({
+						where: { id: slot.lessonId },
+						columns: { quiz: true },
+					}),
+				),
+				getAPI(
+					"db-student-slot-quiz-answers",
+					db
+						.select()
+						.from(schema.lessonAnwser)
+						.where(
+							and(
+								eq(schema.lessonAnwser.studentId, context.user.id),
+								eq(schema.lessonAnwser.lessonId, slot.lessonId),
+							),
+						)
+						.orderBy(schema.lessonAnwser.createdAt),
+					[],
+				),
+			]);
+
+			const quiz = (lesson?.quiz ?? []).map(
+				({ anwser: _anwser, ...question }) => question,
+			);
+			const answers = rows.flatMap((row) =>
+				row.answer
+					? [
+							{
+								questionId: row.answer.questionId,
+								status: row.status,
+								answer: row.answer,
+							},
+						]
+					: [],
+			);
+
+			return {
+				quiz,
+				answers,
+			};
+		}),
 	rateSlot: studentProcedure
 		.input(
 			z.object({

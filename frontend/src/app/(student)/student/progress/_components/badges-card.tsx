@@ -22,9 +22,11 @@ import {
 	ClockIcon,
 	CrownIcon,
 	FlameIcon,
+	GraduationCapIcon,
 	ListChecksIcon,
 	MedalIcon,
 	StarIcon,
+	VideoIcon,
 	ZapIcon,
 } from "lucide-react";
 import { api } from "@/hooks/api";
@@ -35,6 +37,7 @@ type Facts = {
 	watchSeconds: number;
 	activeDays: number;
 	quizSubmits: number;
+	classesAttended: number;
 };
 
 type BadgeDefinition = {
@@ -43,6 +46,7 @@ type BadgeDefinition = {
 	requirement: string;
 	icon: LucideIcon;
 	variant: "amber" | "violet" | "orange" | "teal" | "main";
+	scope?: "course" | "program";
 	earned: (facts: Facts) => boolean;
 };
 
@@ -101,7 +105,35 @@ const badges: BadgeDefinition[] = [
 		requirement: "Watch 10 hours of video",
 		icon: ClockIcon,
 		variant: "violet",
+		scope: "course",
 		earned: ({ watchSeconds }) => watchSeconds >= 10 * 60 * 60,
+	},
+	{
+		id: "first-class",
+		label: "First class",
+		requirement: "Attend your first live class",
+		icon: VideoIcon,
+		variant: "teal",
+		scope: "program",
+		earned: ({ classesAttended }) => classesAttended >= 1,
+	},
+	{
+		id: "classes-5",
+		label: "5 classes",
+		requirement: "Attend 5 live classes",
+		icon: GraduationCapIcon,
+		variant: "amber",
+		scope: "program",
+		earned: ({ classesAttended }) => classesAttended >= 5,
+	},
+	{
+		id: "classes-10",
+		label: "10 classes",
+		requirement: "Attend 10 live classes",
+		icon: CrownIcon,
+		variant: "violet",
+		scope: "program",
+		earned: ({ classesAttended }) => classesAttended >= 10,
 	},
 	{
 		id: "quiz-10",
@@ -115,9 +147,21 @@ const badges: BadgeDefinition[] = [
 
 export function BadgesCard() {
 	const { data: student } = useQuery(api.student.get.queryOptions());
+	const { data: courses = [] } = useQuery(
+		api.student.getCourses.queryOptions(),
+	);
+	const { data: program } = useQuery(api.student.getProgram.queryOptions());
 	const { data: activity = [] } = useQuery(
 		api.student.getActivity.queryOptions({ input: { days: 365 } }),
 	);
+
+	const hasCourses = courses.length > 0;
+	const hasProgram = Boolean(program);
+	const visibleBadges = badges.filter((badge) => {
+		if (badge.scope === "course") return hasCourses;
+		if (badge.scope === "program") return hasProgram;
+		return true;
+	});
 
 	const facts = {
 		points: student?.points ?? 0,
@@ -128,24 +172,32 @@ export function BadgesCard() {
 				row.watchSeconds > 0 ||
 				row.videoClicks > 0 ||
 				row.quizSubmits > 0 ||
-				row.pauseTries > 0,
+				row.pauseTries > 0 ||
+				row.classesAttended > 0,
 		).length,
 		quizSubmits: activity.reduce((sum, row) => sum + row.quizSubmits, 0),
+		classesAttended: activity.reduce(
+			(sum, row) => sum + row.classesAttended,
+			0,
+		),
 	};
 
-	const earnedCount = badges.filter((badge) => badge.earned(facts)).length;
+	const earnedCount = visibleBadges.filter((badge) =>
+		badge.earned(facts),
+	).length;
 
 	return (
 		<Card>
 			<CardHeader>
 				<CardTitle>Badges</CardTitle>
 				<CardDescription>
-					{earnedCount} of {badges.length} badges earned from your activity.
+					{earnedCount} of {visibleBadges.length} badges earned from your
+					activity.
 				</CardDescription>
 			</CardHeader>
 			<CardContent>
 				<ItemGroup className="md:grid md:grid-cols-3">
-					{badges.map((badge) => {
+					{visibleBadges.map((badge) => {
 						const earned = badge.earned(facts);
 						const Icon = badge.icon;
 						return (

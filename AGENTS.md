@@ -22,6 +22,7 @@ Finquo ("junior") monorepo: Bun workspaces driven by Vite+ (`vp`). Frontend is N
 - Give small URL/helpers an optional path parameter instead of templating paths at each call site (e.g. `appOrigin(req.url, "/call/" + id)`).
 - When a value varies per environment (deploy origin, API URL, feature flags), present concrete options first — prefer configuring it through the existing env/Varlock setup over inventing runtime inference (host/header sniffing).
 - Think like a human collaborator: when several sensible designs exist, ask with tradeoffs and let the developer choose instead of silently picking one.
+- Never fetch an entire list just to look up one item by ID, and avoid chaining multiple waterfall queries in a component when one endpoint can return the needed data together; flag existing patterns like that instead of building on top of them.
 
 ## Agent guides
 

@@ -7,6 +7,7 @@ import {
 	publicProcedure,
 	tryAPI,
 } from "@/api/procedure";
+import { awardSlotAttended } from "@/api/routers/student-gamification";
 import { schema } from "@/db";
 import { db } from "@/services";
 import { MapRole } from "@/utils/role";
@@ -256,6 +257,10 @@ export const meetingRouter = {
 							})
 							.where(eq(schema.student.id, slotInfo.studentId)),
 					);
+					await awardSlotAttended({
+						slotId: input.id,
+						studentId: slotInfo.studentId,
+					});
 				}
 			}
 

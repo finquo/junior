@@ -98,27 +98,13 @@ export function QuizScoreCard({
 				variant={quiz.length === correct ? "main" : "main-muted"}
 				size="sm"
 			>
-				<AttachmentMedia variant="icon">
+				<AttachmentMedia variant="image">
 					<CircleCheckIcon />
 				</AttachmentMedia>
 				<AttachmentContent>
 					<AttachmentTitle>Correct answers</AttachmentTitle>
 					<AttachmentDescription>
 						{correct}/{quiz.length}
-					</AttachmentDescription>
-				</AttachmentContent>
-			</Attachment>
-			<Attachment
-				variant={earnedPoints === totalPoints ? "main" : "main-muted"}
-				size="sm"
-			>
-				<AttachmentMedia variant="icon">
-					<StarIcon />
-				</AttachmentMedia>
-				<AttachmentContent>
-					<AttachmentTitle>Points</AttachmentTitle>
-					<AttachmentDescription>
-						{earnedPoints}/{totalPoints}
 					</AttachmentDescription>
 				</AttachmentContent>
 				{onRetake && (
@@ -128,6 +114,20 @@ export function QuizScoreCard({
 						</Button>
 					</AttachmentActions>
 				)}
+			</Attachment>
+			<Attachment
+				variant={earnedPoints === totalPoints ? "main" : "main-muted"}
+				size="sm"
+			>
+				<AttachmentMedia variant="image">
+					<StarIcon />
+				</AttachmentMedia>
+				<AttachmentContent>
+					<AttachmentTitle>Points</AttachmentTitle>
+					<AttachmentDescription>
+						{earnedPoints}/{totalPoints}
+					</AttachmentDescription>
+				</AttachmentContent>
 			</Attachment>
 		</div>
 	);

@@ -2,6 +2,7 @@ import { and, eq, gt, inArray, lt, ne, sql } from "drizzle-orm";
 import { SwitchFunc } from "utils";
 import z from "zod";
 import { getAPI, getError, getRolesProcedure, tryAPI } from "@/api/procedure";
+import { awardSlotAttended } from "@/api/routers/student-gamification";
 import { notifySlotCreated, notifySlotUpdated } from "@/chat/notify";
 import { getAvailabilityForDay, getDaykey, periodZod } from "@/config/time";
 import { schema } from "@/db";
@@ -273,6 +274,10 @@ export const slotRouter = {
 						})
 						.where(eq(schema.student.id, slot.studentId)),
 				);
+				await awardSlotAttended({
+					slotId: slot.id,
+					studentId: slot.studentId,
+				});
 			}
 
 			if (!slot || !participantChanged) return updated;

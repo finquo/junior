@@ -122,7 +122,7 @@ export function QuizBreakdown() {
 				) : (
 					<ChartContainer
 						config={chartConfig}
-						className="mx-auto aspect-square h-64"
+						className="mx-auto h-64 max-w-full"
 					>
 						<PieChart>
 							<ChartTooltip

@@ -27,6 +27,10 @@ function formatWatchTime(seconds: number) {
 
 export function StudentStatsCard({ compact = false }: { compact?: boolean }) {
 	const { data: student } = useQuery(api.student.get.queryOptions());
+	const { data: courses = [] } = useQuery(
+		api.student.getCourses.queryOptions(),
+	);
+	const { data: program } = useQuery(api.student.getProgram.queryOptions());
 	const { data: activity = [] } = useQuery(
 		api.student.getActivity.queryOptions({ input: { days: 1 } }),
 	);
@@ -39,13 +43,24 @@ export function StudentStatsCard({ compact = false }: { compact?: boolean }) {
 	const watchSeconds = todayActivity?.watchSeconds ?? 0;
 	const videoClicks = todayActivity?.videoClicks ?? 0;
 	const quizSubmits = todayActivity?.quizSubmits ?? 0;
+	const classesAttended = todayActivity?.classesAttended ?? 0;
 	const videoLabel = videoClicks === 1 ? "video" : "videos";
 	const quizLabel = quizSubmits === 1 ? "quiz" : "quizzes";
+	const classLabel = classesAttended === 1 ? "class" : "classes";
+	const programOnly = courses.length === 0 && Boolean(program);
 	const streakTitle = streak === 0 ? "No streak yet" : `${streak} day streak`;
 	const streakDescription =
 		streak === 0
-			? "Start with one video or quiz."
+			? "Start with a class, video, or quiz."
 			: "Learn today to keep it going.";
+	const thirdTitle = programOnly
+		? `${classesAttended} ${classLabel} today`
+		: `${formatWatchTime(watchSeconds)} today`;
+	const thirdDescription = programOnly
+		? `${quizSubmits} ${quizLabel}`
+		: classesAttended > 0
+			? `${videoClicks} ${videoLabel} · ${classesAttended} ${classLabel} · ${quizSubmits} ${quizLabel}`
+			: `${videoClicks} ${videoLabel} · ${quizSubmits} ${quizLabel}`;
 
 	const pointsItem = (
 		<Item orientation="vertical" variant="neutral">
@@ -54,7 +69,7 @@ export function StudentStatsCard({ compact = false }: { compact?: boolean }) {
 			</ItemMedia>
 			<ItemContent>
 				<ItemTitle>{points.toLocaleString()} points</ItemTitle>
-				<ItemDescription>From videos and quizzes.</ItemDescription>
+				<ItemDescription>From classes, videos, and quizzes.</ItemDescription>
 			</ItemContent>
 		</Item>
 	);
@@ -75,10 +90,8 @@ export function StudentStatsCard({ compact = false }: { compact?: boolean }) {
 				<PlayIcon />
 			</ItemMedia>
 			<ItemContent>
-				<ItemTitle>{formatWatchTime(watchSeconds)} today</ItemTitle>
-				<ItemDescription>
-					{videoClicks} {videoLabel} · {quizSubmits} {quizLabel}
-				</ItemDescription>
+				<ItemTitle>{thirdTitle}</ItemTitle>
+				<ItemDescription>{thirdDescription}</ItemDescription>
 			</ItemContent>
 		</Item>
 	);
@@ -97,7 +110,7 @@ export function StudentStatsCard({ compact = false }: { compact?: boolean }) {
 			<CardHeader>
 				<CardTitle>Your progress</CardTitle>
 				<CardDescription>
-					Every video, quiz and try adds to your streak.
+					Every class, video, and quiz adds to your streak.
 				</CardDescription>
 			</CardHeader>
 			<CardContent>

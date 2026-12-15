@@ -7,6 +7,11 @@ import {
 	publicProcedure,
 	tryAPI,
 } from "@/api/procedure";
+import {
+	awardPoints,
+	recordQuizSubmit,
+} from "@/api/routers/student-gamification";
+import { getAutoAnswerStatus } from "./module";
 import { anwserZod, type Quiz, quizSubmitZod, quizZod } from "@/config/quiz";
 import { schema } from "@/db";
 import { db } from "@/services";
@@ -127,6 +132,7 @@ export const quizRouter = {
 				}),
 			);
 			const questions = lesson?.quiz ?? [];
+			const correctQuestionIds: string[] = [];
 
 			for (const item of input.answers) {
 				const question = questions.find((q) => q.id === item.questionId);
@@ -141,18 +147,7 @@ export const quizRouter = {
 				});
 
 				// options/choices are graded here; text stays "answered" for staff.
-				let status: "answered" | "correct" | "partially_correct" | "wrong" =
-					"answered";
-				if (question.type === "options" && answer.type === "options")
-					status = answer.anwser === question.anwser ? "correct" : "wrong";
-				if (question.type === "choices" && answer.type === "choices") {
-					const picked = new Set(answer.anwser);
-					const hits = question.anwser.filter((a) => picked.has(a)).length;
-					if (hits === 0) status = "wrong";
-					else if (hits === question.anwser.length && picked.size === hits)
-						status = "correct";
-					else status = "partially_correct";
-				}
+				const status = getAutoAnswerStatus(question, answer);
 
 				const existing = await tryAPI(
 					"db-core-quiz-submit-find",
@@ -191,6 +186,18 @@ export const quizRouter = {
 						}),
 					);
 				}
+				if (status === "correct") correctQuestionIds.push(item.questionId);
+			}
+
+			if (input.answers.length > 0) {
+				await recordQuizSubmit(context.user.id);
+			}
+			if (correctQuestionIds.length > 0) {
+				await awardPoints({
+					studentId: context.user.id,
+					action: "lessonQuizCorrect",
+					keys: correctQuestionIds.map((qId) => `${input.lessonId}:${qId}`),
+				});
 			}
 		}),
 	studentAnswers: getRolesProcedure(["teacher", "scheduler", "admin"])
@@ -229,7 +236,7 @@ export const quizRouter = {
 			}),
 		)
 		.handler(async ({ input }) => {
-			await tryAPI(
+			const updated = await tryAPI(
 				"db-core-quiz-grade-update",
 				db
 					.update(schema.lessonAnwser)
@@ -240,8 +247,17 @@ export const quizRouter = {
 							eq(schema.lessonAnwser.studentId, input.studentId),
 							eq(schema.lessonAnwser.lessonId, input.lessonId),
 						),
-					),
+					)
+					.returning({ answer: schema.lessonAnwser.answer }),
 			);
+			const questionId = updated?.[0]?.answer?.questionId;
+			if (input.status === "correct" && questionId) {
+				await awardPoints({
+					studentId: input.studentId,
+					action: "lessonQuizCorrect",
+					keys: [`${input.lessonId}:${questionId}`],
+				});
+			}
 		}),
 	retake: getRolesProcedure(["teacher", "scheduler", "admin"])
 		.input(

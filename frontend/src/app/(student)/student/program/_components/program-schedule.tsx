@@ -1,9 +1,10 @@
 ﻿"use client";
 
 import { useMutation } from "@tanstack/react-query";
-import { format, formatDistanceToNow } from "date-fns";
+import { format } from "date-fns";
 import { Badge } from "design/ui/badge";
 import { Button } from "design/ui/button";
+import { ButtonGroup } from "design/ui/button-group";
 import {
 	Card,
 	CardContent,
@@ -46,15 +47,18 @@ import {
 	BookOpenIcon,
 	CalendarClockIcon,
 	CalendarDaysIcon,
-	CircleCheckBigIcon,
 	ClockIcon,
+	EllipsisVerticalIcon,
+	MessageCircleIcon,
 	MessageSquarePlusIcon,
+	PhoneIcon,
 	StarIcon,
 	UserRoundIcon,
 	VideoIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { getRelateTime, getWhatsappLink } from "utils";
 import { api, refetchAPIs } from "@/hooks/api";
 import { FetchLesson } from "@/hooks/lesson";
 import { FetchUser } from "@/hooks/user";
@@ -67,69 +71,184 @@ import { QuizResultsDialog } from "./quiz-results-dialog";
 type SlotRecord = API_Returns["student"]["getSlots"][number];
 type LessonData = NonNullable<API_Returns["common"]["getLesson"]>;
 
+const JOIN_WINDOW_MS = 10 * 60 * 1000;
+
 function slotTime(slot: SlotRecord) {
 	return `${format(new Date(slot.startTime), "EEE, MMM d · p")} - ${format(new Date(slot.expectedEndTime), "p")}`;
 }
 
-function LessonDetailsDialog({ lessonId }: { lessonId: string }) {
+function slotRelativeTime(startTime: Date | string) {
+	const start = new Date(startTime);
+	return start.getTime() > Date.now()
+		? `in ${getRelateTime(start, true)}`
+		: `${getRelateTime(start)} ago`;
+}
+
+function LessonDetails({ lessonId }: { lessonId: string }) {
+	return (
+		<FetchLesson
+			id={lessonId}
+			isPending={<Skeleton className="h-24 w-full" />}
+			notFound={<ItemDescription>Lesson details not found.</ItemDescription>}
+		>
+			{(lesson: LessonData) => (
+				<Item variant={"main"}>
+					<ItemMedia variant="icon">
+						<BookOpenIcon />
+					</ItemMedia>
+					<ItemContent>
+						<ItemTitle>{lesson.name}</ItemTitle>
+						{lesson.description && (
+							<ItemDescription>{lesson.description}</ItemDescription>
+						)}
+
+						<ItemDescription>
+							{langFlag(lesson.language) ?? ""}{" "}
+							{langName(lesson.language) ?? lesson.language}
+						</ItemDescription>
+					</ItemContent>
+				</Item>
+			)}
+		</FetchLesson>
+	);
+}
+
+function SlotDetailsDialog({
+	slot,
+	showJoin = true,
+	children,
+}: {
+	slot: SlotRecord;
+	showJoin?: boolean;
+	children: React.ReactElement;
+}) {
+	const relative = slotRelativeTime(slot.startTime);
+	const canReschedule = slot.status !== "request_reschedule";
+
 	return (
 		<Dialog>
-			<DialogTrigger
-				render={<Badge variant="main" className="cursor-pointer" />}
-			>
-				Lesson
-			</DialogTrigger>
+			<DialogTrigger render={children} />
 			<DialogContent>
 				<DialogHeader>
-					<DialogTitle>Lesson details</DialogTitle>
-					<DialogDescription>
-						What this class lesson is about.
-					</DialogDescription>
+					<DialogTitle>Class details</DialogTitle>
 				</DialogHeader>
-				<FetchLesson
-					id={lessonId}
-					isPending={<Skeleton className="h-24 w-full" />}
-					notFound={
-						<ItemDescription>Lesson details not found.</ItemDescription>
-					}
-				>
-					{(lesson: LessonData) => (
-						<ItemGroup>
-							<Item>
-								<ItemMedia variant="icon">
-									<BookOpenIcon />
-								</ItemMedia>
+				<ItemGroup>
+					{slot.lessonId ? <LessonDetails lessonId={slot.lessonId} /> : null}
+					<Item variant={"neutral"}>
+						<ItemMedia variant="image">
+							<CalendarClockIcon />
+						</ItemMedia>
+						<ItemContent>
+							<ItemTitle>Time</ItemTitle>
+							<ItemDescription>
+								{`${slotTime(slot)} (${relative})`}
+							</ItemDescription>
+						</ItemContent>
+					</Item>
+					<Item variant={"neutral"}>
+						<ItemMedia variant="image">
+							<UserRoundIcon />
+						</ItemMedia>
+						<FetchUser
+							id={slot.teacherId}
+							isPending={
 								<ItemContent>
-									<ItemTitle>{lesson.name}</ItemTitle>
-									{lesson.description ? (
-										<ItemDescription>{lesson.description}</ItemDescription>
+									<ItemTitle>Teacher</ItemTitle>
+									<Skeleton className="h-4 w-32" />
+								</ItemContent>
+							}
+							notFound={
+								<ItemContent>
+									<ItemTitle>Teacher</ItemTitle>
+									<ItemDescription>Not picked yet</ItemDescription>
+								</ItemContent>
+							}
+						>
+							{(teacher) => (
+								<>
+									<ItemContent>
+										<ItemTitle>Teacher</ItemTitle>
+										<ItemDescription>{teacher.name}</ItemDescription>
+									</ItemContent>
+									{teacher.phoneNumber ? (
+										<ItemActions>
+											<ButtonGroup>
+												<Button
+													variant="teal"
+													size="icon-sm"
+													aria-label={`Call ${teacher.name}`}
+													nativeButton={false}
+													render={<a href={`tel:${teacher.phoneNumber}`} />}
+												>
+													<PhoneIcon />
+												</Button>
+												<Button
+													variant="teal"
+													size="icon-sm"
+													aria-label={`WhatsApp ${teacher.name}`}
+													nativeButton={false}
+													render={
+														<a
+															href={getWhatsappLink(teacher.phoneNumber)}
+															target="_blank"
+															rel="noopener noreferrer"
+														/>
+													}
+												>
+													<MessageCircleIcon />
+												</Button>
+											</ButtonGroup>
+										</ItemActions>
 									) : null}
-								</ItemContent>
-							</Item>
-							<Item>
-								<ItemMedia variant="icon">
-									<CalendarDaysIcon />
-								</ItemMedia>
-								<ItemContent>
-									<ItemTitle>Language</ItemTitle>
-									<ItemDescription>
-										{langFlag(lesson.language) ?? ""}{" "}
-										{langName(lesson.language) ?? lesson.language}
-									</ItemDescription>
-								</ItemContent>
-							</Item>
-						</ItemGroup>
-					)}
-				</FetchLesson>
-				<DialogFooter>
+								</>
+							)}
+						</FetchUser>
+					</Item>
+					<Item variant={"neutral"}>
+						<ItemMedia variant="image">
+							<ClockIcon />
+						</ItemMedia>
+						<ItemContent>
+							<ItemTitle>Status</ItemTitle>
+							<ItemDescription>{slotLabel[slot.status]}</ItemDescription>
+						</ItemContent>
+					</Item>
+				</ItemGroup>
+				<DialogFooter className="justify-between gap-2">
 					<DialogClose render={<Button variant="neutral" />}>Close</DialogClose>
+					{canReschedule ? (
+						<RescheduleDialog slotId={slot.id}>
+							<Button variant="amber">Request reschedule</Button>
+						</RescheduleDialog>
+					) : null}
+					{showJoin ? (
+						<Button
+							nativeButton={false}
+							render={
+								<Link
+									href={`/call/${slot.id}` as "/"}
+									target="_blank"
+									rel="noopener noreferrer"
+								/>
+							}
+						>
+							<VideoIcon />
+							Join class
+						</Button>
+					) : null}
 				</DialogFooter>
 			</DialogContent>
 		</Dialog>
 	);
 }
 
-export function RescheduleDialog({ slotId }: { slotId: string }) {
+export function RescheduleDialog({
+	slotId,
+	children,
+}: {
+	slotId: string;
+	children: React.ReactElement;
+}) {
 	const { mutate, isPending } = useMutation(
 		api.student.requestReschedule.mutationOptions({
 			onSuccess: async () => {
@@ -152,9 +271,7 @@ export function RescheduleDialog({ slotId }: { slotId: string }) {
 
 	return (
 		<Dialog>
-			<DialogTrigger render={<Button size="sm" variant="amber" />}>
-				Request reschedule
-			</DialogTrigger>
+			<DialogTrigger render={children} />
 			<DialogContent>
 				<DialogHeader>
 					<DialogTitle>Request reschedule?</DialogTitle>
@@ -184,95 +301,13 @@ export function RescheduleDialog({ slotId }: { slotId: string }) {
 	);
 }
 
-function SlotDetailsDialog({ slot }: { slot: SlotRecord }) {
-	const startsIn = formatDistanceToNow(new Date(slot.startTime), {
-		addSuffix: true,
-	});
-	const canReschedule = slot.status !== "request_reschedule";
-
-	return (
-		<Dialog>
-			<DialogTrigger render={<Button size="sm" />}>Details</DialogTrigger>
-			<DialogContent>
-				<DialogHeader>
-					<DialogTitle>Class details</DialogTitle>
-					<DialogDescription>Starts {startsIn}.</DialogDescription>
-				</DialogHeader>
-				<ItemGroup>
-					<Item variant={"neutral"}>
-						<ItemMedia variant="image">
-							<BookOpenIcon />
-						</ItemMedia>
-						<ItemContent>
-							<ItemTitle>Lesson</ItemTitle>
-							<FetchLesson
-								id={slot.lessonId}
-								isPending={<Skeleton className="h-4 w-32" />}
-								notFound={<ItemDescription>Lesson</ItemDescription>}
-							>
-								{(lesson: LessonData) => (
-									<ItemDescription>{lesson.name}</ItemDescription>
-								)}
-							</FetchLesson>
-						</ItemContent>
-					</Item>
-					<Item variant={"neutral"}>
-						<ItemMedia variant="image">
-							<CalendarClockIcon />
-						</ItemMedia>
-						<ItemContent>
-							<ItemTitle>Time</ItemTitle>
-							<ItemDescription>{slotTime(slot)}</ItemDescription>
-						</ItemContent>
-					</Item>
-					<Item variant={"neutral"}>
-						<ItemMedia variant="image">
-							<UserRoundIcon />
-						</ItemMedia>
-						<ItemContent>
-							<ItemTitle>Teacher</ItemTitle>
-							<FetchUser
-								id={slot.teacherId}
-								isPending={<Skeleton className="h-4 w-32" />}
-								notFound={<ItemDescription>Not picked yet</ItemDescription>}
-							>
-								{(teacher) => <ItemDescription>{teacher.name}</ItemDescription>}
-							</FetchUser>
-						</ItemContent>
-					</Item>
-					<Item variant={"neutral"}>
-						<ItemMedia variant="image">
-							<ClockIcon />
-						</ItemMedia>
-						<ItemContent>
-							<ItemTitle>Status</ItemTitle>
-							<ItemDescription>{slotLabel[slot.status]}</ItemDescription>
-						</ItemContent>
-					</Item>
-				</ItemGroup>
-				<DialogFooter className="justify-between gap-2">
-					<DialogClose render={<Button variant="neutral" />}>Close</DialogClose>
-					{canReschedule ? <RescheduleDialog slotId={slot.id} /> : null}
-					<Button
-						nativeButton={false}
-						render={
-							<Link
-								href={`/call/${slot.id}` as "/"}
-								target="_blank"
-								rel="noopener noreferrer"
-							/>
-						}
-					>
-						<VideoIcon />
-						Join class
-					</Button>
-				</DialogFooter>
-			</DialogContent>
-		</Dialog>
-	);
-}
-
-function RateSlotDialog({ slotId }: { slotId: string }) {
+function RateSlotDialog({
+	slotId,
+	children,
+}: {
+	slotId: string;
+	children: React.ReactElement;
+}) {
 	const [open, setOpen] = useState(false);
 	const [selected, setSelected] = useState(0);
 	const [hovered, setHovered] = useState(0);
@@ -303,10 +338,7 @@ function RateSlotDialog({ slotId }: { slotId: string }) {
 
 	return (
 		<Dialog open={open} onOpenChange={setOpen}>
-			<DialogTrigger render={<Button size="sm" variant="default" />}>
-				<StarIcon />
-				Rate class
-			</DialogTrigger>
+			<DialogTrigger render={children} />
 			<DialogContent>
 				<DialogHeader>
 					<DialogTitle>Rate this class</DialogTitle>
@@ -368,7 +400,6 @@ function RateSlotDialog({ slotId }: { slotId: string }) {
 }
 
 export function PastSlotItem({ slot }: { slot: SlotRecord }) {
-	const canReschedule = slot.status !== "request_reschedule";
 	const canRate = slot.status === "attended" && slot.rating == null;
 
 	return (
@@ -383,9 +414,6 @@ export function PastSlotItem({ slot }: { slot: SlotRecord }) {
 				</FetchLesson>
 				<ItemDescription>{slotTime(slot)}</ItemDescription>
 				<div className="flex flex-wrap gap-1">
-					{slot.lessonId ? (
-						<LessonDetailsDialog lessonId={slot.lessonId} />
-					) : null}
 					<Badge variant={"neutral"}>{slotLabel[slot.status]}</Badge>
 					{slot.rating != null && (
 						<Badge variant={"amber"}>
@@ -395,20 +423,36 @@ export function PastSlotItem({ slot }: { slot: SlotRecord }) {
 					)}
 				</div>
 			</ItemContent>
-			<ItemMedia variant="icon">
-				<CircleCheckBigIcon />
+			<ItemMedia>
+				<SlotDetailsDialog slot={slot} showJoin={false}>
+					<Button size="icon-xs" variant="neutral" aria-label="Class details">
+						<EllipsisVerticalIcon />
+					</Button>
+				</SlotDetailsDialog>
 			</ItemMedia>
 			<ItemActions className="*:flex-1" style={{ flexBasis: "100%" }}>
-				{canRate && <RateSlotDialog slotId={slot.id} />}
-				{canReschedule && <RescheduleDialog slotId={slot.id} />}
-				<QuizResultsDialog slot={slot} />
+				{canRate && (
+					<RateSlotDialog slotId={slot.id}>
+						<Button size="sm" variant="default">
+							<StarIcon />
+							Rate class
+						</Button>
+					</RateSlotDialog>
+				)}
+				<QuizResultsDialog slot={slot}>
+					<Button size="sm" variant="neutral">
+						Quiz results
+					</Button>
+				</QuizResultsDialog>
 			</ItemActions>
 		</Item>
 	);
 }
 
 function CurrentSlotItem({ slot }: { slot: SlotRecord }) {
-	const canReschedule = slot.status !== "request_reschedule";
+	const canJoin =
+		Date.now() >= new Date(slot.startTime).getTime() - JOIN_WINDOW_MS;
+	const relative = slotRelativeTime(slot.startTime);
 
 	return (
 		<Item orientation="horizontal">
@@ -420,9 +464,8 @@ function CurrentSlotItem({ slot }: { slot: SlotRecord }) {
 				>
 					{(lesson: LessonData) => <ItemTitle>{lesson.name}</ItemTitle>}
 				</FetchLesson>
-				<ItemDescription>{slotTime(slot)}</ItemDescription>
+				<ItemDescription>{`${slotTime(slot)} (${relative})`}</ItemDescription>
 				<div className="flex gap-1">
-					{slot.lessonId && <LessonDetailsDialog lessonId={slot.lessonId} />}
 					<Badge variant={"neutral"}>{slotLabel[slot.status]}</Badge>
 				</div>
 			</ItemContent>
@@ -430,8 +473,27 @@ function CurrentSlotItem({ slot }: { slot: SlotRecord }) {
 				<CalendarClockIcon />
 			</ItemMedia>
 			<ItemActions className="*:flex-1" style={{ flexBasis: "100%" }}>
-				{canReschedule && <RescheduleDialog slotId={slot.id} />}
-				<SlotDetailsDialog slot={slot} />
+				{canJoin && (
+					<Button
+						size="sm"
+						nativeButton={false}
+						render={
+							<Link
+								href={`/call/${slot.id}` as "/"}
+								target="_blank"
+								rel="noopener noreferrer"
+							/>
+						}
+					>
+						<VideoIcon />
+						Join class
+					</Button>
+				)}
+				<SlotDetailsDialog slot={slot}>
+					<Button size="sm" variant="neutral">
+						Details
+					</Button>
+				</SlotDetailsDialog>
 			</ItemActions>
 		</Item>
 	);

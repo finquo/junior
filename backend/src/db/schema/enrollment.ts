@@ -143,6 +143,7 @@ export const studentDailyActivity = pgTable(
 		videoClicks: integer("video_clicks").notNull().default(0),
 		quizSubmits: integer("quiz_submits").notNull().default(0),
 		pauseTries: integer("pause_tries").notNull().default(0),
+		classesAttended: integer("classes_attended").notNull().default(0),
 
 		createdAt: createdAt(),
 		updatedAt: updatedAt(),

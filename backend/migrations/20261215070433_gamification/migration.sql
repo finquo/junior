@@ -1,0 +1,1 @@
+ALTER TABLE "student_daily_activity" ADD COLUMN "classes_attended" integer DEFAULT 0 NOT NULL;

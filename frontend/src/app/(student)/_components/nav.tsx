@@ -69,7 +69,7 @@ function useNavItems() {
 	const visible: Record<(typeof navItems)[number]["id"], boolean> = {
 		home: true,
 		course: courses.length > 0,
-		progress: courses.length > 0,
+		progress: courses.length > 0 || Boolean(program),
 		program: Boolean(program),
 	};
 

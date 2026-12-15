@@ -141,11 +141,14 @@ function HomeWithProgram() {
 				</div>
 			)}*/}
 			{(program) => (
-				<div className="columns-1 gap-4 space-y-4 *:break-inside-avoid md:columns-2">
-					<ProgramCard program={program} />
-					<ProgramProgressCard />
-					<UpcomingClass />
-					<RecentClassCard />
+				<div className="space-y-4">
+					<StudentStatsCard />
+					<div className="columns-1 gap-4 space-y-4 *:break-inside-avoid md:columns-2">
+						<ProgramCard program={program} />
+						<ProgramProgressCard />
+						<UpcomingClass />
+						<RecentClassCard />
+					</div>
 				</div>
 			)}
 		</LoadQuery>

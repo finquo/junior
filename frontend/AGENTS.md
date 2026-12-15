@@ -33,7 +33,8 @@ Everything an agent needs to work in `frontend/`: architecture, API/data pattern
 - Type props directly in the function signature (`({ href = "/me" }: { href?: Route })`) - no separate exported props interfaces; never export prop types to the outside.
 - Type narrow props with Next typed routes (`href?: Route` from `"next"`) so call sites get route completion/validation.
 - Use objects/values directly in JSX (`socials.name`); don't destructure into locals for trivial members.
-- When building a custom Drawer or Dialog component, accept `children` and render them under `DrawerTrigger` / `DialogTrigger` with `asChild`. The caller passes any styled button as the trigger, so the component can be used anywhere without hardcoding its trigger.
+- When building a custom Drawer, Dialog, or DropdownMenu wrapper component, always accept `children` (`React.ReactElement`, required with no default value) and pass it to the trigger (`render={children}` in `(student)` Base UI components, or `asChild` in Radix components) so callers can customize the trigger button's size, label, and variant without modifying the wrapper.
+- Keep buttons inside the same `DialogFooter`, `CardFooter`, or action row the same `size` as their neighboring buttons.
 - Don't import React only for types. Use the `React.` namespace (`React.ReactNode`, `React.ReactElement`) instead.
 - For `children` that will be passed to `asChild` (triggers, buttons, links), type it as `React.ReactElement`, not `React.ReactNode`. `ReactElement` guarantees a single element that Radix can merge props into.
 - Never create a frontend-only copy of a backend Zod schema. Reuse the backend schema (`quizZod`, `*Schema` from `backend/config` / `backend/db`) as the single source of truth; validate parsed payloads against it instead of redefining rules.

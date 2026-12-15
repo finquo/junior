@@ -1,5 +1,6 @@
 import { eq, inArray, sql } from "drizzle-orm";
 import { tryAPI, tryFunc } from "utils";
+import { awardSlotAttended } from "@/api/routers/student-gamification";
 import type { SlotParticipant } from "@/config";
 import { schema } from "@/db";
 import {
@@ -106,6 +107,10 @@ export const zoomEventHandler = zoomEvents(
 							})
 							.where(eq(schema.student.id, slot.studentId)),
 					);
+					await awardSlotAttended({
+						slotId: slot.id,
+						studentId: slot.studentId,
+					});
 				}
 			},
 			user_joined: async (c) => {
