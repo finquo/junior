@@ -26,8 +26,6 @@ export const schoolingZod = z.enum([
 	"homeschool",
 	"online",
 	"other",
-	"other1",
-	"unknown",
 ]);
 
 export type Schooling = z.infer<typeof schoolingZod>;

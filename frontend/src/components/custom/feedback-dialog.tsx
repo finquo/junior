@@ -42,6 +42,16 @@ const feedbackSchema = InsertFeedbackSchema.pick({ content: true, type: true });
 
 type FeedbackType = z.infer<typeof feedbackSchema>["type"];
 
+const feedbackLabels: Record<(typeof FeedbackTypeZod.options)[number], string> =
+	{
+		join: "About the meeting",
+		dashboard: "Dashboard or Pages",
+		media: "Audio or Video",
+		bug: "Bug or Error",
+		confusion: "Something is unclear",
+		suggestion: "Suggestion",
+	};
+
 /** Lightweight feedback form for end users: the who and the where are already known, so only type and content are asked. */
 export function FeedbackDialog({
 	type,
@@ -143,14 +153,17 @@ export function FeedbackDialog({
 												disabled={addFeedback.isPending}
 											>
 												<SelectValue placeholder="Select type">
-													{(value) => String(value)}
+													{(value) =>
+														feedbackLabels[value as FeedbackType] ??
+														String(value)
+													}
 												</SelectValue>
 											</SelectTrigger>
 											<SelectContent>
 												<SelectGroup>
 													{FeedbackTypeZod.options.map((option) => (
 														<SelectItem key={option} value={option}>
-															{option}
+															{feedbackLabels[option]}
 														</SelectItem>
 													))}
 												</SelectGroup>

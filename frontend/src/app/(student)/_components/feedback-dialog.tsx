@@ -40,12 +40,12 @@ type FeedbackType = z.infer<typeof feedbackSchema>["type"];
 
 const feedbackLabels: Record<(typeof FeedbackTypeZod.options)[number], string> =
 	{
-		join: "About the meeting",
+		join: "About calls",
 		dashboard: "Dashboard or Pages",
 		media: "Audio or Video",
 		bug: "Bug or Error",
 		confusion: "Something is unclear",
-		suggestion: "Suggestion",
+		suggestion: "Suggestions & Recommendations",
 	};
 
 const feedbackItems = FeedbackTypeZod.options.map((option) => ({

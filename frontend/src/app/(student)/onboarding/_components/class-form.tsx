@@ -150,12 +150,19 @@ export function ClassForm({
 										}
 									>
 										<SelectTrigger id={field.name} className="w-full">
-											<SelectValue placeholder="Pick your board" />
+											<SelectValue
+												className={"uppercase"}
+												placeholder="Pick your board"
+											/>
 										</SelectTrigger>
 										<SelectContent>
 											<SelectGroup>
 												{schoolingOptions.map((option) => (
-													<SelectItem key={option.value} value={option.value}>
+													<SelectItem
+														className={"uppercase"}
+														key={option.value}
+														value={option.value}
+													>
 														{option.label}
 													</SelectItem>
 												))}
