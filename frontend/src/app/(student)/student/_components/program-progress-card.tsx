@@ -23,7 +23,9 @@ import { BookOpenIcon } from "lucide-react";
 import { api } from "@/hooks/api";
 
 export function ProgramProgressCard() {
-	const { data: lessons = [] } = useQuery(api.student.getLessons.queryOptions());
+	const { data: lessons = [] } = useQuery(
+		api.student.getLessons.queryOptions(),
+	);
 	const doneCount = lessons.filter((lesson) => lesson.attended).length;
 	const progressValue =
 		lessons.length > 0 ? (doneCount / lessons.length) * 100 : 0;

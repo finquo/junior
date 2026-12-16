@@ -1,7 +1,13 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "design/ui/card";
+import {
+	Card,
+	CardContent,
+	CardDescription,
+	CardHeader,
+	CardTitle,
+} from "design/ui/card";
 import { ItemGroup } from "design/ui/item";
 import { api } from "@/hooks/api";
 import { PastSlotItem } from "../program/_components/program-schedule";

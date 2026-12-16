@@ -162,7 +162,10 @@ export const materialRouter = {
 
 				if (!owner) throw getError("NOT_FOUND", "Material not found");
 				if (owner.schedulerId !== context.user.id)
-					throw getError("FORBIDDEN", "You can only edit materials you created");
+					throw getError(
+						"FORBIDDEN",
+						"You can only edit materials you created",
+					);
 			}
 
 			const programMaterial =

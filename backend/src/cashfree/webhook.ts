@@ -11,13 +11,14 @@ type Payload<D extends object = Record<string, unknown>> = {
 	data?: D;
 };
 
-export type CashfreeWebhookEnv<D extends object | undefined = Payload["data"]> = {
-	Variables: {
-		data?: D;
-		event: string;
-		timestamp?: string;
+export type CashfreeWebhookEnv<D extends object | undefined = Payload["data"]> =
+	{
+		Variables: {
+			data?: D;
+			event: string;
+			timestamp?: string;
+		};
 	};
-};
 
 const MaxAgeMs = 5 * 60 * 1000;
 

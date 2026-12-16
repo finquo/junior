@@ -2,9 +2,7 @@
 declare module "@cashfreepayments/cashfree-js" {
 	type CheckoutResult = { error?: { message: string } } | undefined;
 
-	export function load(options: {
-		mode: "sandbox" | "production";
-	}): Promise<{
+	export function load(options: { mode: "sandbox" | "production" }): Promise<{
 		checkout: (options: {
 			paymentSessionId: string;
 			redirectTarget?: "_self" | "_blank" | "_top" | "_modal";

@@ -1,11 +1,6 @@
 import { desc, eq, sql } from "drizzle-orm";
 import z from "zod";
-import {
-	getAPI,
-	getError,
-	getRolesProcedure,
-	tryAPI,
-} from "@/api/procedure";
+import { getAPI, getError, getRolesProcedure, tryAPI } from "@/api/procedure";
 import { schema } from "@/db";
 import { ArrayAppend } from "@/db/utils";
 import {
@@ -159,9 +154,7 @@ export const lessonRouter = {
 		"scheduler",
 		"teacher",
 		"qa_auditor",
-	]).handler(() =>
-		getAPI("aws-s3-list-lesson-files", listLessonFiles(), {}),
-	),
+	]).handler(() => getAPI("aws-s3-list-lesson-files", listLessonFiles(), {})),
 	// Links of the lesson files, `null` for the ones never uploaded.
 	// Students have no access to these.
 	files: getRolesProcedure(["admin", "scheduler", "teacher", "qa_auditor"])

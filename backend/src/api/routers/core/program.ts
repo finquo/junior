@@ -261,9 +261,9 @@ export const programRouter = {
 		}),
 	addMaterial: getRolesProcedure(["admin"])
 		.input(
-			z.object({ id: z.string() }).extend(
-				ProgramMaterialZod.omit({ id: true }).shape,
-			),
+			z
+				.object({ id: z.string() })
+				.extend(ProgramMaterialZod.omit({ id: true }).shape),
 		)
 		.handler(async ({ input }) => {
 			const program = await tryAPI(
@@ -319,7 +319,9 @@ export const programRouter = {
 
 			if (!program) throw getError("NOT_FOUND", "Program not found");
 
-			if (!program.materials.some((material) => material.id === input.materialId))
+			if (
+				!program.materials.some((material) => material.id === input.materialId)
+			)
 				throw getError("NOT_FOUND", "Material not found");
 
 			const outsideLessons = input.lessons.filter(

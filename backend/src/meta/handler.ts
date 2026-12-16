@@ -3,7 +3,7 @@ import { createMiddleware } from "hono/factory";
 // import { tryAPI } from "utils";
 // import { schema } from "@/db";
 // import { db } from "@/services";
-import { sendMetaEvent } from ".";
+import { type MetaEventPayload, sendMetaEvent } from ".";
 import { getMetaRequestData } from "./request";
 
 export type MetaEventKeys =
@@ -85,29 +85,41 @@ export const metaEventMiddleware = createMiddleware<MetaEventEnv>(
 );
 
 export const metaEventHandler = async (c: Context<MetaEventEnv>) => {
-	switch (c.var.event as MetaEventKeys | undefined) {
-		case "get":
-			return c.json({ pixelId: process.env.NEXT_PUBLIC_META_PIXEL_ID }, 200);
+	const event = c.var.event as MetaEventKeys | undefined;
+	if (event === "get") {
+		return c.json({ pixelId: process.env.NEXT_PUBLIC_META_PIXEL_ID }, 200);
+	}
+
+	let payload: MetaEventPayload | undefined;
+	if (c.req.method === "POST") {
+		payload = await c.req.json<MetaEventPayload>().catch(() => undefined);
+	}
+
+	if (!c.var.fbc && payload?.fbclid) {
+		c.set("fbc", `fb.1.${Date.now()}.${payload.fbclid}`);
+	}
+
+	switch (event) {
 		case "InitiateCheckout":
-			await sendMetaEvent(c, "InitiateCheckout");
+			await sendMetaEvent(c, "InitiateCheckout", payload);
 			break;
 		case "AddToCart":
-			await sendMetaEvent(c, "AddToCart");
+			await sendMetaEvent(c, "AddToCart", payload);
 			break;
 		case "AddPaymentInfo":
-			await sendMetaEvent(c, "AddPaymentInfo");
+			await sendMetaEvent(c, "AddPaymentInfo", payload);
 			break;
 		case "ViewContent":
-			await sendMetaEvent(c, "ViewContent");
+			await sendMetaEvent(c, "ViewContent", payload);
 			break;
 		case "Lead":
-			await sendMetaEvent(c, "Lead");
+			await sendMetaEvent(c, "Lead", payload);
 			break;
 		case "Purchase":
-			await sendMetaEvent(c, "Purchase");
+			await sendMetaEvent(c, "Purchase", payload);
 			break;
 		case "CompleteRegistration":
-			await sendMetaEvent(c, "CompleteRegistration");
+			await sendMetaEvent(c, "CompleteRegistration", payload);
 			break;
 		default:
 			return c.notFound();

@@ -11,6 +11,8 @@ on:
             - "package.json"
             - "packages/**/*"
             - "backend/**/*"
+            - "!backend/script/**/*"
+            - "!backend/migrations/**/*"
             - "frontend/**/*"
             - "!**/*.md"
 

@@ -4,9 +4,15 @@ import { Button } from "design/brand/ui/button";
 import { Tabs, TabsContent } from "design/ui/tabs";
 import { ArrowLeftIcon, ShoppingBagIcon } from "lucide-react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { parseAsString, useQueryState } from "nuqs";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { resolveCountryCode } from "utils";
+import {
+	captureMetaAttribution,
+	hasMetaAttribution,
+	trackMetaEventOnce,
+} from "@/lib/meta";
 import { Container } from "../../_components/container";
 import {
 	Timeline,
@@ -20,7 +26,7 @@ import { CurrencyStep } from "./_components/currency-step";
 import { type Check, DetailsStep } from "./_components/details-step";
 import { ErrorStep } from "./_components/error-step";
 import { ItemsStep } from "./_components/items-step";
-import { stepParser } from "./_components/query";
+import { idsParser, stepParser } from "./_components/query";
 
 type Step = "currency" | "items" | "details" | "confirm" | "error";
 
@@ -34,6 +40,8 @@ const stepIndex: Record<Step, number> = {
 };
 
 export default function Page() {
+	const searchParams = useSearchParams();
+	const [ids] = useQueryState("ids", idsParser);
 	const [countryParam] = useQueryState(
 		"country",
 		parseAsString.withDefault(""),
@@ -41,6 +49,14 @@ export default function Page() {
 	const [step, setStep] = useQueryState("step", stepParser);
 	const [check, setCheck] = useState<Check>();
 	const [message, setMessage] = useState<string>();
+
+	useEffect(() => {
+		captureMetaAttribution(searchParams);
+		if (!hasMetaAttribution()) return;
+		trackMetaEventOnce("finquo_meta_initiate_checkout", "InitiateCheckout", {
+			customData: ids.length ? { contentIds: ids } : undefined,
+		});
+	}, [searchParams, ids]);
 
 	const country = resolveCountryCode(countryParam);
 	const activeStep: Step = !country

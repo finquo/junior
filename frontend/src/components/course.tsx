@@ -7,13 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/hooks/api";
 
-function CourseLinkContent({
-	id,
-	name,
-}: {
-	id: string;
-	name?: string | null;
-}) {
+function CourseLinkContent({ id, name }: { id: string; name?: string | null }) {
 	const { data, isPending } = useQuery({
 		...api.core.course.get.queryOptions({ input: { id } }),
 		enabled: !name,

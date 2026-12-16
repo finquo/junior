@@ -22,6 +22,7 @@
 			"!**/.wrangler",
 			"!**/.source",
 			"!infra",
+			"!backend/migrations/*",
 			"!.github"
 		]
 	},

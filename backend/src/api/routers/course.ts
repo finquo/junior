@@ -172,6 +172,9 @@ export const courseRouter = {
 						name: true,
 						email: true,
 						phoneNumber: true,
+						amount: true,
+						currency: true,
+						items: true,
 					},
 				}),
 			);
@@ -196,6 +199,9 @@ export const courseRouter = {
 				name: order.name,
 				email: order.email,
 				phoneNumber: order.phoneNumber,
+				amount: order.amount,
+				currency: order.currency,
+				courseIds: order.items.map((item) => item.courseId),
 			};
 		}),
 	data: publicProcedure

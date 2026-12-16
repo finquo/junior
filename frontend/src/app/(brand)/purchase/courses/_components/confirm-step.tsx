@@ -25,6 +25,7 @@ import { Loader2Icon } from "lucide-react";
 import { parseAsString, useQueryState } from "nuqs";
 import { formatMoney, resolveCountryCode } from "utils";
 import { api } from "@/hooks/api";
+import { trackMetaEvent } from "@/lib/meta";
 import type { Check } from "./details-step";
 import { idsParser, stepParser } from "./query";
 
@@ -86,6 +87,20 @@ export function ConfirmStep({
 	const { mutate, isPending } = useMutation(
 		api.course.createOrder.mutationOptions({
 			onSuccess: async (order) => {
+				trackMetaEvent("AddPaymentInfo", {
+					customData: {
+						value: quote?.amount,
+						currency: quote?.currency,
+						contentIds: ids,
+						orderId: order.orderId,
+					},
+					userData: {
+						name,
+						email,
+						phone: phoneNumber,
+					},
+				});
+
 				const cashfree = await load({ mode: order.mode });
 				const result = await cashfree?.checkout({
 					paymentSessionId: order.paymentSessionId,

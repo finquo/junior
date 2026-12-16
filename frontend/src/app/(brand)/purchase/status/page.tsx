@@ -27,10 +27,12 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect } from "react";
 import { api } from "@/hooks/api";
 import { useAuth } from "@/hooks/auth";
 import { MutationButton } from "@/hooks/button";
 import { authClient } from "@/lib/auth";
+import { trackMetaEventOnce } from "@/lib/meta";
 import { Container } from "../../_components/container";
 import { LoadQuery } from "../../_components/load-query";
 
@@ -116,6 +118,76 @@ function NewAccountContinueButton({
 	);
 }
 
+function PurchaseTracker({
+	orderId,
+	fulfilled,
+	isNew,
+	amount,
+	currency,
+	courseIds,
+	name,
+	email,
+	phoneNumber,
+}: {
+	orderId: string;
+	fulfilled: boolean;
+	isNew: boolean;
+	amount: number;
+	currency: string;
+	courseIds: string[];
+	name: string;
+	email: string;
+	phoneNumber: string;
+}) {
+	useEffect(() => {
+		if (!fulfilled) return;
+
+		trackMetaEventOnce(`finquo_meta_purchase_${orderId}`, "Purchase", {
+			eventId: `purchase_${orderId}`,
+			customData: {
+				value: amount,
+				currency,
+				contentIds: courseIds,
+				orderId,
+			},
+			userData: {
+				name,
+				email,
+				phone: phoneNumber,
+			},
+		});
+
+		if (isNew) {
+			trackMetaEventOnce(`finquo_meta_reg_${orderId}`, "CompleteRegistration", {
+				eventId: `reg_${orderId}`,
+				customData: {
+					value: amount,
+					currency,
+					contentIds: courseIds,
+					orderId,
+				},
+				userData: {
+					name,
+					email,
+					phone: phoneNumber,
+				},
+			});
+		}
+	}, [
+		fulfilled,
+		orderId,
+		isNew,
+		amount,
+		currency,
+		courseIds,
+		name,
+		email,
+		phoneNumber,
+	]);
+
+	return null;
+}
+
 function Status({
 	orderId,
 	hasSession,
@@ -193,6 +265,17 @@ function Status({
 
 				return (
 					<>
+						<PurchaseTracker
+							orderId={orderId}
+							fulfilled={order.fulfilled}
+							isNew={order.isNew}
+							amount={order.amount}
+							currency={order.currency}
+							courseIds={order.courseIds}
+							name={order.name}
+							email={order.email}
+							phoneNumber={order.phoneNumber}
+						/>
 						<StatusItem {...status} />
 						{order.fulfilled && (
 							<Item variant="amber">

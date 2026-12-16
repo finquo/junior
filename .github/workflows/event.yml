@@ -7,7 +7,7 @@ on:
         paths:
             - "backend/src/event/**/*"
             - ".github/workflows/event.yml"
-            - "backend/**/*"
+            - "backend/src/**/*"
             - "!backend/src/api/**/*"
             - "packages/**/*"
             - "!**/*.md"

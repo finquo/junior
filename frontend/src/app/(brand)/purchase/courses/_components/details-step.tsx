@@ -27,6 +27,7 @@ import { parseAsString, useQueryState } from "nuqs";
 import type { z } from "zod";
 import { api } from "@/hooks/api";
 import type { API_Returns } from "@/lib/api";
+import { trackMetaEvent } from "@/lib/meta";
 import type { GetFormZod } from "@/lib/utils";
 import { idsParser, stepParser } from "./query";
 
@@ -74,6 +75,17 @@ export function DetailsStep({ onDone }: { onDone: (check: Check) => void }) {
 				email: parsed.email,
 				phoneNumber: parsed.phoneNumber,
 			});
+
+			if (!check.staff && check.purchased.length === 0) {
+				trackMetaEvent("Lead", {
+					customData: ids.length ? { contentIds: ids } : undefined,
+					userData: {
+						name: parsed.name,
+						email: parsed.email,
+						phone: parsed.phoneNumber,
+					},
+				});
+			}
 
 			onDone(check);
 		},
