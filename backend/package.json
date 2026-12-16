@@ -69,6 +69,7 @@
 		"better-auth": "catalog:",
 		"chat": "^4.43.0",
 		"drizzle-orm": "1.0.0-rc.4",
+		"facebook-nodejs-business-sdk": "^27.0.0",
 		"hono": "^4.13.13",
 		"postgres": "^3.4.9",
 		"resend": "^6.44.0",
@@ -79,6 +80,7 @@
 		"zod": "catalog:"
 	},
 	"devDependencies": {
+		"@types/facebook-nodejs-business-sdk": "^24.0.0",
 		"@types/node": "catalog:",
 		"auth": "^1.7.5",
 		"drizzle-kit": "1.0.0-rc.4",

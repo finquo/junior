@@ -59,6 +59,8 @@ The two groups are a deliberate split, not duplicates:
 - Put configurable business defaults and duration/lookup helpers (such as course expiry plans and default purchase expiry) in `src/config/` rather than inline in handlers or fulfilment logic, so they are easy to find and edit in one place.
 - Don't write manual `try/catch` blocks just to log errors; use `tryAPI` / `getAPI` (or `triedAsync` from `utils`) so error logging and future observability stay centralized.
 - Keep data transformations (such as turning `credentials` into a `loginLink`) inside the template or sender that consumes them; callers should only pass the raw data so there is a single source of truth.
+- Run `bun run env:generate` when `.env.schema` has new env vars so `process.env.*` is typed; don't wrap required env vars in unnecessary ternary/fallback checks or re-export them as extra variables.
+- Install `@types/<pkg>` when a package lacks TypeScript types instead of writing custom `.d.ts` stubs, and don't add speculative SDK wrappers or re-exports before the business logic needs them.
 
 ## Scripts (`script/`)
 

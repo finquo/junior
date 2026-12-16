@@ -15,6 +15,7 @@ import { getOrigin } from "./auth/origin";
 import { cashfreeEventHandler } from "./cashfree/handler";
 import { cashfreeWebhookMiddleware } from "./cashfree/webhook";
 import { bot } from "./chat/whatsapp";
+import { metaEventHandler, metaEventMiddleware } from "./meta/handler";
 import { getProfileImageDownloadURL, hasProfileImage } from "./profile/bucket";
 import { auth } from "./services";
 import { courseVideoHlsFileKey, courseVideoSourceKey } from "./stream/paths";
@@ -146,9 +147,16 @@ app.post("/zoom/webhook", zoomWebhookMiddleware, zoomEventHandler);
 
 app.post("/cashfree/webhook", cashfreeWebhookMiddleware, cashfreeEventHandler);
 
-app.on(["POST", "GET"], "/whatsapp/webhook", async (c) => {
-	return bot.webhooks.whatsapp(c.req.raw);
-});
+app.on(
+	["POST", "GET"],
+	"/meta/events/:event",
+	metaEventMiddleware,
+	metaEventHandler,
+);
+
+app.on(["POST", "GET"], "/whatsapp/webhook", async (c) =>
+	bot.webhooks.whatsapp(c.req.raw),
+);
 
 const handler = new RPCHandler(appRouter, {
 	allowMethods: ["GET", ...RPC_DEFAULT_ALLOW_METHODS],
