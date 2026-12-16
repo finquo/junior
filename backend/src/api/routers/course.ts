@@ -205,7 +205,22 @@ export const courseRouter = {
 				"db-course-purchase-data",
 				db.query.course.findMany({
 					where: { id: { in: input.ids } },
-					columns: { id: true, name: true, price: true, anchorPrice: true },
+					columns: {
+						id: true,
+						name: true,
+						price: true,
+						anchorPrice: true,
+						modules: true,
+						quiz: true,
+					},
+					with: {
+						moduleList: {
+							columns: { id: true, quiz: true },
+						},
+						videos: {
+							columns: { id: true, duration: true },
+						},
+					},
 				}),
 				[],
 			);
@@ -215,6 +230,18 @@ export const courseRouter = {
 				input.ids.flatMap((id) => {
 					const row = byId.get(id);
 					if (!row) return [];
+					const moduleCount = row.modules?.length ?? 0;
+					const videoCount = row.videos.length;
+					const totalDuration = row.videos.reduce(
+						(sum, video) => sum + (video.duration ?? 0),
+						0,
+					);
+					const quizCount =
+						(row.quiz?.length ?? 0) +
+						row.moduleList.reduce(
+							(sum, mod) => sum + (mod.quiz?.length ?? 0),
+							0,
+						);
 					return [
 						[
 							id,
@@ -222,6 +249,10 @@ export const courseRouter = {
 								name: row.name,
 								amount: row.price,
 								originalAmount: row.anchorPrice,
+								moduleCount,
+								videoCount,
+								totalDuration,
+								quizCount,
 							},
 						] as const,
 					];
