@@ -8,8 +8,8 @@ import { createCourseVideoFrameCaptureJob } from "@/stream/convert";
 import { syncCourseVideoDuration } from "@/stream/duration";
 import { courseVideoSourceKey } from "@/stream/paths";
 
-const videoId = "6382162f-bca0-47cf-9175-f89db5733d65";
-const file = "script/video/10.6.mp4";
+const videoId = "";
+const file = "script/video/idk.mp4";
 const thumbnailAt = 10;
 
 if (!videoId) {
@@ -31,9 +31,11 @@ const path = resolve(process.cwd(), file);
 const body = await readFile(path);
 const key = courseVideoSourceKey(videoId);
 
-console.log(
-	`Replacing ${video.name} (${video.id}, ${video.duration ?? "no"}s): s3://${MEDIA_BUCKET}/${key} <- ${path} (${body.byteLength} bytes)`,
-);
+// console.log(
+// 	`Replacing ${video.name} (${video.id}, ${video.duration ?? "no"}s): s3://${MEDIA_BUCKET}/${key} <- ${path} (${body.byteLength} bytes)`,
+// );
+console.log("old", video.id, video.name, video.duration);
+console.log("new", key, path, body.byteLength);
 
 await bucket.send(
 	new PutObjectCommand({
