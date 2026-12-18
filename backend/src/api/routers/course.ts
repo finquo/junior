@@ -26,6 +26,7 @@ export const courseRouter = {
 						id: true,
 						name: true,
 						description: true,
+						language: true,
 						price: true,
 						anchorPrice: true,
 					},
@@ -40,6 +41,7 @@ export const courseRouter = {
 					id: row.id,
 					name: row.name,
 					description: row.description,
+					language: row.language,
 					price: row.price[input.country] ?? 0,
 					anchorPrice: row.anchorPrice[input.country] ?? null,
 				}));
@@ -83,13 +85,16 @@ export const courseRouter = {
 				throw getError("BAD_REQUEST", `This ${field} to a staff account`);
 			}
 
+			const quote = await priceCourses(input.ids, input.country);
+
 			if (buyer.user) {
-				const purchased = await findOwnedCourses(buyer.user.id, input.ids);
+				const paidIds = quote.items
+					.filter((item) => !item.complimentary)
+					.map((item) => item.courseId);
+				const purchased = await findOwnedCourses(buyer.user.id, paidIds);
 				if (purchased.length)
 					throw getError("BAD_REQUEST", "You already own a selected course");
 			}
-
-			const quote = await priceCourses(input.ids, input.country);
 
 			const rows = await tryAPI(
 				"db-create-purchase-order",
@@ -105,6 +110,7 @@ export const courseRouter = {
 						items: quote.items.map((item) => ({
 							courseId: item.courseId,
 							amount: item.amount,
+							...(item.complimentary ? { complimentary: true } : {}),
 						})),
 						subtotal: quote.subtotal,
 						discount: quote.discount,
@@ -216,6 +222,7 @@ export const courseRouter = {
 						name: true,
 						price: true,
 						anchorPrice: true,
+						complimentary: true,
 						modules: true,
 						quiz: true,
 					},
@@ -255,6 +262,7 @@ export const courseRouter = {
 								name: row.name,
 								amount: row.price,
 								originalAmount: row.anchorPrice,
+								complimentary: row.complimentary,
 								moduleCount,
 								videoCount,
 								totalDuration,

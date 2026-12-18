@@ -15,9 +15,9 @@ import {
 	meetingSummarySchema,
 	noteZod,
 	quizZod,
+	StudentLessonRescheduleZod,
 	schoolingZod,
 	slotParticipantZod,
-	StudentLessonRescheduleZod,
 } from "@/config";
 import * as schema from "./schema/index";
 
@@ -122,10 +122,12 @@ export const UpdateProgramSchema = createUpdateSchema(
 });
 
 // Course
+const complimentaryZod = z.partialRecord(LanguageCodeZod, z.string());
 export const SelectCourseSchema = createSelectSchema(schema.course).safeExtend({
 	language: LanguageCodeZod,
 	price: priceZod,
 	anchorPrice: priceZod,
+	complimentary: complimentaryZod,
 	quiz: quizZod.array().nullable(),
 	modules: z.string().array(),
 });
@@ -133,6 +135,7 @@ export const InsertCourseSchema = createInsertSchema(schema.course).safeExtend({
 	language: LanguageCodeZod,
 	price: priceZod,
 	anchorPrice: priceZod.optional(),
+	complimentary: complimentaryZod.optional(),
 	quiz: quizZod.array().nullable().optional(),
 	modules: z.string().array().optional(),
 });
@@ -140,6 +143,7 @@ export const UpdateCourseSchema = createUpdateSchema(schema.course).safeExtend({
 	language: LanguageCodeZod.optional(),
 	price: priceZod.optional(),
 	anchorPrice: priceZod.optional(),
+	complimentary: complimentaryZod.optional(),
 	quiz: quizZod.array().nullable().optional(),
 	modules: z.string().array().optional(),
 });

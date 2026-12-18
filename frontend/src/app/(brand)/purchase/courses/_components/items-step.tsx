@@ -2,7 +2,12 @@
 
 import { keepPreviousData } from "@tanstack/react-query";
 import { DEFAULT_PURCHASE_EXPIRY_LABEL } from "backend/config";
-import { Alert, AlertDescription, AlertTitle } from "design/brand/ui/alert";
+import {
+	Alert,
+	AlertAction,
+	AlertDescription,
+	AlertTitle,
+} from "design/brand/ui/alert";
 import { Badge } from "design/brand/ui/badge";
 import { Button } from "design/brand/ui/button";
 import {
@@ -22,9 +27,15 @@ import {
 	ItemMedia,
 	ItemTitle,
 } from "design/brand/ui/item";
-import { BookOpenTextIcon, PlusIcon, XIcon } from "lucide-react";
+import { langFlag } from "language-emoji";
+import { BookOpenTextIcon, GiftIcon, PlusIcon, XIcon } from "lucide-react";
 import { parseAsString, useQueryState } from "nuqs";
-import { Countries, formatMoney, resolveCountryCode } from "utils";
+import {
+	Countries,
+	formatMoney,
+	getLanguageName,
+	resolveCountryCode,
+} from "utils";
 import { api } from "@/hooks/api";
 import type { API_Returns } from "@/lib/api";
 import { LoadQuery } from "../../../_components/load-query";
@@ -41,40 +52,52 @@ function Cart({ quote }: { quote: Quote }) {
 	return (
 		<>
 			<ItemGroup>
-				{quote.items.map((item) => (
-					<Item key={item.courseId} variant="surface">
-						<ItemMedia className="size-9 rounded-brand-sm bg-brand-primary-soft text-brand-primary">
-							<BookOpenTextIcon className="size-4" />
-						</ItemMedia>
-						<ItemContent>
-							<ItemTitle>{item.name}</ItemTitle>
-							{item.description && (
-								<ItemDescription>{item.description}</ItemDescription>
-							)}
-							<ItemDescription>
-								{formatMoney(item.price, quote.currency)}
-								{item.anchorPrice && (
-									<span className="ml-2 line-through opacity-70">
-										{formatMoney(item.anchorPrice, quote.currency)}
-									</span>
+				{quote.items.map((item) => {
+					const priceText = item.complimentary
+						? "Included free"
+						: formatMoney(item.price, quote.currency);
+					const action = item.complimentary ? (
+						<Badge variant="amber">Free</Badge>
+					) : (
+						<Button
+							type="button"
+							variant="outline"
+							size="icon-xs"
+							aria-label={`Remove ${item.name}`}
+							onClick={() =>
+								void setIds(ids.filter((id) => id !== item.courseId))
+							}
+						>
+							<XIcon />
+						</Button>
+					);
+
+					return (
+						<Item key={item.courseId} variant="surface">
+							<ItemMedia className="size-9 rounded-brand-sm bg-brand-primary-soft text-brand-primary">
+								<BookOpenTextIcon className="size-4" />
+							</ItemMedia>
+							<ItemContent>
+								<ItemTitle>{item.name}</ItemTitle>
+								{item.description && (
+									<ItemDescription>{item.description}</ItemDescription>
 								)}
-							</ItemDescription>
-						</ItemContent>
-						<ItemActions>
-							<Button
-								type="button"
-								variant="outline"
-								size="icon-xs"
-								aria-label={`Remove ${item.name}`}
-								onClick={() =>
-									void setIds(ids.filter((id) => id !== item.courseId))
-								}
-							>
-								<XIcon />
-							</Button>
-						</ItemActions>
-					</Item>
-				))}
+								<ItemDescription>
+									{langFlag(item.language)} {getLanguageName(item.language)}
+								</ItemDescription>
+								<ItemDescription>
+									{priceText}
+									{item.anchorPrice && (
+										<span className="ml-2 line-through opacity-70">
+											{formatMoney(item.anchorPrice, quote.currency)}
+										</span>
+									)}
+								</ItemDescription>
+							</ItemContent>
+							<ItemActions>{action}</ItemActions>
+						</Item>
+					);
+				})}
 			</ItemGroup>
 			<Card variant="primarySoft" size="sm">
 				<CardContent className="space-y-3">
@@ -139,7 +162,7 @@ function MoreCourses() {
 				<ItemDescription>No other courses available.</ItemDescription>
 			)}
 			wrapper={(c) => (
-				<Card>
+				<Card id="more-courses">
 					<CardHeader>
 						<CardTitle>Add more courses</CardTitle>
 					</CardHeader>
@@ -166,7 +189,12 @@ function MoreCourses() {
 					<Item key={course.id} variant="surface">
 						<ItemContent>
 							<ItemTitle>{course.name}</ItemTitle>
-							<ItemDescription>{course.description}</ItemDescription>
+							{course.description && (
+								<ItemDescription>{course.description}</ItemDescription>
+							)}
+							<ItemDescription>
+								{langFlag(course.language)} {getLanguageName(course.language)}
+							</ItemDescription>
 						</ItemContent>
 						<ItemActions>
 							<Button
@@ -220,10 +248,25 @@ export function ItemsStep() {
 
 					return (
 						<Alert variant="primarySoft">
-							<AlertTitle>Offer</AlertTitle>
+							<AlertTitle>Children in different grades?</AlertTitle>
 							<AlertDescription>
-								{`Add ${nextOffer.count - ids.length} more to save ${nextOffer.percentage}%`}
+								{`Get ${nextOffer.percentage}% off ${nextOffer.count} or more courses`}
 							</AlertDescription>
+							<AlertAction>
+								<Button
+									type="button"
+									variant="outline"
+									size="xs"
+									onClick={() =>
+										document
+											.getElementById("more-courses")
+											?.scrollIntoView({ behavior: "smooth" })
+									}
+								>
+									<GiftIcon />
+									Offer
+								</Button>
+							</AlertAction>
 						</Alert>
 					);
 				}}

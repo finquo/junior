@@ -1,4 +1,8 @@
-import { type CountryCodes, getCountryCurrency } from "utils";
+import {
+	type CountryCodes,
+	getCountryCurrency,
+	type LanguageCodes,
+} from "utils";
 import { getAPI, getError } from "@/api/procedure";
 import { offer } from "@/config";
 import { db } from "@/services";
@@ -21,8 +25,10 @@ export const priceCourses = async (ids: string[], country: CountryCodes) => {
 				id: true,
 				name: true,
 				description: true,
+				language: true,
 				price: true,
 				anchorPrice: true,
+				complimentary: true,
 			},
 		}),
 		[],
@@ -30,7 +36,20 @@ export const priceCourses = async (ids: string[], country: CountryCodes) => {
 
 	const byId = new Map(rows.map((row) => [row.id, row]));
 
-	const lines = ids.map((id) => {
+	const freeIdSet = new Set<string>();
+	for (const id of ids) {
+		const row = byId.get(id);
+		if (!row) throw getError("NOT_FOUND", "Course not found");
+		for (const freeId of Object.values(row.complimentary ?? {})) {
+			if (freeId && freeId !== id) freeIdSet.add(freeId);
+		}
+	}
+
+	const filteredPaidIds = ids.filter((id) => !freeIdSet.has(id));
+	const paidIds = filteredPaidIds.length > 0 ? filteredPaidIds : ids;
+	const paidIdSet = new Set(paidIds);
+
+	const lines = paidIds.map((id) => {
 		const row = byId.get(id);
 		if (!row) throw getError("NOT_FOUND", "Course not found");
 
@@ -45,10 +64,44 @@ export const priceCourses = async (ids: string[], country: CountryCodes) => {
 			courseId: id,
 			name: row.name,
 			description: row.description,
+			language: row.language,
 			price,
 			anchorPrice: row.anchorPrice[country] ?? null,
 		};
 	});
+
+	const freeIds = [...freeIdSet].filter((id) => !paidIdSet.has(id));
+	const missingFreeIds = freeIds.filter((id) => !byId.has(id));
+	const freeRows =
+		missingFreeIds.length > 0
+			? await getAPI(
+					"db-price-complimentary-courses-query",
+					db.query.course.findMany({
+						where: { id: { in: missingFreeIds } },
+						columns: {
+							id: true,
+							name: true,
+							description: true,
+							language: true,
+							anchorPrice: true,
+						},
+					}),
+					[],
+				)
+			: [];
+	const freeById = new Map<
+		string,
+		{
+			id: string;
+			name: string;
+			description: string | null;
+			language: LanguageCodes;
+			anchorPrice: Partial<Record<CountryCodes, number>>;
+		}
+	>([
+		...rows.map((r) => [r.id, r] as const),
+		...freeRows.map((r) => [r.id, r] as const),
+	]);
 
 	const subtotal = lines.reduce((sum, line) => sum + line.price, 0);
 	const percentage = offer.discounts
@@ -61,14 +114,35 @@ export const priceCourses = async (ids: string[], country: CountryCodes) => {
 	);
 	shares[0] = (shares[0] ?? 0) + discount - shares.reduce((a, b) => a + b, 0);
 
+	const paidItems = lines.map((line, index) => ({
+		...line,
+		discount: shares[index] ?? 0,
+		amount: line.price - (shares[index] ?? 0),
+		complimentary: false,
+	}));
+
+	const complimentaryItems = freeIds.flatMap((id) => {
+		const row = freeById.get(id);
+		if (!row) return [];
+		return [
+			{
+				courseId: row.id,
+				name: row.name,
+				description: row.description,
+				language: row.language,
+				price: 0,
+				anchorPrice: row.anchorPrice[country] ?? null,
+				discount: 0,
+				amount: 0,
+				complimentary: true,
+			},
+		];
+	});
+
 	return {
 		country,
 		currency,
-		items: lines.map((line, index) => ({
-			...line,
-			discount: shares[index] ?? 0,
-			amount: line.price - (shares[index] ?? 0),
-		})),
+		items: [...paidItems, ...complimentaryItems],
 		subtotal,
 		percentage,
 		discount,

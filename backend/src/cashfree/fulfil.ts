@@ -79,24 +79,25 @@ export const fulfilOrder = async (orderId: string) => {
 			const expiresAt = getCourseExpiryDate(DEFAULT_PURCHASE_EXPIRY);
 
 			for (const item of order.items) {
-				await tx
-					.insert(schema.studentCourse)
-					.values({
-						studentId: id,
-						courseId: item.courseId,
-						orderId: order.id,
-						expiresAt,
-						amount: item.amount,
-						remaining: 0,
-						currency: order.currency,
-					})
-					.onConflictDoUpdate({
-						target: [
-							schema.studentCourse.studentId,
-							schema.studentCourse.courseId,
-						],
-						set: { orderId: order.id, expiresAt },
-					});
+				const insertEnrollment = tx.insert(schema.studentCourse).values({
+					studentId: id,
+					courseId: item.courseId,
+					orderId: order.id,
+					expiresAt,
+					amount: item.amount,
+					remaining: 0,
+					currency: order.currency,
+				});
+
+				await (item.complimentary
+					? insertEnrollment.onConflictDoNothing()
+					: insertEnrollment.onConflictDoUpdate({
+							target: [
+								schema.studentCourse.studentId,
+								schema.studentCourse.courseId,
+							],
+							set: { orderId: order.id, expiresAt },
+						}));
 			}
 
 			await tx

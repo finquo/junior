@@ -55,7 +55,9 @@ export const purchaseOrder = pgTable(
 		country: char({ length: 2 }).$type<CountryCodes>().notNull(),
 		currency: char({ length: 3 }).$type<CurrencyCodes>().notNull(),
 
-		items: jsonb().$type<{ courseId: string; amount: number }[]>().notNull(),
+		items: jsonb()
+			.$type<{ courseId: string; amount: number; complimentary?: boolean }[]>()
+			.notNull(),
 		subtotal: integer().notNull(),
 		discount: integer().notNull().default(0),
 		amount: integer().notNull(),

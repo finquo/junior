@@ -21,6 +21,10 @@ export const course = pgTable(
 			.$type<Partial<Record<CountryCodes, number>>>()
 			.default({})
 			.notNull(),
+		complimentary: jsonb()
+			.$type<Partial<Record<LanguageCodes, string>>>()
+			.default({})
+			.notNull(),
 
 		quiz: jsonb().$type<Quiz[]>(),
 

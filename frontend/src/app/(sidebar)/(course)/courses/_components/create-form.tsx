@@ -45,6 +45,7 @@ import {
 	CourseCertificateUpload,
 	uploadCourseCertificate,
 } from "./certificate-upload";
+import { ComplimentaryFields } from "./complimentary-fields";
 
 const countryCodes = Object.keys(Countries) as CountryCodes[];
 
@@ -52,6 +53,7 @@ const createCourseSchema = InsertCourseSchema.pick({
 	name: true,
 	description: true,
 	language: true,
+	complimentary: true,
 }).extend({
 	price: z.record(z.string(), z.string()),
 	anchorPrice: z.record(z.string(), z.string()),
@@ -76,6 +78,7 @@ export function CreateCourseForm() {
 			language: "en-IN" as LanguageCodes,
 			price: {},
 			anchorPrice: {},
+			complimentary: {},
 		} as z.infer<typeof createCourseSchema>,
 		validators: {
 			onSubmit: createCourseSchema as GetFormZod<typeof createCourseSchema>,
@@ -92,12 +95,19 @@ export function CreateCourseForm() {
 					.map(([code, amount]) => [code, Number(amount)]),
 			);
 
+			const complimentary = Object.fromEntries(
+				Object.entries(value.complimentary ?? {}).filter(([, id]) =>
+					Boolean(id),
+				),
+			);
+
 			const courses = await mutateAsync({
 				name: value.name.trim(),
 				description: value.description?.trim() || undefined,
 				language: value.language,
 				price,
 				anchorPrice,
+				complimentary,
 			});
 			const created = courses?.[0];
 			if (created && certificateFile) {
@@ -294,6 +304,17 @@ export function CreateCourseForm() {
 							</FieldSet>
 						);
 					}}
+				/>
+
+				<form.Field
+					name="complimentary"
+					children={(field) => (
+						<ComplimentaryFields
+							value={field.state.value ?? {}}
+							onChange={field.handleChange}
+							disabled={isPending}
+						/>
+					)}
 				/>
 
 				<CourseCertificateUpload
