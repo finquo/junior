@@ -80,7 +80,7 @@ resource "aws_lambda_function" "event" {
 	architectures	= ["x86_64"]
 
 	memory_size		= 512
-	timeout			= 30
+	timeout			= 900
 
 	environment {
 		variables	= local.next_env

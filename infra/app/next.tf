@@ -83,6 +83,22 @@ resource "aws_iam_role_policy" "next_lambda_scheduler" {
 	})
 }
 
+resource "aws_iam_role_policy" "next_lambda_event" {
+	name	= "finquo-junior-next-lambda-event-${var.environment}"
+	role	= aws_iam_role.next_lambda.id
+
+	policy	= jsonencode({
+		Version	= "2012-10-17"
+		Statement	= [
+			{
+				Effect		= "Allow"
+				Action		= ["lambda:InvokeFunction"]
+				Resource	= aws_lambda_function.event.arn
+			}
+		]
+	})
+}
+
 resource "aws_lambda_function" "next" {
 	function_name		= "finquo-junior-next-${var.environment}"
 	role			= aws_iam_role.next_lambda.arn

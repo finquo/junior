@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import z from "zod";
 import { type LessonContext, summarizeTranscript } from "@/ai/summarize";
-import { transcribeAudio, transcribeAudioChunk } from "@/ai/transcribe";
+import { transcribeAudio } from "@/ai/transcribe";
 import { notifySlotSummary } from "@/chat/notify";
 import {
 	buildSimpleSummaryMessage,
@@ -9,6 +9,7 @@ import {
 } from "@/chat/template/summary";
 import { meetingSummarySchema } from "@/config/summary";
 import { schema } from "@/db";
+import { invokeMediaPipeline } from "@/event/pipeline";
 import {
 	byNumber,
 	CHUNK_FILE,
@@ -25,78 +26,19 @@ import {
 	toMediaPath,
 } from "@/media/config";
 import { createSplitAudioJob, createToAudioJob } from "@/media/convert";
+import {
+	getSummaryContext,
+	summarizeAllForSlot,
+	summarizeChunksForSlot,
+	type TranscriptSegment,
+	transcribeChunksForSlot,
+} from "@/media/pipeline";
 import { db } from "@/services";
 import { appOrigin } from "@/utils/app-url";
 import { MapRole } from "@/utils/role";
 import { getAPI, getError, getRolesProcedure, tryAPI } from "../procedure";
 
-type TranscriptSegment = {
-	text: string;
-	startSecond: number;
-	endSecond: number;
-};
-
 const videoIndex = z.number().int().min(0).default(0);
-
-// Previous summary plus the real lesson data, so the AI summary is grounded in the actual lesson.
-async function getSummaryContext(id: string, tag: string) {
-	const slot = await tryAPI(
-		tag,
-		db.query.slot.findFirst({
-			where: { id },
-			columns: { summary: true },
-			with: {
-				lesson: {
-					columns: { name: true, description: true, program: true, quiz: true },
-				},
-				student: { with: { user: { columns: { name: true } } } },
-				teacher: { with: { user: { columns: { name: true } } } },
-			},
-		}),
-	);
-
-	const programId = slot?.lesson?.program;
-	const program = programId
-		? await getAPI(
-				`${tag}-program`,
-				db.query.program.findFirst({
-					where: { id: programId },
-					columns: { name: true },
-				}),
-				null,
-			)
-		: null;
-
-	const lesson: LessonContext | undefined = slot?.lesson
-		? {
-				lessonName: slot.lesson.name,
-				lessonDescription: slot.lesson.description,
-				programName: program?.name,
-				studentName: slot.student?.user?.name,
-				teacherName: slot.teacher?.user?.name,
-				quizQuestions: slot.lesson.quiz?.map((item) => item.question),
-			}
-		: undefined;
-
-	return { previous: slot?.summary, lesson };
-}
-
-async function getMissingTranscripts(id: string, keys: string[]) {
-	const missing: string[] = [];
-
-	for (const key of keys) {
-		const [, , number, filename] = normalizeMediaKey(key).split("/");
-		const match = filename?.match(CHUNK_FILE);
-		if (!number || !match?.[2]) continue;
-
-		const transcript = await getMediaMeta(
-			`${id}/transcript-chunks/${Number(number)}/${Number(match[2])}.json`,
-		);
-		if (!transcript) missing.push(key);
-	}
-
-	return missing;
-}
 
 // Same summary text for the PDF template and the link template.
 async function getSummaryMessage(
@@ -371,74 +313,7 @@ export const mediaRouter = {
 
 	summarizeChunks: getRolesProcedure(["admin", "scheduler"])
 		.input(z.object({ id: z.string().min(1), index: videoIndex }))
-		.handler(async ({ input }) => {
-			const keys = await getAPI(
-				"aws-s3-list-transcript-chunks",
-				mediaStorage.getKeys(`${input.id}/transcript-chunks/${input.index}/`),
-				[],
-			);
-			keys.sort(byNumber);
-
-			const transcripts = await Promise.all(
-				keys.map((key) => mediaStorage.getItem<TranscriptSegment[]>(key)),
-			);
-
-			const transcript = transcripts
-				.map((segments, index) => {
-					if (!segments?.length) return "";
-
-					const lines = segments
-						.map(
-							(segment, line) =>
-								`${line + 1}. UNKNOWN [${segment.startSecond}s-${segment.endSecond}s]: ${segment.text.trim()}`,
-						)
-						.join("\n");
-
-					return `CHUNK ${index + 1}\n${lines}`;
-				})
-				.filter(Boolean)
-				.join("\n\n");
-
-			if (!transcript)
-				throw getError(
-					"NOT_FOUND",
-					`Transcript chunks not found for ${input.id}`,
-				);
-
-			const { previous, lesson } = await getSummaryContext(
-				input.id,
-				"db-media-summarize-chunks-previous-slot",
-			);
-
-			const summary = await tryAPI(
-				"ai-summarize-transcript-chunks",
-				summarizeTranscript(transcript, previous, lesson),
-			);
-			const outputKey = `${input.id}/summary/chunks.json`;
-
-			await tryAPI(
-				"aws-s3-save-summary-chunks",
-				mediaStorage.setItem(outputKey, JSON.stringify(summary, null, 2)),
-			);
-
-			const videos = await getAPI(
-				"aws-s3-list-videos",
-				mediaStorage.getKeys(`${input.id}/videos/`),
-				[],
-			);
-
-			if (videos.length === 1) {
-				await tryAPI(
-					"db-media-summarize-chunks-save-slot",
-					db
-						.update(schema.slot)
-						.set({ summary })
-						.where(eq(schema.slot.id, input.id)),
-				);
-			}
-
-			return { outputKey, summary };
-		}),
+		.handler(({ input }) => summarizeChunksForSlot(input)),
 
 	getSummary: getRolesProcedure(["admin", "scheduler", "qa_auditor"])
 		.input(
@@ -503,72 +378,56 @@ export const mediaRouter = {
 
 	summarizeAll: getRolesProcedure(["admin", "scheduler"])
 		.input(z.object({ id: z.string().min(1) }))
-		.handler(async ({ input }) => {
-			const keys = await getAPI(
-				"aws-s3-list-all-transcript-chunks",
-				mediaStorage.getKeys(`${input.id}/transcript-chunks/`),
-				[],
-			);
+		.handler(({ input }) => summarizeAllForSlot(input)),
 
-			const items = keys
-				.map((key) => {
-					const [, , video, file] = normalizeMediaKey(key).split("/");
-					const chunk = file?.match(/^(\d+)\.json$/)?.[1];
-					if (!video || !chunk) return null;
-					return { key, video: Number(video), chunk: Number(chunk) };
-				})
-				.filter((item) => item !== null)
-				.sort((a, b) => a.video - b.video || a.chunk - b.chunk);
-
-			const transcripts = await Promise.all(
-				items.map(async (item) => ({
-					...item,
-					segments: await mediaStorage.getItem<TranscriptSegment[]>(item.key),
-				})),
-			);
-
-			const transcript = transcripts
-				.map(({ video, chunk, segments }) => {
-					if (!segments?.length) return "";
-
-					const lines = segments
-						.map(
-							(segment, line) =>
-								`${line + 1}. UNKNOWN [${segment.startSecond}s-${segment.endSecond}s]: ${segment.text.trim()}`,
-						)
-						.join("\n");
-
-					return `VIDEO ${video} CHUNK ${chunk}\n${lines}`;
-				})
-				.filter(Boolean)
-				.join("\n\n");
-
-			if (!transcript)
-				throw getError(
-					"NOT_FOUND",
-					`Transcript chunks not found for ${input.id}`,
+	lambda: {
+		runAll: getRolesProcedure(["admin", "scheduler"])
+			.input(z.object({ id: z.string().min(1), index: videoIndex }))
+			.handler(async ({ input }) => {
+				await tryAPI(
+					"aws-lambda-invoke-media-run-all",
+					invokeMediaPipeline({ type: "media-run-all", ...input }),
 				);
+				return { queued: true };
+			}),
 
-			const { previous, lesson } = await getSummaryContext(
-				input.id,
-				"db-media-summarize-all-previous-slot",
-			);
+		transcribeAudioChunks: getRolesProcedure(["admin", "scheduler"])
+			.input(
+				z.object({
+					id: z.string().min(1),
+					index: videoIndex,
+					onlyMissing: z.boolean().optional(),
+					chunk: z.string().optional(),
+				}),
+			)
+			.handler(async ({ input }) => {
+				await tryAPI(
+					"aws-lambda-invoke-media-transcribe-chunks",
+					invokeMediaPipeline({ type: "media-transcribe-chunks", ...input }),
+				);
+				return { queued: true };
+			}),
 
-			const summary = await tryAPI(
-				"ai-summarize-transcript-all",
-				summarizeTranscript(transcript, previous, lesson),
-			);
+		summarizeChunks: getRolesProcedure(["admin", "scheduler"])
+			.input(z.object({ id: z.string().min(1), index: videoIndex }))
+			.handler(async ({ input }) => {
+				await tryAPI(
+					"aws-lambda-invoke-media-summarize-chunks",
+					invokeMediaPipeline({ type: "media-summarize-chunks", ...input }),
+				);
+				return { queued: true };
+			}),
 
-			await tryAPI(
-				"db-media-summarize-all-save-slot",
-				db
-					.update(schema.slot)
-					.set({ summary })
-					.where(eq(schema.slot.id, input.id)),
-			);
-
-			return { summary };
-		}),
+		summarizeAll: getRolesProcedure(["admin", "scheduler"])
+			.input(z.object({ id: z.string().min(1) }))
+			.handler(async ({ input }) => {
+				await tryAPI(
+					"aws-lambda-invoke-media-summarize-all",
+					invokeMediaPipeline({ type: "media-summarize-all", ...input }),
+				);
+				return { queued: true };
+			}),
+	},
 
 	sendSummary: getRolesProcedure(["admin", "scheduler"])
 		.input(
@@ -770,38 +629,7 @@ export const mediaRouter = {
 				chunk: z.string().optional(),
 			}),
 		)
-		.handler(async ({ input }) => {
-			const keys = await getAPI(
-				"aws-s3-list-audio-chunks",
-				mediaStorage.getKeys(`${input.id}/audio-chunks/${input.index}/`),
-				[],
-			);
-
-			const chunks = keys.filter(
-				(key) =>
-					CHUNK_FILE.test(key) && (!input.chunk || key.endsWith(input.chunk)),
-			);
-
-			const pending = input.onlyMissing
-				? await getMissingTranscripts(input.id, chunks)
-				: chunks;
-
-			const results = await Promise.allSettled(
-				pending.map((key) =>
-					tryAPI("aws-transcribe-audio-chunk", transcribeAudioChunk(key)),
-				),
-			);
-
-			const failed = results.filter((result) => result.status === "rejected");
-
-			if (failed.length > 0)
-				throw getError(
-					"INTERNAL_SERVER_ERROR",
-					`${failed.length} of ${pending.length} chunks failed to transcribe`,
-				);
-
-			return results;
-		}),
+		.handler(({ input }) => transcribeChunksForSlot(input)),
 
 	deleteChunks: getRolesProcedure(["admin", "scheduler"])
 		.input(

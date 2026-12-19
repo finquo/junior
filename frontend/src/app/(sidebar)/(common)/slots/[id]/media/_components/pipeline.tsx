@@ -7,6 +7,7 @@ import {
 } from "@tanstack/react-query";
 import {
 	CircleAlertIcon,
+	CloudIcon,
 	DownloadIcon,
 	EyeIcon,
 	FileAudioIcon,
@@ -84,8 +85,11 @@ type ActionKey =
 	| "toAudio"
 	| "splitAudio"
 	| "transcribeChunks"
+	| "transcribeChunksLambda"
 	| "summarizeChunks"
+	| "summarizeChunksLambda"
 	| "summarizeAll"
+	| "summarizeAllLambda"
 	| "transcribeAudio"
 	| "summarize";
 
@@ -324,12 +328,14 @@ function RetryAction<TData, TError, TVariables>({
 	input,
 	disabled,
 	label,
+	icon,
 	onSuccess,
 }: {
 	api: UseMutationOptions<TData, TError, TVariables>;
 	input: TVariables;
 	disabled?: boolean;
 	label: string;
+	icon?: ReactNode;
 	onSuccess: () => void;
 }) {
 	return (
@@ -350,7 +356,7 @@ function RetryAction<TData, TError, TVariables>({
 						disabled={disabled}
 						onClick={() => mutate(input)}
 					>
-						<RefreshCwIcon />
+						{icon ?? <RefreshCwIcon />}
 						{label}
 					</Button>
 				)}
@@ -382,6 +388,20 @@ function RunAllButton({
 	);
 	const summarizeChunks = useMutation(
 		api.media.summarizeChunks.mutationOptions(),
+	);
+	const runAllLambda = useMutation(
+		api.media.lambda.runAll.mutationOptions({
+			onSuccess: () => {
+				toast.success({ title: "Pipeline started in background (Lambda)" });
+				onDone();
+			},
+			onError: (error) => {
+				toast.error({
+					title: "Failed to start Lambda pipeline",
+					description: error.message,
+				});
+			},
+		}),
 	);
 
 	const readMeta = () =>
@@ -437,10 +457,25 @@ function RunAllButton({
 
 	return (
 		<RenderWhenRole role={["admin", "scheduler"]}>
-			<Button size="sm" disabled={disabled || step !== null} onClick={run}>
-				{step ? <Spinner /> : <PlayIcon />}
-				{step ?? "Run all"}
-			</Button>
+			<ButtonGroup>
+				<Button
+					size="sm"
+					variant="outline"
+					disabled={disabled || step !== null || runAllLambda.isPending}
+					onClick={run}
+				>
+					{step ? <Spinner /> : <PlayIcon />}
+					{step ?? "Run all (API)"}
+				</Button>
+				<Button
+					size="sm"
+					disabled={disabled || step !== null || runAllLambda.isPending}
+					onClick={() => runAllLambda.mutate({ id, index })}
+				>
+					{runAllLambda.isPending ? <Spinner /> : <CloudIcon />}
+					Run all (Lambda)
+				</Button>
+			</ButtonGroup>
 		</RenderWhenRole>
 	);
 }
@@ -839,7 +874,7 @@ export function MediaPipeline({
 												? `${transcribedChunks.length} of ${media.chunks.length} transcribed.`
 												: "Waiting for the chunks."
 										}
-										error={errors.transcribeChunks}
+										error={errors.transcribeChunks || errors.transcribeChunksLambda}
 										children={
 											transcriptPaths.length > 0 && (
 												<FileScroll count={transcriptPaths.length}>
@@ -873,10 +908,27 @@ export function MediaPipeline({
 													disabled={
 														media.chunks.length === 0 || chunksTranscribed
 													}
-													label="Retry failed"
+													label="Retry failed (API)"
 													onSuccess={handleSuccess(
 														"transcribeChunks",
 														"Failed chunks transcribed",
+													)}
+												/>
+												<RetryAction
+													api={api.media.lambda.transcribeAudioChunks.mutationOptions(
+														{
+															onError: handleError("transcribeChunksLambda"),
+														},
+													)}
+													input={{ id, index, onlyMissing: true }}
+													disabled={
+														media.chunks.length === 0 || chunksTranscribed
+													}
+													label="Retry failed (Lambda)"
+													icon={<CloudIcon />}
+													onSuccess={handleSuccess(
+														"transcribeChunksLambda",
+														"Failed chunks queued in Lambda",
 													)}
 												/>
 												<RetryAction
@@ -886,11 +938,32 @@ export function MediaPipeline({
 													input={{ id, index }}
 													disabled={media.chunks.length === 0}
 													label={
-														transcribedChunks.length > 0 ? "Retry" : "Convert"
+														transcribedChunks.length > 0
+															? "Retry (API)"
+															: "Convert (API)"
 													}
 													onSuccess={handleSuccess(
 														"transcribeChunks",
 														"Chunks transcribed",
+													)}
+												/>
+												<RetryAction
+													api={api.media.lambda.transcribeAudioChunks.mutationOptions(
+														{
+															onError: handleError("transcribeChunksLambda"),
+														},
+													)}
+													input={{ id, index }}
+													disabled={media.chunks.length === 0}
+													label={
+														transcribedChunks.length > 0
+															? "Retry (Lambda)"
+															: "Convert (Lambda)"
+													}
+													icon={<CloudIcon />}
+													onSuccess={handleSuccess(
+														"transcribeChunksLambda",
+														"Chunk transcription queued in Lambda",
 													)}
 												/>
 											</>
@@ -907,7 +980,7 @@ export function MediaPipeline({
 												? "summary/chunks.json is ready."
 												: "No summary from the chunk transcriptions."
 										}
-										error={errors.summarizeChunks}
+										error={errors.summarizeChunks || errors.summarizeChunksLambda}
 										actions={
 											<>
 												{media.chunkSummary && (
@@ -947,10 +1020,29 @@ export function MediaPipeline({
 													})}
 													input={{ id, index }}
 													disabled={!chunksTranscribed}
-													label={media.chunkSummary ? "Retry" : "Convert"}
+													label={
+														media.chunkSummary ? "Retry (API)" : "Convert (API)"
+													}
 													onSuccess={handleSuccess(
 														"summarizeChunks",
 														"Chunked transcript summarized",
+													)}
+												/>
+												<RetryAction
+													api={api.media.lambda.summarizeChunks.mutationOptions({
+														onError: handleError("summarizeChunksLambda"),
+													})}
+													input={{ id, index }}
+													disabled={!chunksTranscribed}
+													label={
+														media.chunkSummary
+															? "Retry (Lambda)"
+															: "Convert (Lambda)"
+													}
+													icon={<CloudIcon />}
+													onSuccess={handleSuccess(
+														"summarizeChunksLambda",
+														"Summary queued in Lambda",
 													)}
 												/>
 											</>
@@ -1116,19 +1208,35 @@ export function MediaPipeline({
 											? "Saved to the session summary."
 											: "No summary from all video transcripts."
 									}
-									error={errors.summarizeAll}
+									error={errors.summarizeAll || errors.summarizeAllLambda}
 									actions={
-										<RetryAction
-											api={api.media.summarizeAll.mutationOptions({
-												onError: handleError("summarizeAll"),
-											})}
-											input={{ id }}
-											label={slot.summary ? "Retry" : "Convert"}
-											onSuccess={handleSuccess(
-												"summarizeAll",
-												"Summary from all videos created",
-											)}
-										/>
+										<>
+											<RetryAction
+												api={api.media.summarizeAll.mutationOptions({
+													onError: handleError("summarizeAll"),
+												})}
+												input={{ id }}
+												label={slot.summary ? "Retry (API)" : "Convert (API)"}
+												onSuccess={handleSuccess(
+													"summarizeAll",
+													"Summary from all videos created",
+												)}
+											/>
+											<RetryAction
+												api={api.media.lambda.summarizeAll.mutationOptions({
+													onError: handleError("summarizeAllLambda"),
+												})}
+												input={{ id }}
+												label={
+													slot.summary ? "Retry (Lambda)" : "Convert (Lambda)"
+												}
+												icon={<CloudIcon />}
+												onSuccess={handleSuccess(
+													"summarizeAllLambda",
+													"Summary from all videos queued in Lambda",
+												)}
+											/>
+										</>
 									}
 								/>
 								<PipelineStep
