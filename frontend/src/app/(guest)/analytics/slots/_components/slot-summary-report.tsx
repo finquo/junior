@@ -29,6 +29,7 @@ const formatDate = (value: Date | string) =>
 	new Date(value).toLocaleDateString("en-IN", {
 		day: "numeric",
 		month: "short",
+		timeZone: "Asia/Kolkata",
 		weekday: "short",
 		year: "numeric",
 	});
@@ -37,6 +38,7 @@ const formatTime = (value: Date | string) =>
 	new Date(value).toLocaleTimeString("en-IN", {
 		hour: "numeric",
 		minute: "2-digit",
+		timeZone: "Asia/Kolkata",
 	});
 
 const caption = {
@@ -77,6 +79,7 @@ export const SlotSummaryReport = ({ data }: { data: SlotReportData }) => {
 			label: new Date(item.startTime).toLocaleDateString("en-IN", {
 				day: "numeric",
 				month: "short",
+				timeZone: "Asia/Kolkata",
 			}),
 			value: item.studentPercentage,
 		}));

@@ -1,18 +1,18 @@
 import type React from "react";
 
 import { usePdfcnTheme, useSafeMemo } from "@/components/pdf/theme-provider";
-import { View, Text as PDFText } from "@/lib/pdf-primitives";
 import type { Style } from "@/lib/pdf-primitives";
+import { Text as PDFText, View } from "@/lib/pdf-primitives";
 import { Circle, G, Line, Path, Rect, Svg, SvgText } from "@/lib/pdf-svg";
 import type { PdfcnTheme } from "@/types/pdf-themes";
 
 import { createGraphStyles } from "./graph.styles";
 import type { ChartLayout, GraphProps, GraphSeries } from "./graph.types";
 import {
-	GRAPH_SAFE_WIDTHS,
 	arcPath,
 	buildLayout,
 	fmtNum,
+	GRAPH_SAFE_WIDTHS,
 	getDefaultPalette,
 	getGraphWidth,
 	normalizeData,
@@ -954,13 +954,7 @@ export const PdfGraph = ({
 					height,
 					theme.colors.mutedForeground,
 				),
-				renderTextFallback(
-					variant,
-					series,
-					layout,
-					showValues,
-					theme.colors.mutedForeground,
-				),
+				null,
 				width,
 				height,
 				legend,

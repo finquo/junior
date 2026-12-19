@@ -38,7 +38,7 @@ export async function GET(
 		}),
 		googleFonts(SLOT_REPORT_FONTS),
 	]);
-	return await getPDF(
+	const pdf = await getPDF(
 		<PdfcnThemeProvider theme={undefined}>
 			<SlotSummaryReport data={data} />
 		</PdfcnThemeProvider>,
@@ -49,4 +49,6 @@ export async function GET(
 			images: [{ src: SLOT_REPORT_LOGO_SRC, data: logo }],
 		},
 	);
+	pdf.headers.set("Cache-Control", "no-store");
+	return pdf;
 }
