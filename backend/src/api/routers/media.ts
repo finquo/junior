@@ -165,7 +165,10 @@ async function prepareSummarySend({
 	}
 
 	const studentName = slot.student?.user?.name ?? target.name;
-	const link = appOrigin(reqUrl, `/analytics/slots/${id}`);
+	const link = appOrigin(
+		reqUrl,
+		withLink ? `/analytics/slots/${id}` : `/analytics/slots/${id}?v=${Date.now()}`,
+	);
 	const message = await getSummaryMessage(
 		{
 			lessonId: slot.lessonId,
@@ -534,7 +537,10 @@ export const mediaRouter = {
 		.handler(async ({ input, context }) => {
 			// Demo sandbox. Remove this branch before deploying.
 			if (input.id === "demo") {
-				const link = appOrigin(context.req.url, "/analytics/slots/demo");
+				const link = appOrigin(
+					context.req.url,
+					`/analytics/slots/demo?v=${Date.now()}`,
+				);
 
 				await notifySlotSummary({
 					phoneNumber: "+919846101882",
@@ -579,7 +585,10 @@ export const mediaRouter = {
 		.handler(async ({ input, context }) => {
 			// Demo sandbox. Remove this branch before deploying.
 			if (input.id === "demo") {
-				const link = appOrigin(context.req.url, "/analytics/slots/demo");
+				const link = appOrigin(
+					context.req.url,
+					`/analytics/slots/demo?v=${Date.now()}`,
+				);
 
 				await tryAPI(
 					"whatsapp-send-summary-pdf-demo",
