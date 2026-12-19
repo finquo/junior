@@ -7,6 +7,7 @@ import {
 	buildSimpleSummaryMessage,
 	SummaryTemplate,
 } from "@/chat/template/summary";
+import { meetingSummarySchema } from "@/config/summary";
 import { schema } from "@/db";
 import {
 	byNumber,
@@ -437,6 +438,67 @@ export const mediaRouter = {
 			}
 
 			return { outputKey, summary };
+		}),
+
+	getSummary: getRolesProcedure(["admin", "scheduler", "qa_auditor"])
+		.input(
+			z.object({
+				id: z.string().min(1),
+				path: z
+					.enum(["summary/main.json", "summary/chunks.json"])
+					.default("summary/chunks.json"),
+			}),
+		)
+		.handler(async ({ input }) => {
+			const key = `${input.id}/${input.path}`;
+			const summary = await tryAPI(
+				"aws-s3-get-summary",
+				mediaStorage.getItem<unknown>(key),
+			);
+			if (!summary)
+				throw getError("NOT_FOUND", `Summary not found: ${input.path}`);
+
+			return { path: input.path, summary };
+		}),
+
+	saveSummary: getRolesProcedure(["admin", "scheduler"])
+		.input(
+			z.object({
+				id: z.string().min(1),
+				path: z
+					.enum(["summary/main.json", "summary/chunks.json"])
+					.default("summary/chunks.json"),
+				summary: meetingSummarySchema,
+			}),
+		)
+		.handler(async ({ input }) => {
+			const key = `${input.id}/${input.path}`;
+
+			await tryAPI(
+				"aws-s3-save-summary-edit",
+				mediaStorage.setItem(key, JSON.stringify(input.summary, null, 2)),
+			);
+
+			const videos =
+				input.path === "summary/chunks.json"
+					? await getAPI(
+							"aws-s3-list-videos",
+							mediaStorage.getKeys(`${input.id}/videos/`),
+							[],
+						)
+					: [];
+
+			if (input.path === "summary/main.json" || videos.length === 1) {
+				await tryAPI(
+					"db-media-save-summary-slot",
+					db
+						.update(schema.slot)
+						.set({ summary: input.summary })
+						.where(eq(schema.slot.id, input.id)),
+				);
+			}
+
+			return { path: input.path, summary: input.summary };
 		}),
 
 	summarizeAll: getRolesProcedure(["admin", "scheduler"])

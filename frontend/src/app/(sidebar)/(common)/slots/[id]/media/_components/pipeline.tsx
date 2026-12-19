@@ -13,6 +13,7 @@ import {
 	FileJsonIcon,
 	FileTextIcon,
 	FolderIcon,
+	PenIcon,
 	PlayIcon,
 	RefreshCwIcon,
 	SendIcon,
@@ -72,6 +73,7 @@ import { api, refetchAPIs } from "@/hooks/api";
 import { MutationButton } from "@/hooks/button";
 import { RenderWhenRole } from "@/hooks/role";
 import type { API_Returns } from "@/lib/api";
+import { EditSummaryDialog } from "./edit-summary-dialog";
 import { SendPdfButton } from "./send-pdf-button";
 
 type SlotData = NonNullable<API_Returns["core"]["slot"]["get"]>;
@@ -914,6 +916,18 @@ export function MediaPipeline({
 														path={media.chunkSummary.path}
 														label="Summary"
 													/>
+												)}
+												{media.chunkSummary && (
+													<EditSummaryDialog
+														id={id}
+														index={index}
+														path="summary/chunks.json"
+													>
+														<Button variant="outline" size="sm">
+															<PenIcon />
+															Edit
+														</Button>
+													</EditSummaryDialog>
 												)}
 												{media.chunkSummary && (
 													<Button asChild variant="outline" size="sm">
