@@ -14,10 +14,10 @@ import {
 	FileJsonIcon,
 	FileTextIcon,
 	FolderIcon,
+	MoreHorizontalIcon,
 	PenIcon,
 	PlayIcon,
 	RefreshCwIcon,
-	SendIcon,
 	TrashIcon,
 	VideoIcon,
 } from "lucide-react";
@@ -59,6 +59,14 @@ import {
 	CardTitle,
 } from "@/components/ui/card";
 import {
+	DropdownMenu,
+	DropdownMenuActionItem,
+	DropdownMenuContent,
+	DropdownMenuItem,
+	DropdownMenuSeparator,
+	DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
 	Item,
 	ItemActions,
 	ItemContent,
@@ -75,7 +83,7 @@ import { MutationButton } from "@/hooks/button";
 import { RenderWhenRole } from "@/hooks/role";
 import type { API_Returns } from "@/lib/api";
 import { EditSummaryDialog } from "./edit-summary-dialog";
-import { SendPdfButton } from "./send-pdf-button";
+import { SendReportMenu } from "./send-report-menu";
 
 type SlotData = NonNullable<API_Returns["core"]["slot"]["get"]>;
 type MediaData = API_Returns["media"]["meta"];
@@ -107,14 +115,22 @@ function getActiveStep(completed: boolean[]) {
 	return step;
 }
 
-function DownloadButton({
+function FileActionsMenu({
 	id,
+	index,
 	path,
 	label,
+	deleteLabel,
+	transcriptPath,
+	isJson = false,
 }: {
 	id: string;
+	index: number;
 	path: string;
 	label: string;
+	deleteLabel: string;
+	transcriptPath?: string;
+	isJson?: boolean;
 }) {
 	const { mutate, isPending } = useMutation(
 		api.media.download.mutationOptions({
@@ -126,24 +142,71 @@ function DownloadButton({
 
 	return (
 		<ButtonGroup>
-			<Button
-				variant="outline"
-				size="sm"
-				disabled={isPending}
-				onClick={() => mutate({ id, path, inline: true })}
-			>
-				<EyeIcon />
-				View
-			</Button>
-			<Button
-				variant="outline"
-				size="sm"
-				disabled={isPending}
-				onClick={() => mutate({ id, path })}
-			>
-				{isPending ? <Spinner /> : <DownloadIcon />}
-				{label}
-			</Button>
+			{!isJson && (
+				<Button
+					variant="outline"
+					size="sm"
+					disabled={isPending}
+					onClick={() => mutate({ id, path, inline: true })}
+				>
+					<EyeIcon />
+					View
+				</Button>
+			)}
+			<DropdownMenu>
+				<DropdownMenuTrigger asChild>
+					<Button
+						variant="outline"
+						size="sm"
+						disabled={isPending}
+						aria-label={`${label} actions`}
+					>
+						{isPending ? <Spinner /> : <MoreHorizontalIcon />}
+					</Button>
+				</DropdownMenuTrigger>
+				<DropdownMenuContent align="end">
+					{isJson && (
+						<DropdownMenuItem
+							onSelect={() => mutate({ id, path, inline: true })}
+						>
+							<EyeIcon />
+							View JSON
+						</DropdownMenuItem>
+					)}
+					<DropdownMenuItem onSelect={() => mutate({ id, path })}>
+						<DownloadIcon />
+						{isJson ? "Download JSON" : `Download ${label}`}
+					</DropdownMenuItem>
+					{transcriptPath && (
+						<>
+							<DropdownMenuSeparator />
+							<DropdownMenuItem
+								onSelect={() =>
+									mutate({ id, path: transcriptPath, inline: true })
+								}
+							>
+								<EyeIcon />
+								View Transcript JSON
+							</DropdownMenuItem>
+							<DropdownMenuItem
+								onSelect={() => mutate({ id, path: transcriptPath })}
+							>
+								<DownloadIcon />
+								Download Transcript JSON
+							</DropdownMenuItem>
+						</>
+					)}
+					<RenderWhenRole role={["admin", "scheduler"]}>
+						<DropdownMenuSeparator />
+						<DeleteButton id={id} path={path} label={deleteLabel} index={index}>
+							<DropdownMenuActionItem variant="destructive">
+								<TrashIcon />
+								Delete
+							</DropdownMenuActionItem>
+						</DeleteButton>
+					</RenderWhenRole>
+				</DropdownMenuContent>
+			</DropdownMenu>
 		</ButtonGroup>
 	);
 }
@@ -153,13 +216,13 @@ function DeleteButton({
 	path,
 	label,
 	index,
-	disable,
+	children,
 }: {
 	id: string;
 	path: string;
 	label: string;
 	index: number;
-	disable?: boolean;
+	children: React.ReactElement;
 }) {
 	const { mutate, isPending } = useMutation(
 		api.media.delete.mutationOptions({
@@ -176,16 +239,7 @@ function DeleteButton({
 	return (
 		<RenderWhenRole role={["admin", "scheduler"]}>
 			<AlertDialog>
-				<AlertDialogTrigger asChild>
-					<Button
-						variant="destructive"
-						size="sm"
-						disabled={disable || isPending}
-					>
-						{isPending ? <Spinner /> : <TrashIcon />}
-						Delete
-					</Button>
-				</AlertDialogTrigger>
+				<AlertDialogTrigger asChild>{children}</AlertDialogTrigger>
 				<AlertDialogContent>
 					<AlertDialogHeader>
 						<AlertDialogTitle>Delete {label}?</AlertDialogTitle>
@@ -197,9 +251,10 @@ function DeleteButton({
 						<AlertDialogCancel>Cancel</AlertDialogCancel>
 						<AlertDialogAction
 							variant="destructive"
+							disabled={isPending}
 							onClick={() => mutate({ id, path })}
 						>
-							<TrashIcon />
+							{isPending ? <Spinner /> : <TrashIcon />}
 							Delete
 						</AlertDialogAction>
 					</AlertDialogFooter>
@@ -214,13 +269,13 @@ function DeleteChunksButton({
 	index,
 	target,
 	label,
-	disable,
+	children,
 }: {
 	id: string;
 	index: number;
 	target: "audio" | "transcripts";
 	label: string;
-	disable?: boolean;
+	children: React.ReactElement;
 }) {
 	const { mutate, isPending } = useMutation(
 		api.media.deleteChunks.mutationOptions({
@@ -234,16 +289,7 @@ function DeleteChunksButton({
 	return (
 		<RenderWhenRole role={["admin", "scheduler"]}>
 			<AlertDialog>
-				<AlertDialogTrigger asChild>
-					<Button
-						variant="destructive"
-						size="sm"
-						disabled={disable || isPending}
-					>
-						{isPending ? <Spinner /> : <TrashIcon />}
-						{label}
-					</Button>
-				</AlertDialogTrigger>
+				<AlertDialogTrigger asChild>{children}</AlertDialogTrigger>
 				<AlertDialogContent>
 					<AlertDialogHeader>
 						<AlertDialogTitle>{label}?</AlertDialogTitle>
@@ -256,9 +302,10 @@ function DeleteChunksButton({
 						<AlertDialogCancel>Cancel</AlertDialogCancel>
 						<AlertDialogAction
 							variant="destructive"
+							disabled={isPending}
 							onClick={() => mutate({ id, index, target })}
 						>
-							<TrashIcon />
+							{isPending ? <Spinner /> : <TrashIcon />}
 							Delete
 						</AlertDialogAction>
 					</AlertDialogFooter>
@@ -286,39 +333,6 @@ function ShowSummaryButton({ id }: { id: string }) {
 		>
 			{isPending ? <Spinner /> : <FileJsonIcon />}
 			Show Summary
-		</Button>
-	);
-}
-
-function SendToParentButton({
-	id,
-	source,
-	disabled,
-}: {
-	id: string;
-	source?: "chunks";
-	disabled?: boolean;
-}) {
-	const { mutate, isPending } = useMutation(
-		api.media.sendSummary.mutationOptions({
-			onSuccess: () => {
-				toast.success({ title: "Summary sent to parent" });
-			},
-			onError: (error) => {
-				toast.error({ title: error.message });
-			},
-		}),
-	);
-
-	return (
-		<Button
-			variant="outline"
-			size="sm"
-			disabled={disabled || isPending}
-			onClick={() => mutate({ id, source })}
-		>
-			{isPending ? <Spinner /> : <SendIcon />}
-			Send to student
 		</Button>
 	);
 }
@@ -392,12 +406,12 @@ function RunAllButton({
 	const runAllLambda = useMutation(
 		api.media.lambda.runAll.mutationOptions({
 			onSuccess: () => {
-				toast.success({ title: "Pipeline started in background (Lambda)" });
+				toast.success({ title: "Pipeline started in background" });
 				onDone();
 			},
 			onError: (error) => {
 				toast.error({
-					title: "Failed to start Lambda pipeline",
+					title: "Failed to start background pipeline",
 					description: error.message,
 				});
 			},
@@ -460,21 +474,30 @@ function RunAllButton({
 			<ButtonGroup>
 				<Button
 					size="sm"
-					variant="outline"
-					disabled={disabled || step !== null || runAllLambda.isPending}
-					onClick={run}
-				>
-					{step ? <Spinner /> : <PlayIcon />}
-					{step ?? "Run all (API)"}
-				</Button>
-				<Button
-					size="sm"
 					disabled={disabled || step !== null || runAllLambda.isPending}
 					onClick={() => runAllLambda.mutate({ id, index })}
 				>
 					{runAllLambda.isPending ? <Spinner /> : <CloudIcon />}
-					Run all (Lambda)
+					{step ?? "Run in background"}
 				</Button>
+				<DropdownMenu>
+					<DropdownMenuTrigger asChild>
+						<Button
+							size="sm"
+							variant="outline"
+							disabled={disabled || step !== null || runAllLambda.isPending}
+							aria-label="More pipeline actions"
+						>
+							{step ? <Spinner /> : <MoreHorizontalIcon />}
+						</Button>
+					</DropdownMenuTrigger>
+					<DropdownMenuContent align="end">
+						<DropdownMenuItem onSelect={run}>
+							<PlayIcon />
+							Run via API
+						</DropdownMenuItem>
+					</DropdownMenuContent>
+				</DropdownMenu>
 			</ButtonGroup>
 		</RenderWhenRole>
 	);
@@ -541,17 +564,15 @@ function ChunkItem({
 				</ItemDescription>
 			</ItemContent>
 			<ItemActions>
-				<DownloadButton id={id} path={chunk.path} label="Audio" />
-				{chunk.transcript ? (
-					<DownloadButton
-						id={id}
-						path={chunk.transcript.path}
-						label="Transcript"
-					/>
-				) : (
-					<Badge variant="outline">Pending</Badge>
-				)}
-				<DeleteButton id={id} path={chunk.path} label="Chunk" index={index} />
+				{!chunk.transcript && <Badge variant="outline">Pending</Badge>}
+				<FileActionsMenu
+					id={id}
+					index={index}
+					path={chunk.path}
+					label="Audio"
+					deleteLabel="Chunk"
+					transcriptPath={chunk.transcript?.path}
+				/>
 			</ItemActions>
 		</Item>
 	);
@@ -588,8 +609,14 @@ function TranscriptItem({
 				<ItemDescription>{path}</ItemDescription>
 			</ItemContent>
 			<ItemActions>
-				<DownloadButton id={id} path={path} label="Transcript" />
-				<DeleteButton id={id} path={path} label="Transcript" index={index} />
+				<FileActionsMenu
+					id={id}
+					index={index}
+					path={path}
+					label="Transcript"
+					deleteLabel="Transcript"
+					isJson
+				/>
 			</ItemActions>
 		</Item>
 	);
@@ -639,6 +666,56 @@ export function MediaPipeline({
 
 	const refresh = () =>
 		refetchAPIs([api.media.meta.queryKey({ input: { id, index } })]);
+
+	const downloadSummary = useMutation(
+		api.media.download.mutationOptions({
+			onSuccess: (data) => {
+				window.open(data.url, "_blank", "noopener,noreferrer");
+			},
+		}),
+	);
+	const transcribeFailedApi = useMutation(
+		api.media.transcribeAudioChunks.mutationOptions({
+			onSuccess: handleSuccess(
+				"transcribeChunks",
+				"Failed chunks transcribed",
+			),
+			onError: handleError("transcribeChunks"),
+		}),
+	);
+	const transcribeChunksApi = useMutation(
+		api.media.transcribeAudioChunks.mutationOptions({
+			onSuccess: handleSuccess("transcribeChunks", "Chunks transcribed"),
+			onError: handleError("transcribeChunks"),
+		}),
+	);
+	const transcribeFailedBg = useMutation(
+		api.media.lambda.transcribeAudioChunks.mutationOptions({
+			onSuccess: handleSuccess(
+				"transcribeChunksLambda",
+				"Failed chunks queued in background",
+			),
+			onError: handleError("transcribeChunksLambda"),
+		}),
+	);
+	const summarizeChunksApi = useMutation(
+		api.media.summarizeChunks.mutationOptions({
+			onSuccess: handleSuccess(
+				"summarizeChunks",
+				"Chunked transcript summarized",
+			),
+			onError: handleError("summarizeChunks"),
+		}),
+	);
+	const summarizeAllApi = useMutation(
+		api.media.summarizeAll.mutationOptions({
+			onSuccess: handleSuccess(
+				"summarizeAll",
+				"Summary from all videos created",
+			),
+			onError: handleError("summarizeAll"),
+		}),
+	);
 
 	return (
 		<Card>
@@ -698,16 +775,12 @@ export function MediaPipeline({
 										<ItemDescription>{`videos/${n}.mp4`}</ItemDescription>
 									</ItemContent>
 									<ItemActions>
-										<DownloadButton
+										<FileActionsMenu
 											id={id}
+											index={index}
 											path={`videos/${n}.mp4`}
 											label="Video"
-										/>
-										<DeleteButton
-											id={id}
-											path={`videos/${n}.mp4`}
-											label="Recording"
-											index={index}
+											deleteLabel="Recording"
 										/>
 									</ItemActions>
 								</Item>
@@ -792,16 +865,12 @@ export function MediaPipeline({
 														</ItemDescription>
 													</ItemContent>
 													<ItemActions>
-														<DownloadButton
+														<FileActionsMenu
 															id={id}
-															path={media.audio.path}
-															label="Audio"
-														/>
-														<DeleteButton
-															id={id}
-															path={media.audio.path}
-															label="Audio"
 															index={index}
+															path={media.audio.path}
+															label="Audio"
+															deleteLabel="Audio"
 														/>
 													</ItemActions>
 												</Item>
@@ -824,13 +893,6 @@ export function MediaPipeline({
 										error={errors.splitAudio}
 										actions={
 											<>
-												<DeleteChunksButton
-													id={id}
-													index={index}
-													target="audio"
-													label="Delete"
-													disable={media.chunks.length === 0}
-												/>
 												<RetryAction
 													api={api.media.jobs.splitAudio.mutationOptions({
 														onError: handleError("splitAudio"),
@@ -843,6 +905,33 @@ export function MediaPipeline({
 														"Audio split job started",
 													)}
 												/>
+												<RenderWhenRole role={["admin", "scheduler"]}>
+													<DropdownMenu>
+														<DropdownMenuTrigger asChild>
+															<Button
+																variant="outline"
+																size="sm"
+																disabled={media.chunks.length === 0}
+																aria-label="More chunk actions"
+															>
+																<MoreHorizontalIcon />
+															</Button>
+														</DropdownMenuTrigger>
+														<DropdownMenuContent align="end">
+															<DeleteChunksButton
+																id={id}
+																index={index}
+																target="audio"
+																label="Delete chunks"
+															>
+																<DropdownMenuActionItem variant="destructive">
+																	<TrashIcon />
+																	Delete
+																</DropdownMenuActionItem>
+															</DeleteChunksButton>
+														</DropdownMenuContent>
+													</DropdownMenu>
+												</RenderWhenRole>
 											</>
 										}
 									>
@@ -893,60 +982,6 @@ export function MediaPipeline({
 										}
 										actions={
 											<>
-												<DeleteChunksButton
-													id={id}
-													index={index}
-													target="transcripts"
-													label="Delete"
-													disable={transcriptPaths.length === 0}
-												/>
-												<RetryAction
-													api={api.media.transcribeAudioChunks.mutationOptions({
-														onError: handleError("transcribeChunks"),
-													})}
-													input={{ id, index, onlyMissing: true }}
-													disabled={
-														media.chunks.length === 0 || chunksTranscribed
-													}
-													label="Retry failed (API)"
-													onSuccess={handleSuccess(
-														"transcribeChunks",
-														"Failed chunks transcribed",
-													)}
-												/>
-												<RetryAction
-													api={api.media.lambda.transcribeAudioChunks.mutationOptions(
-														{
-															onError: handleError("transcribeChunksLambda"),
-														},
-													)}
-													input={{ id, index, onlyMissing: true }}
-													disabled={
-														media.chunks.length === 0 || chunksTranscribed
-													}
-													label="Retry failed (Lambda)"
-													icon={<CloudIcon />}
-													onSuccess={handleSuccess(
-														"transcribeChunksLambda",
-														"Failed chunks queued in Lambda",
-													)}
-												/>
-												<RetryAction
-													api={api.media.transcribeAudioChunks.mutationOptions({
-														onError: handleError("transcribeChunks"),
-													})}
-													input={{ id, index }}
-													disabled={media.chunks.length === 0}
-													label={
-														transcribedChunks.length > 0
-															? "Retry (API)"
-															: "Convert (API)"
-													}
-													onSuccess={handleSuccess(
-														"transcribeChunks",
-														"Chunks transcribed",
-													)}
-												/>
 												<RetryAction
 													api={api.media.lambda.transcribeAudioChunks.mutationOptions(
 														{
@@ -957,15 +992,94 @@ export function MediaPipeline({
 													disabled={media.chunks.length === 0}
 													label={
 														transcribedChunks.length > 0
-															? "Retry (Lambda)"
-															: "Convert (Lambda)"
+															? "Retry in background"
+															: "Run in background"
 													}
 													icon={<CloudIcon />}
 													onSuccess={handleSuccess(
 														"transcribeChunksLambda",
-														"Chunk transcription queued in Lambda",
+														"Chunk transcription queued in background",
 													)}
 												/>
+												<RenderWhenRole role={["admin", "scheduler"]}>
+													<DropdownMenu>
+														<DropdownMenuTrigger asChild>
+															<Button
+																variant="outline"
+																size="sm"
+																disabled={
+																	media.chunks.length === 0 ||
+																	transcribeFailedBg.isPending ||
+																	transcribeFailedApi.isPending ||
+																	transcribeChunksApi.isPending
+																}
+																aria-label="More transcribe actions"
+															>
+																{transcribeFailedBg.isPending ||
+																transcribeFailedApi.isPending ||
+																transcribeChunksApi.isPending ? (
+																	<Spinner />
+																) : (
+																	<MoreHorizontalIcon />
+																)}
+															</Button>
+														</DropdownMenuTrigger>
+														<DropdownMenuContent align="end">
+															<DropdownMenuItem
+																disabled={chunksTranscribed}
+																onSelect={() =>
+																	transcribeFailedBg.mutate({
+																		id,
+																		index,
+																		onlyMissing: true,
+																	})
+																}
+															>
+																<CloudIcon />
+																Retry failed in background
+															</DropdownMenuItem>
+															<DropdownMenuSeparator />
+															<DropdownMenuItem
+																disabled={chunksTranscribed}
+																onSelect={() =>
+																	transcribeFailedApi.mutate({
+																		id,
+																		index,
+																		onlyMissing: true,
+																	})
+																}
+															>
+																<RefreshCwIcon />
+																Retry failed via API
+															</DropdownMenuItem>
+															<DropdownMenuItem
+																onSelect={() =>
+																	transcribeChunksApi.mutate({ id, index })
+																}
+															>
+																<PlayIcon />
+																{transcribedChunks.length > 0
+																	? "Retry via API"
+																	: "Run via API"}
+															</DropdownMenuItem>
+															<DropdownMenuSeparator />
+															<DeleteChunksButton
+																id={id}
+																index={index}
+																target="transcripts"
+																label="Delete transcripts"
+															>
+																<DropdownMenuActionItem
+																	variant="destructive"
+																	disabled={transcriptPaths.length === 0}
+																>
+																	<TrashIcon />
+																	Delete
+																</DropdownMenuActionItem>
+															</DeleteChunksButton>
+														</DropdownMenuContent>
+													</DropdownMenu>
+												</RenderWhenRole>
 											</>
 										}
 									/>
@@ -984,50 +1098,17 @@ export function MediaPipeline({
 										actions={
 											<>
 												{media.chunkSummary && (
-													<DownloadButton
-														id={id}
-														path={media.chunkSummary.path}
-														label="Summary"
-													/>
-												)}
-												{media.chunkSummary && (
-													<EditSummaryDialog
-														id={id}
-														index={index}
-														path="summary/chunks.json"
-													>
-														<Button variant="outline" size="sm">
-															<PenIcon />
-															Edit
-														</Button>
-													</EditSummaryDialog>
-												)}
-												{media.chunkSummary && (
 													<Button asChild variant="outline" size="sm">
 														<a
 															href={`/analytics/slots/${id}` as "/"}
 															target="_blank"
 															rel="noreferrer"
 														>
-															<FileTextIcon />
-															PDF
+															<EyeIcon />
+															View
 														</a>
 													</Button>
 												)}
-												<RetryAction
-													api={api.media.summarizeChunks.mutationOptions({
-														onError: handleError("summarizeChunks"),
-													})}
-													input={{ id, index }}
-													disabled={!chunksTranscribed}
-													label={
-														media.chunkSummary ? "Retry (API)" : "Convert (API)"
-													}
-													onSuccess={handleSuccess(
-														"summarizeChunks",
-														"Chunked transcript summarized",
-													)}
-												/>
 												<RetryAction
 													api={api.media.lambda.summarizeChunks.mutationOptions({
 														onError: handleError("summarizeChunksLambda"),
@@ -1036,35 +1117,102 @@ export function MediaPipeline({
 													disabled={!chunksTranscribed}
 													label={
 														media.chunkSummary
-															? "Retry (Lambda)"
-															: "Convert (Lambda)"
+															? "Retry in background"
+															: "Run in background"
 													}
 													icon={<CloudIcon />}
 													onSuccess={handleSuccess(
 														"summarizeChunksLambda",
-														"Summary queued in Lambda",
+														"Summary queued in background",
 													)}
 												/>
+												<DropdownMenu>
+													<DropdownMenuTrigger asChild>
+														<Button
+															variant="outline"
+															size="sm"
+															disabled={
+																(!media.chunkSummary && !chunksTranscribed) ||
+																summarizeChunksApi.isPending ||
+																downloadSummary.isPending
+															}
+															aria-label="More summary actions"
+														>
+															{summarizeChunksApi.isPending ||
+															downloadSummary.isPending ? (
+																<Spinner />
+															) : (
+																<MoreHorizontalIcon />
+															)}
+														</Button>
+													</DropdownMenuTrigger>
+													<DropdownMenuContent align="end">
+														{media.chunkSummary && (
+															<>
+																<DropdownMenuItem
+																	onSelect={() =>
+																		downloadSummary.mutate({
+																			id,
+																			path: media.chunkSummary!.path,
+																			inline: true,
+																		})
+																	}
+																>
+																	<FileJsonIcon />
+																	View JSON
+																</DropdownMenuItem>
+																<DropdownMenuItem
+																	onSelect={() =>
+																		downloadSummary.mutate({
+																			id,
+																			path: media.chunkSummary!.path,
+																		})
+																	}
+																>
+																	<DownloadIcon />
+																	Download JSON
+																</DropdownMenuItem>
+																<EditSummaryDialog
+																	id={id}
+																	index={index}
+																	path="summary/chunks.json"
+																>
+																	<DropdownMenuActionItem>
+																		<PenIcon />
+																		Edit JSON
+																	</DropdownMenuActionItem>
+																</EditSummaryDialog>
+																<DropdownMenuSeparator />
+															</>
+														)}
+														<RenderWhenRole role={["admin", "scheduler"]}>
+															<DropdownMenuItem
+																disabled={!chunksTranscribed}
+																onSelect={() =>
+																	summarizeChunksApi.mutate({ id, index })
+																}
+															>
+																<PlayIcon />
+																{media.chunkSummary
+																	? "Retry via API"
+																	: "Run via API"}
+															</DropdownMenuItem>
+														</RenderWhenRole>
+													</DropdownMenuContent>
+												</DropdownMenu>
 											</>
 										}
 									/>
 									<PipelineStep
 										step={5}
-										title="Send Report to Student"
-										description="Sends the report link to the student's phone."
+										title="Send Report"
+										description="Sends the report PDF or link via WhatsApp."
 										actions={
-											<>
-												<SendToParentButton
-													id={id}
-													source="chunks"
-													disabled={!media.chunkSummary}
-												/>
-												<SendPdfButton
-													id={id}
-													source="chunks"
-													disabled={!media.chunkSummary}
-												/>
-											</>
+											<SendReportMenu
+												id={id}
+												source="chunks"
+												disabled={!media.chunkSummary}
+											/>
 										}
 									/>
 								</Timeline>
@@ -1212,30 +1360,47 @@ export function MediaPipeline({
 									actions={
 										<>
 											<RetryAction
-												api={api.media.summarizeAll.mutationOptions({
-													onError: handleError("summarizeAll"),
-												})}
-												input={{ id }}
-												label={slot.summary ? "Retry (API)" : "Convert (API)"}
-												onSuccess={handleSuccess(
-													"summarizeAll",
-													"Summary from all videos created",
-												)}
-											/>
-											<RetryAction
 												api={api.media.lambda.summarizeAll.mutationOptions({
 													onError: handleError("summarizeAllLambda"),
 												})}
 												input={{ id }}
 												label={
-													slot.summary ? "Retry (Lambda)" : "Convert (Lambda)"
+													slot.summary
+														? "Retry in background"
+														: "Run in background"
 												}
 												icon={<CloudIcon />}
 												onSuccess={handleSuccess(
 													"summarizeAllLambda",
-													"Summary from all videos queued in Lambda",
+													"Summary from all videos queued in background",
 												)}
 											/>
+											<RenderWhenRole role={["admin", "scheduler"]}>
+												<DropdownMenu>
+													<DropdownMenuTrigger asChild>
+														<Button
+															variant="outline"
+															size="sm"
+															disabled={summarizeAllApi.isPending}
+															aria-label="More summary actions"
+														>
+															{summarizeAllApi.isPending ? (
+																<Spinner />
+															) : (
+																<MoreHorizontalIcon />
+															)}
+														</Button>
+													</DropdownMenuTrigger>
+													<DropdownMenuContent align="end">
+														<DropdownMenuItem
+															onSelect={() => summarizeAllApi.mutate({ id })}
+														>
+															<PlayIcon />
+															{slot.summary ? "Retry via API" : "Run via API"}
+														</DropdownMenuItem>
+													</DropdownMenuContent>
+												</DropdownMenu>
+											</RenderWhenRole>
 										</>
 									}
 								/>

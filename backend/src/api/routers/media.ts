@@ -92,6 +92,100 @@ async function getSummaryMessage(
 	});
 }
 
+const SummaryRecipientZod = z
+	.enum(["student", "scheduler", "teacher"])
+	.default("student");
+
+type SummaryRecipient = z.infer<typeof SummaryRecipientZod>;
+
+const RECIPIENT_LABELS: Record<SummaryRecipient, string> = {
+	student: "Student",
+	scheduler: "Scheduler",
+	teacher: "Teacher",
+};
+
+async function prepareSummarySend({
+	id,
+	source,
+	recipient,
+	role,
+	userId,
+	reqUrl,
+	withLink,
+}: {
+	id: string;
+	source?: "main" | "chunks";
+	recipient: SummaryRecipient;
+	role: "admin" | "scheduler";
+	userId: string;
+	reqUrl: string;
+	withLink: boolean;
+}) {
+	const slot = await tryAPI(
+		"db-media-send-summary-slot",
+		db.query.slot.findFirst({
+			where: MapRole(role, {
+				admin: { id },
+				scheduler: { id, schedulerId: userId },
+			}),
+			with: {
+				lesson: { columns: { name: true, program: true } },
+				teacher: {
+					with: { user: { columns: { name: true, phoneNumber: true } } },
+				},
+				student: {
+					with: { user: { columns: { name: true, phoneNumber: true } } },
+				},
+				scheduler: {
+					with: { user: { columns: { name: true, phoneNumber: true } } },
+				},
+			},
+		}),
+	);
+
+	if (!slot) throw getError("NOT_FOUND", "Session not found");
+
+	const isChunks = source === "chunks";
+	const summaryMeta = await getMediaMeta(
+		`${id}/summary/${isChunks ? "chunks" : "main"}.json`,
+	);
+	if (!summaryMeta) throw getError("NOT_FOUND", "Summary not generated yet");
+
+	const targetMap = {
+		student: slot.student?.user,
+		scheduler: slot.scheduler?.user,
+		teacher: slot.teacher?.user,
+	} as const;
+	const target = targetMap[recipient];
+	const label = RECIPIENT_LABELS[recipient];
+
+	if (!target) throw getError("NOT_FOUND", `${label} not found`);
+	if (!target.phoneNumber) {
+		throw getError("BAD_REQUEST", `${label} has no phone number`);
+	}
+
+	const studentName = slot.student?.user?.name ?? target.name;
+	const link = appOrigin(reqUrl, `/analytics/slots/${id}`);
+	const message = await getSummaryMessage(
+		{
+			lessonId: slot.lessonId,
+			startTime: slot.startTime,
+			lessonName: slot.lesson?.name,
+			programId: slot.lesson?.program,
+			mentor: slot.teacher?.user?.name,
+		},
+		studentName,
+		withLink ? link : undefined,
+	);
+
+	return {
+		link,
+		message,
+		phoneNumber: target.phoneNumber,
+		fileName: `${studentName} - Session Summary.pdf`,
+	};
+}
+
 export const mediaRouter = {
 	jobs: {
 		toAudio: getRolesProcedure(["admin", "scheduler"])
@@ -434,6 +528,7 @@ export const mediaRouter = {
 			z.object({
 				id: z.string().min(1),
 				source: z.enum(["main", "chunks"]).optional(),
+				recipient: SummaryRecipientZod,
 			}),
 		)
 		.handler(async ({ input, context }) => {
@@ -458,58 +553,17 @@ export const mediaRouter = {
 				return { link };
 			}
 
-			const slot = await tryAPI(
-				"db-media-send-summary-slot",
-				db.query.slot.findFirst({
-					where: MapRole(context.role, {
-						admin: { id: input.id },
-						scheduler: { id: input.id, schedulerId: context.user.id },
-					}),
-					with: {
-						lesson: { columns: { name: true, program: true } },
-						teacher: { with: { user: { columns: { name: true } } } },
-						student: {
-							with: { user: { columns: { name: true, phoneNumber: true } } },
-						},
-					},
-				}),
-			);
-
-			if (!slot) throw getError("NOT_FOUND", "Session not found");
-
-			const isChunks = input.source === "chunks";
-
-			const summaryMeta = await getMediaMeta(
-				`${input.id}/summary/${isChunks ? "chunks" : "main"}.json`,
-			);
-			if (!summaryMeta)
-				throw getError("NOT_FOUND", "Summary not generated yet");
-
-			const student = slot.student?.user;
-			if (!student) throw getError("NOT_FOUND", "Student not found");
-
-			if (!student.phoneNumber) {
-				throw getError("BAD_REQUEST", "Student has no phone number");
-			}
-
-			const link = appOrigin(context.req.url, `/analytics/slots/${input.id}`);
-
-			const message = await getSummaryMessage(
-				{
-					lessonId: slot.lessonId,
-					startTime: slot.startTime,
-					lessonName: slot.lesson?.name,
-					programId: slot.lesson?.program,
-					mentor: slot.teacher?.user?.name,
-				},
-				student.name,
-				link,
-			);
-
-			await notifySlotSummary({
-				phoneNumber: student.phoneNumber,
-				message,
+			const { link, message, phoneNumber } = await prepareSummarySend({
+				id: input.id,
+				source: input.source,
+				recipient: input.recipient,
+				role: context.role,
+				userId: context.user.id,
+				reqUrl: context.req.url,
+				withLink: true,
 			});
+
+			await notifySlotSummary({ phoneNumber, message });
 
 			return { link };
 		}),
@@ -519,6 +573,7 @@ export const mediaRouter = {
 			z.object({
 				id: z.string().min(1),
 				source: z.enum(["main", "chunks"]).optional(),
+				recipient: SummaryRecipientZod,
 			}),
 		)
 		.handler(async ({ input, context }) => {
@@ -546,60 +601,20 @@ export const mediaRouter = {
 				return { link };
 			}
 
-			const slot = await tryAPI(
-				"db-media-send-summary-pdf-slot",
-				db.query.slot.findFirst({
-					where: MapRole(context.role, {
-						admin: { id: input.id },
-						scheduler: { id: input.id, schedulerId: context.user.id },
-					}),
-					with: {
-						lesson: { columns: { name: true, program: true } },
-						teacher: { with: { user: { columns: { name: true } } } },
-						student: {
-							with: { user: { columns: { name: true, phoneNumber: true } } },
-						},
-					},
-				}),
-			);
-
-			if (!slot) throw getError("NOT_FOUND", "Session not found");
-
-			const isChunks = input.source === "chunks";
-
-			const summaryMeta = await getMediaMeta(
-				`${input.id}/summary/${isChunks ? "chunks" : "main"}.json`,
-			);
-			if (!summaryMeta)
-				throw getError("NOT_FOUND", "Summary not generated yet");
-
-			const student = slot.student?.user;
-			if (!student) throw getError("NOT_FOUND", "Student not found");
-
-			if (!student.phoneNumber) {
-				throw getError("BAD_REQUEST", "Student has no phone number");
-			}
-
-			const link = appOrigin(context.req.url, `/analytics/slots/${input.id}`);
-
-			const message = await getSummaryMessage(
-				{
-					lessonId: slot.lessonId,
-					startTime: slot.startTime,
-					lessonName: slot.lesson?.name,
-					programId: slot.lesson?.program,
-					mentor: slot.teacher?.user?.name,
-				},
-				student.name,
-			);
+			const { link, message, phoneNumber, fileName } =
+				await prepareSummarySend({
+					id: input.id,
+					source: input.source,
+					recipient: input.recipient,
+					role: context.role,
+					userId: context.user.id,
+					reqUrl: context.req.url,
+					withLink: false,
+				});
 
 			await tryAPI(
 				"whatsapp-send-summary-pdf",
-				SummaryTemplate(
-					student.phoneNumber.replace(/\D/g, ""),
-					{ link, fileName: `${student.name} - Session Summary.pdf` },
-					message,
-				),
+				SummaryTemplate(phoneNumber.replace(/\D/g, ""), { link, fileName }, message),
 			);
 
 			return { link };
