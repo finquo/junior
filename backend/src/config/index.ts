@@ -4,6 +4,7 @@ export * from "@/profile/config";
 export * from "@/stream/config";
 export * from "./course";
 export * from "./gamification";
+export * from "./monitoring";
 export * from "./offer";
 export * from "./payment";
 export * from "./profile";

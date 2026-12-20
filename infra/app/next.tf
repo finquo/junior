@@ -13,9 +13,9 @@ locals {
 		)
 	},
 		{
-			NODE_ENV		= "production"
-			DATABASE_URL		= data.aws_ssm_parameter.database_url.value
-			DATABASE_URL_DIRECT	= data.aws_ssm_parameter.database_url.value
+			NODE_ENV					= "production"
+			DATABASE_URL				= data.aws_ssm_parameter.database_url.value
+			DATABASE_URL_DIRECT			= data.aws_ssm_parameter.database_url.value
 		}
 	)
 }
@@ -94,6 +94,35 @@ resource "aws_iam_role_policy" "next_lambda_event" {
 				Effect		= "Allow"
 				Action		= ["lambda:InvokeFunction"]
 				Resource	= aws_lambda_function.event.arn
+			}
+		]
+	})
+}
+
+resource "aws_iam_role_policy" "next_lambda_monitoring" {
+	name	= "finquo-junior-next-lambda-monitoring-${var.environment}"
+	role	= aws_iam_role.next_lambda.id
+
+	policy	= jsonencode({
+		Version	= "2012-10-17"
+		Statement	= [
+			{
+				Effect		= "Allow"
+				Action		= [
+					"logs:FilterLogEvents",
+					"logs:DescribeLogStreams",
+					"logs:StartQuery",
+					"logs:GetQueryResults",
+				]
+				Resource	= [
+					"${aws_cloudwatch_log_group.next.arn}:*",
+					"${aws_cloudwatch_log_group.event.arn}:*",
+				]
+			},
+			{
+				Effect		= "Allow"
+				Action		= ["cloudwatch:GetMetricData", "cloudfront:ListDistributions"]
+				Resource	= "*"
 			}
 		]
 	})

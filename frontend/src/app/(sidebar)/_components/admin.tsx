@@ -1,6 +1,7 @@
 "use client";
 
 import {
+	ActivityIcon,
 	BookOpenCheckIcon,
 	BriefcaseBusinessIcon,
 	CalendarHeartIcon,
@@ -240,6 +241,11 @@ export function SidebarConfig({
 							name: "Calender",
 							url: "/calender",
 							icon: <CalendarHeartIcon />,
+						},
+						{
+							name: "Monitoring",
+							url: "/monitoring",
+							icon: <ActivityIcon />,
 						},
 						{
 							name: "Home",

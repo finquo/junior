@@ -21,6 +21,7 @@ Finquo ("junior") monorepo: Bun workspaces driven by Vite+ (`vp`). Frontend is N
 - Stay inside the workspace you are editing; treat other workspaces as read-only references.
 - Give small URL/helpers an optional path parameter instead of templating paths at each call site (e.g. `appOrigin(req.url, "/call/" + id)`).
 - When a value varies per environment (deploy origin, API URL, feature flags), present concrete options first — prefer configuring it through the existing env/Varlock setup over inventing runtime inference (host/header sniffing).
+- Never introduce new `process.env.*` variables, Terraform env injections, or backend-to-infra wiring without asking the developer first. When changing important parts of `infra/` or making `backend/` depend on an `infra/` value, stop and ask the developer how they want it wired before editing.
 - Think like a human collaborator: when several sensible designs exist, ask with tradeoffs and let the developer choose instead of silently picking one.
 - Never fetch an entire list just to look up one item by ID, and avoid chaining multiple waterfall queries in a component when one endpoint can return the needed data together; flag existing patterns like that instead of building on top of them.
 
