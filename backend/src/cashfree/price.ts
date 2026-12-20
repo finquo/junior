@@ -36,18 +36,26 @@ export const priceCourses = async (ids: string[], country: CountryCodes) => {
 
 	const byId = new Map(rows.map((row) => [row.id, row]));
 
-	const freeIdSet = new Set<string>();
+	const paidIds: string[] = [];
+	const paidIdSet = new Set<string>();
+	const freeParentById = new Map<string, string>();
+
 	for (const id of ids) {
+		if (freeParentById.has(id)) continue;
+
 		const row = byId.get(id);
 		if (!row) throw getError("NOT_FOUND", "Course not found");
+
+		paidIds.push(id);
+		paidIdSet.add(id);
+
 		for (const freeId of Object.values(row.complimentary ?? {})) {
-			if (freeId && freeId !== id) freeIdSet.add(freeId);
+			if (!freeId || freeId === id || paidIdSet.has(freeId)) continue;
+			if (!freeParentById.has(freeId)) {
+				freeParentById.set(freeId, id);
+			}
 		}
 	}
-
-	const filteredPaidIds = ids.filter((id) => !freeIdSet.has(id));
-	const paidIds = filteredPaidIds.length > 0 ? filteredPaidIds : ids;
-	const paidIdSet = new Set(paidIds);
 
 	const lines = paidIds.map((id) => {
 		const row = byId.get(id);
@@ -70,7 +78,7 @@ export const priceCourses = async (ids: string[], country: CountryCodes) => {
 		};
 	});
 
-	const freeIds = [...freeIdSet].filter((id) => !paidIdSet.has(id));
+	const freeIds = [...freeParentById.keys()].filter((id) => !paidIdSet.has(id));
 	const missingFreeIds = freeIds.filter((id) => !byId.has(id));
 	const freeRows =
 		missingFreeIds.length > 0
@@ -119,6 +127,7 @@ export const priceCourses = async (ids: string[], country: CountryCodes) => {
 		discount: shares[index] ?? 0,
 		amount: line.price - (shares[index] ?? 0),
 		complimentary: false,
+		parentId: null as string | null,
 	}));
 
 	const complimentaryItems = freeIds.flatMap((id) => {
@@ -135,6 +144,7 @@ export const priceCourses = async (ids: string[], country: CountryCodes) => {
 				discount: 0,
 				amount: 0,
 				complimentary: true,
+				parentId: freeParentById.get(id) ?? null,
 			},
 		];
 	});

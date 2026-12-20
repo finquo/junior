@@ -1,6 +1,6 @@
 "use client";
 
-import { keepPreviousData } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { DEFAULT_PURCHASE_EXPIRY_LABEL } from "backend/config";
 import {
 	Alert,
@@ -28,7 +28,13 @@ import {
 	ItemTitle,
 } from "design/brand/ui/item";
 import { langFlag } from "language-emoji";
-import { BookOpenTextIcon, GiftIcon, PlusIcon, XIcon } from "lucide-react";
+import {
+	AlertTriangleIcon,
+	BookOpenTextIcon,
+	GiftIcon,
+	PlusIcon,
+	XIcon,
+} from "lucide-react";
 import { parseAsString, useQueryState } from "nuqs";
 import {
 	Countries,
@@ -49,28 +55,20 @@ function Cart({ quote }: { quote: Quote }) {
 		? `-${formatMoney(quote.discount, quote.currency)}`
 		: undefined;
 
+	const paidItems = quote.items.filter((item) => !item.complimentary);
+	const complimentaryByParent = new Map<string, Quote["items"]>();
+	for (const item of quote.items) {
+		if (!item.complimentary || !item.parentId) continue;
+		const list = complimentaryByParent.get(item.parentId) ?? [];
+		list.push(item);
+		complimentaryByParent.set(item.parentId, list);
+	}
+
 	return (
 		<>
 			<ItemGroup>
-				{quote.items.map((item) => {
-					const priceText = item.complimentary
-						? "Included free"
-						: formatMoney(item.price, quote.currency);
-					const action = item.complimentary ? (
-						<Badge variant="amber">Free</Badge>
-					) : (
-						<Button
-							type="button"
-							variant="outline"
-							size="icon-xs"
-							aria-label={`Remove ${item.name}`}
-							onClick={() =>
-								void setIds(ids.filter((id) => id !== item.courseId))
-							}
-						>
-							<XIcon />
-						</Button>
-					);
+				{paidItems.map((item) => {
+					const children = complimentaryByParent.get(item.courseId) ?? [];
 
 					return (
 						<Item key={item.courseId} variant="surface">
@@ -86,7 +84,7 @@ function Cart({ quote }: { quote: Quote }) {
 									{langFlag(item.language)} {getLanguageName(item.language)}
 								</ItemDescription>
 								<ItemDescription>
-									{priceText}
+									{formatMoney(item.price, quote.currency)}
 									{item.anchorPrice && (
 										<span className="ml-2 line-through opacity-70">
 											{formatMoney(item.anchorPrice, quote.currency)}
@@ -94,7 +92,43 @@ function Cart({ quote }: { quote: Quote }) {
 									)}
 								</ItemDescription>
 							</ItemContent>
-							<ItemActions>{action}</ItemActions>
+							<ItemActions>
+								<Button
+									type="button"
+									variant="outline"
+									size="icon-xs"
+									aria-label={`Remove ${item.name}`}
+									onClick={() =>
+										void setIds(ids.filter((id) => id !== item.courseId))
+									}
+								>
+									<XIcon />
+								</Button>
+							</ItemActions>
+							{children.length > 0 && (
+								<ItemGroup className="mt-2 basis-full">
+									{children.map((child) => (
+										<Item key={child.courseId} variant="default" size="sm">
+											<ItemMedia className="size-8 rounded-brand-sm bg-brand-primary-soft text-brand-primary">
+												<BookOpenTextIcon className="size-4" />
+											</ItemMedia>
+											<ItemContent>
+												<ItemTitle>{child.name}</ItemTitle>
+												{child.description && (
+													<ItemDescription>{child.description}</ItemDescription>
+												)}
+												<ItemDescription>
+													{langFlag(child.language)}{" "}
+													{getLanguageName(child.language)}
+												</ItemDescription>
+											</ItemContent>
+											<ItemActions>
+												<Badge variant="amber">Free</Badge>
+											</ItemActions>
+										</Item>
+									))}
+								</ItemGroup>
+							)}
 						</Item>
 					);
 				})}
@@ -150,8 +184,18 @@ function MoreCourses() {
 	);
 	const [ids, setIds] = useQueryState("ids", idsParser);
 	const country = resolveCountryCode(countryParam);
+	const { data: quote } = useQuery({
+		...api.course.quote.queryOptions({
+			input: { ids, country: country ?? "IN" },
+		}),
+		enabled: !!country && ids.length > 0,
+	});
 
 	if (!country) return null;
+
+	const quoteIds =
+		ids.length > 0 ? (quote?.items.map((item) => item.courseId) ?? []) : [];
+	const excludedIds = new Set([...ids, ...quoteIds]);
 
 	return (
 		<LoadQuery
@@ -173,7 +217,7 @@ function MoreCourses() {
 			)}
 		>
 			{(courses) => {
-				const others = courses.filter((course) => !ids.includes(course.id));
+				const others = courses.filter((course) => !excludedIds.has(course.id));
 
 				if (others.length === 0)
 					return (
@@ -229,48 +273,52 @@ export function ItemsStep() {
 
 	return (
 		<div className="space-y-4">
-			<LoadQuery
-				label="Offers"
-				api={{
-					...api.course.quote.queryOptions({ input: { ids, country } }),
-					enabled: hasIds,
-					placeholderData: keepPreviousData,
-				}}
-				pending={null}
-				empty={() => null}
-				error={() => null}
-			>
-				{(quote) => {
-					const nextOffer = quote.discounts.find(
-						(rule) => rule.count > ids.length,
-					);
-					if (!nextOffer) return null;
+			{hasIds && (
+				<LoadQuery
+					label="Offers"
+					api={{
+						...api.course.quote.queryOptions({ input: { ids, country } }),
+						placeholderData: keepPreviousData,
+					}}
+					pending={null}
+					empty={() => null}
+					error={() => null}
+				>
+					{(quote) => {
+						const paidCount = quote.items.filter(
+							(item) => !item.complimentary,
+						).length;
+						const nextOffer = quote.discounts.find(
+							(rule) => rule.count > paidCount,
+						);
+						if (!nextOffer) return null;
 
-					return (
-						<Alert variant="primarySoft">
-							<AlertTitle>Children in different grades?</AlertTitle>
-							<AlertDescription>
-								{`Get ${nextOffer.percentage}% off ${nextOffer.count} or more courses`}
-							</AlertDescription>
-							<AlertAction>
-								<Button
-									type="button"
-									variant="outline"
-									size="xs"
-									onClick={() =>
-										document
-											.getElementById("more-courses")
-											?.scrollIntoView({ behavior: "smooth" })
-									}
-								>
-									<GiftIcon />
-									Offer
-								</Button>
-							</AlertAction>
-						</Alert>
-					);
-				}}
-			</LoadQuery>
+						return (
+							<Alert variant="primarySoft">
+								<AlertTitle>Children in different grades?</AlertTitle>
+								<AlertDescription>
+									{`Get ${nextOffer.percentage}% off ${nextOffer.count} or more courses`}
+								</AlertDescription>
+								<AlertAction>
+									<Button
+										type="button"
+										variant="outline"
+										size="xs"
+										onClick={() =>
+											document
+												.getElementById("more-courses")
+												?.scrollIntoView({ behavior: "smooth" })
+										}
+									>
+										<GiftIcon />
+										Offer
+									</Button>
+								</AlertAction>
+							</Alert>
+						);
+					}}
+				</LoadQuery>
+			)}
 
 			<Card>
 				<CardHeader>
@@ -327,6 +375,38 @@ export function ItemsStep() {
 					</Button>
 				</CardFooter>
 			</Card>
+
+			{hasIds && (
+				<LoadQuery
+					label="Complimentary notice"
+					api={{
+						...api.course.quote.queryOptions({ input: { ids, country } }),
+						placeholderData: keepPreviousData,
+					}}
+					pending={null}
+					empty={() => null}
+					error={() => null}
+				>
+					{(quote) => {
+						const redundant = quote.items.filter(
+							(item) => item.complimentary && ids.includes(item.courseId),
+						);
+						if (redundant.length === 0) return null;
+
+						const names = redundant.map((item) => item.name).join(", ");
+						const verb = redundant.length === 1 ? "is" : "are";
+						const message = `${names} ${verb} already included for free with your selected course, so you won't be charged for it.`;
+
+						return (
+							<Alert variant="warning">
+								<AlertTriangleIcon />
+								<AlertTitle>Complimentary course already selected</AlertTitle>
+								<AlertDescription>{message}</AlertDescription>
+							</Alert>
+						);
+					}}
+				</LoadQuery>
+			)}
 
 			<MoreCourses />
 		</div>
