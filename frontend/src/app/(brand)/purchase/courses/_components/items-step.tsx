@@ -24,17 +24,10 @@ import {
 	ItemContent,
 	ItemDescription,
 	ItemGroup,
-	ItemMedia,
 	ItemTitle,
 } from "design/brand/ui/item";
 import { langFlag } from "language-emoji";
-import {
-	AlertTriangleIcon,
-	BookOpenTextIcon,
-	GiftIcon,
-	PlusIcon,
-	XIcon,
-} from "lucide-react";
+import { AlertTriangleIcon, GiftIcon, PlusIcon } from "lucide-react";
 import { parseAsString, useQueryState } from "nuqs";
 import {
 	Countries,
@@ -45,6 +38,7 @@ import {
 import { api } from "@/hooks/api";
 import type { API_Returns } from "@/lib/api";
 import { LoadQuery } from "../../../_components/load-query";
+import { CartItems } from "./cart-items";
 import { idsParser, stepParser } from "./query";
 
 type Quote = API_Returns["course"]["quote"];
@@ -55,83 +49,15 @@ function Cart({ quote }: { quote: Quote }) {
 		? `-${formatMoney(quote.discount, quote.currency)}`
 		: undefined;
 
-	const paidItems = quote.items.filter((item) => !item.complimentary);
-	const complimentaryByParent = new Map<string, Quote["items"]>();
-	for (const item of quote.items) {
-		if (!item.complimentary || !item.parentId) continue;
-		const list = complimentaryByParent.get(item.parentId) ?? [];
-		list.push(item);
-		complimentaryByParent.set(item.parentId, list);
-	}
-
 	return (
 		<>
 			<ItemGroup>
-				{paidItems.map((item) => {
-					const children = complimentaryByParent.get(item.courseId) ?? [];
-
-					return (
-						<Item key={item.courseId} variant="surface">
-							<ItemMedia className="size-9 rounded-brand-sm bg-brand-primary-soft text-brand-primary">
-								<BookOpenTextIcon className="size-4" />
-							</ItemMedia>
-							<ItemContent>
-								<ItemTitle>{item.name}</ItemTitle>
-								{item.description && (
-									<ItemDescription>{item.description}</ItemDescription>
-								)}
-								<ItemDescription>
-									{langFlag(item.language)} {getLanguageName(item.language)}
-								</ItemDescription>
-								<ItemDescription>
-									{formatMoney(item.price, quote.currency)}
-									{item.anchorPrice && (
-										<span className="ml-2 line-through opacity-70">
-											{formatMoney(item.anchorPrice, quote.currency)}
-										</span>
-									)}
-								</ItemDescription>
-							</ItemContent>
-							<ItemActions>
-								<Button
-									type="button"
-									variant="outline"
-									size="icon-xs"
-									aria-label={`Remove ${item.name}`}
-									onClick={() =>
-										void setIds(ids.filter((id) => id !== item.courseId))
-									}
-								>
-									<XIcon />
-								</Button>
-							</ItemActions>
-							{children.length > 0 && (
-								<ItemGroup className="mt-2 basis-full">
-									{children.map((child) => (
-										<Item key={child.courseId} variant="default" size="sm">
-											<ItemMedia className="size-8 rounded-brand-sm bg-brand-primary-soft text-brand-primary">
-												<BookOpenTextIcon className="size-4" />
-											</ItemMedia>
-											<ItemContent>
-												<ItemTitle>{child.name}</ItemTitle>
-												{child.description && (
-													<ItemDescription>{child.description}</ItemDescription>
-												)}
-												<ItemDescription>
-													{langFlag(child.language)}{" "}
-													{getLanguageName(child.language)}
-												</ItemDescription>
-											</ItemContent>
-											<ItemActions>
-												<Badge variant="amber">Free</Badge>
-											</ItemActions>
-										</Item>
-									))}
-								</ItemGroup>
-							)}
-						</Item>
-					);
-				})}
+				<CartItems
+					quote={quote}
+					onRemove={(courseId) =>
+						void setIds(ids.filter((id) => id !== courseId))
+					}
+				/>
 			</ItemGroup>
 			<Card variant="primarySoft" size="sm">
 				<CardContent className="space-y-3">

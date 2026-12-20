@@ -26,6 +26,7 @@ import { parseAsString, useQueryState } from "nuqs";
 import { formatMoney, resolveCountryCode } from "utils";
 import { api } from "@/hooks/api";
 import { trackMetaEvent } from "@/lib/meta";
+import { CartItems } from "./cart-items";
 import type { Check } from "./details-step";
 import { idsParser, stepParser } from "./query";
 
@@ -142,16 +143,7 @@ export function ConfirmStep({
 							</ItemDescription>
 						</ItemContent>
 					</Item>
-					{quote?.items.map((item) => (
-						<Item key={item.courseId} variant="surface">
-							<ItemContent>
-								<ItemTitle>{item.name}</ItemTitle>
-							</ItemContent>
-							<ItemActions>
-								{formatMoney(item.price, quote.currency)}
-							</ItemActions>
-						</Item>
-					))}
+					{quote && <CartItems quote={quote} />}
 					<Item variant="primarySoft">
 						<ItemContent>
 							<ItemTitle>Total</ItemTitle>
