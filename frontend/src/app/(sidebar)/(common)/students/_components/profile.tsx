@@ -402,7 +402,7 @@ export function StudentProfile({ data }: { data: StudentData }) {
 											/>
 										</ItemContent>
 									</Item>
-									<RenderWhenRole role="admin">
+									<RenderWhenRole role={["admin", "financier"]}>
 										<StudentCourseSummary studentId={data.id} />
 									</RenderWhenRole>
 									<Item variant="muted">

@@ -224,6 +224,11 @@ export function SidebarConfig({
 									title: "Course Payments",
 									url: "/courses/payments",
 								},
+								{
+									icon: <PlusIcon />,
+									title: "Student Course Fee",
+									url: "/courses/payments/student",
+								},
 							],
 						},
 					]}

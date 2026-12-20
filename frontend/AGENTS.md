@@ -70,6 +70,7 @@ Everything an agent needs to work in `frontend/`: architecture, API/data pattern
   </LoadQuery>
   ```
 - Prefer `useQueryState` from `nuqs` over `useState` for shareable/tabbed UI and auth/form fields (such as `email`, `phoneNumber`, `password`, active `tab`) so values persist in the URL, work with pre-filled links, and stay in sync across tabs.
+- Keep `_components/` filenames short and contextual—never repeat the parent route path in the filename (e.g. `form.tsx` or `new.tsx` inside `courses/payments/student/_components/`, not `student-course-payment-form.tsx`).
 
 ## Routes and layouts
 

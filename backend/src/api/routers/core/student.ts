@@ -630,7 +630,7 @@ export const studentRouter = {
 
 			return createdUser.user;
 		}),
-	listCourses: getRolesProcedure(["admin"])
+	listCourses: getRolesProcedure(["admin", "financier"])
 		.input(z.object({ studentId: z.string() }))
 		.handler(async ({ input }) => {
 			const rows = await getAPI(
@@ -715,5 +715,44 @@ export const studentRouter = {
 			);
 
 			return { success: true };
+		}),
+	updateCoursePayment: getRolesProcedure(["admin", "financier"])
+		.input(
+			z
+				.object({
+					studentId: z.string().min(1),
+					courseId: z.string().min(1),
+					amount: z.number().int().min(0),
+					remaining: z.number().int().min(0),
+					currency: CurrencyZod.optional(),
+				})
+				.refine((v) => v.remaining <= v.amount, {
+					message: "Remaining cannot be more than the course amount",
+				}),
+		)
+		.handler(async ({ input }) => {
+			const rows = await tryAPI(
+				"db-core-update-student-course-payment",
+				db
+					.update(schema.studentCourse)
+					.set({
+						amount: input.amount,
+						remaining: input.remaining,
+						...(input.currency ? { currency: input.currency } : {}),
+					})
+					.where(
+						and(
+							eq(schema.studentCourse.studentId, input.studentId),
+							eq(schema.studentCourse.courseId, input.courseId),
+						),
+					)
+					.returning(),
+			);
+
+			if (!rows?.[0]) {
+				throw getError("NOT_FOUND", "Student is not enrolled in this course");
+			}
+
+			return rows[0];
 		}),
 };
