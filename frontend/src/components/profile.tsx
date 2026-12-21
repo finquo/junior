@@ -7,6 +7,7 @@ import type {
 } from "backend/db";
 import { Countries } from "utils";
 import { BadgeGroup } from "@/components/custom/badge-group";
+import { ProfileTable } from "@/components/custom/profile-table";
 import { PhoneNumberBadge } from "@/components/phone-badge";
 import { ProgramLink } from "@/components/program";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -367,26 +368,14 @@ export function ProfileCard({
 					</Alert>
 				)}
 
-				<Table>
-					<TableBody>
-						<TableRow>
-							<TableCell>User ID</TableCell>
-							<TableCell>{user.id}</TableCell>
-						</TableRow>
-						<TableRow>
-							<TableCell>Phone Number</TableCell>
-							<TableCell>{user.phoneNumber ?? "None"}</TableCell>
-						</TableRow>
-						<TableRow>
-							<TableCell>Created At</TableCell>
-							<TableCell>{formatDate(user.createdAt)}</TableCell>
-						</TableRow>
-						<TableRow>
-							<TableCell>Updated At</TableCell>
-							<TableCell>{formatDate(user.updatedAt)}</TableCell>
-						</TableRow>
-					</TableBody>
-				</Table>
+				<ProfileTable
+					data={{
+						userId: user.id,
+						phoneNumber: user.phoneNumber,
+						createdAt: user.createdAt,
+						updatedAt: user.updatedAt,
+					}}
+				/>
 
 				<Separator />
 				<SwitchNode

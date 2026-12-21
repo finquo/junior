@@ -130,6 +130,11 @@ export function SidebarConfig({
 									title: "Lessons",
 									url: "/lessons",
 								},
+								{
+									icon: <ClipboardCheckIcon />,
+									title: "Answers",
+									url: "/programs/anwsers",
+								},
 							],
 						},
 						{

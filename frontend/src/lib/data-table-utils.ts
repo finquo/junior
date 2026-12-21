@@ -157,7 +157,7 @@ export function getColumnSizingStyle<TData extends RowData>(
 	table: Table<DataTableFeatures, TData>,
 ): React.CSSProperties {
 	const style: Record<string, string> = {
-		minWidth: `${table.getTotalSize()}px`,
+		minWidth: `max(100%, ${table.getTotalSize()}px)`,
 	};
 
 	for (const header of table.getFlatHeaders()) {

@@ -2,8 +2,7 @@
 
 import { ArrowUpRightIcon, PenIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import Link from "next/link";
-import { getRelateTime } from "utils";
-import { CopyButton } from "@/components/copy";
+import { ProfileTable } from "@/components/custom/profile-table";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import {
@@ -15,7 +14,6 @@ import {
 	CardTitle,
 } from "@/components/ui/card";
 import { Empty, EmptyDescription, EmptyTitle } from "@/components/ui/empty";
-import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { api } from "@/hooks/api";
 import { LoadQuery } from "@/hooks/load";
@@ -31,6 +29,14 @@ type ModuleData = API_Returns["core"]["module"]["get"];
 export function ModuleProfile({ data }: { data: ModuleData }) {
 	const canEditContent = useHasRole(["admin", "scheduler"]);
 	const quiz = data.quiz ?? [];
+	const moduleData = {
+		module_id: data.id,
+		course: data.courseName,
+		videos: data.videoCount,
+		quiz_questions: quiz.length,
+		created: data.createdAt,
+		last_updated: data.updatedAt,
+	};
 
 	return (
 		<Tabs defaultValue="overview">
@@ -90,48 +96,18 @@ export function ModuleProfile({ data }: { data: ModuleData }) {
 						<CardDescription>Module metadata and ownership.</CardDescription>
 					</CardHeader>
 					<CardContent>
-						<Table>
-							<TableBody>
-								<TableRow>
-									<TableCell className="font-medium">Module ID</TableCell>
-									<TableCell>{data.id}</TableCell>
-									<TableCell>
-										<CopyButton
-											text={() => data.id}
-											label="Module ID"
-											variant="outline"
-											size="icon-sm"
-										/>
-									</TableCell>
-								</TableRow>
-								<TableRow>
-									<TableCell className="font-medium">Course</TableCell>
-									<TableCell>
-										<Button variant="link" asChild className="h-auto p-0">
-											<Link href={`/courses/${data.course}` as "/"}>
-												{data.courseName}
-											</Link>
-										</Button>
-									</TableCell>
-								</TableRow>
-								<TableRow>
-									<TableCell className="font-medium">Videos</TableCell>
-									<TableCell>{data.videoCount}</TableCell>
-								</TableRow>
-								<TableRow>
-									<TableCell className="font-medium">Quiz Questions</TableCell>
-									<TableCell>{quiz.length}</TableCell>
-								</TableRow>
-								<TableRow>
-									<TableCell className="font-medium">Created</TableCell>
-									<TableCell>{getRelateTime(data.createdAt)} ago</TableCell>
-								</TableRow>
-								<TableRow>
-									<TableCell className="font-medium">Last Updated</TableCell>
-									<TableCell>{getRelateTime(data.updatedAt)} ago</TableCell>
-								</TableRow>
-							</TableBody>
-						</Table>
+						<ProfileTable
+							data={moduleData}
+							override={{
+								course: () => (
+									<Button variant="link" asChild className="h-auto p-0">
+										<Link href={`/courses/${data.course}` as "/"}>
+											{data.courseName}
+										</Link>
+									</Button>
+								),
+							}}
+						/>
 					</CardContent>
 				</Card>
 			</TabsContent>

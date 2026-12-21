@@ -82,7 +82,7 @@ function TableCell({ className, ...props }: React.ComponentProps<"td">) {
 		<td
 			data-slot="table-cell"
 			className={cn(
-				"whitespace-nowrap p-2 align-middle [&:has([role=checkbox])]:pr-0",
+				"whitespace-nowrap p-2 align-middle [&:has([role=checkbox])]:pr-0 [&_[data-slot=item-description]]:max-w-xs [&_[data-slot=item-description]]:truncate",
 				className,
 			)}
 			{...props}

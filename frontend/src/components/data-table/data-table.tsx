@@ -48,7 +48,7 @@ export function DataTable<TData extends RowData>({
 			{...props}
 		>
 			{children}
-			<div className="overflow-hidden rounded-md border">
+			<div className="overflow-x-auto rounded-md border">
 				<DataTableLayout table={table}>
 					<DataTableHeader table={table} />
 					<DataTableBody table={table} />
@@ -83,11 +83,7 @@ function DataTableLayout<TData extends RowData>({
 				columnVisibility: state.columnVisibility,
 			})}
 		>
-			{() => (
-				<Table className="table-fixed" style={getColumnSizingStyle(table)}>
-					{children}
-				</Table>
-			)}
+			{() => <Table style={getColumnSizingStyle(table)}>{children}</Table>}
 		</Subscribe>
 	);
 }
@@ -270,7 +266,6 @@ function DataTableCellSlot({
 	...props
 }: DataTableCellSlotProps) {
 	const cellClassName = cn(
-		"overflow-hidden",
 		align && cellAlignClassName[align],
 		pinned &&
 			"bg-background transition-colors group-hover/row:bg-[color-mix(in_srgb,var(--muted)_50%,var(--background))] group-has-aria-expanded/row:bg-[color-mix(in_srgb,var(--muted)_50%,var(--background))] group-data-[state=selected]/row:bg-muted",

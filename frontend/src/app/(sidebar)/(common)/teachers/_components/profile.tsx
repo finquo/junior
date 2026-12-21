@@ -18,6 +18,7 @@ import {
 import Link from "next/link";
 import type { LanguageCodes } from "utils";
 import { BadgeGroup } from "@/components/custom/badge-group";
+import { ProfileTable } from "@/components/custom/profile-table";
 import { PhoneNumberBadge } from "@/components/phone-badge";
 import {
 	Accordion,
@@ -27,12 +28,6 @@ import {
 } from "@/components/ui/accordion";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge, ColorBadge } from "@/components/ui/badge";
-import {
-	DropdownMenu,
-	DropdownMenuContent,
-	DropdownMenuItem,
-	DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import {
@@ -43,6 +38,12 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@/components/ui/card";
+import {
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuItem,
+	DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
 	Empty,
 	EmptyDescription,
@@ -59,7 +60,6 @@ import {
 	ItemMedia,
 	ItemTitle,
 } from "@/components/ui/item";
-import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { UserContactDropdown } from "@/components/user-contact-dropdown";
 import { UserEditDrawer } from "@/components/user-edit-drawer";
@@ -73,6 +73,11 @@ import { EditTeacherDrawer } from "./edit-drawer";
 import { LeaveView } from "./leave-view";
 
 type TeacherData = NonNullable<API_Returns["core"]["teacher"]["get"]>;
+type Experience = NonNullable<TeacherData["experiences"]>[number];
+
+function formatExperiencePeriod(exp: Experience) {
+	return `${formatDate(exp.startedAt)} – ${exp.endedAt ? formatDate(exp.endedAt) : "Present"}`;
+}
 
 export function TeacherProfile({ data }: { data: TeacherData }) {
 	const experiences = data.experiences ?? [];
@@ -344,29 +349,13 @@ export function TeacherProfile({ data }: { data: TeacherData }) {
 											>
 												<AccordionTrigger>{exp.title}</AccordionTrigger>
 												<AccordionContent>
-													<Table>
-														<TableBody>
-															<TableRow>
-																<TableCell>Organization</TableCell>
-																<TableCell>{exp.organization}</TableCell>
-															</TableRow>
-															<TableRow>
-																<TableCell>Period</TableCell>
-																<TableCell>
-																	{formatDate(exp.startedAt)} –{" "}
-																	{exp.endedAt
-																		? formatDate(exp.endedAt)
-																		: "Present"}
-																</TableCell>
-															</TableRow>
-															{exp.description && (
-																<TableRow>
-																	<TableCell>Description</TableCell>
-																	<TableCell>{exp.description}</TableCell>
-																</TableRow>
-															)}
-														</TableBody>
-													</Table>
+													<ProfileTable
+														data={{
+															organization: exp.organization,
+															period: formatExperiencePeriod(exp),
+															description: exp.description,
+														}}
+													/>
 												</AccordionContent>
 											</AccordionItem>
 										))}

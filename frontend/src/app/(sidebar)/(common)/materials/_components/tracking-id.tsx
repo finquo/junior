@@ -2,7 +2,6 @@
 
 import { ArrowUpRightIcon } from "lucide-react";
 import { CopyButton } from "@/components/copy";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 
@@ -18,9 +17,11 @@ export function MaterialTrackingId({
 	return (
 		<ButtonGroup>
 			<CopyButton asChild text={() => trackingId} label="Tracking ID">
-				<Badge variant="outline">{trackingId}</Badge>
+				<Button variant="outline" size="sm">
+					{trackingId}
+				</Button>
 			</CopyButton>
-			<Button variant="outline" size="icon-xs" asChild>
+			<Button variant="outline" size="icon-sm" asChild>
 				<a href={indiaPostUrl} target="_blank" rel="noreferrer">
 					<ArrowUpRightIcon />
 					<span className="sr-only">Open India Post</span>

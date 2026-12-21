@@ -29,6 +29,7 @@ import Link from "next/link";
 import { sileo as toast } from "sileo";
 import { Countries } from "utils";
 import { BadgeGroup } from "@/components/custom/badge-group";
+import { ProfileTable } from "@/components/custom/profile-table";
 import { PhoneNumberBadge } from "@/components/phone-badge";
 import { ProgramLink } from "@/components/program";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -82,9 +83,9 @@ import { AddNoteDialog } from "./add-note-dialog";
 import { StudentCourseSummary } from "./course-summary";
 import { StudentCourses } from "./courses";
 import { EditStudentDrawer } from "./edit-drawer";
-import { StudentPaymentsList } from "./payments-list";
 import { StudentLessonSchedule } from "./lesson-schedule";
 import { StudentLessons } from "./lessons";
+import { StudentPaymentsList } from "./payments-list";
 import { StudentProgram } from "./program";
 import { StudentSlots } from "./slots";
 import { StartAtCountdown } from "./start-at-countdown";
@@ -224,12 +225,6 @@ export function StudentProfile({ data }: { data: StudentData }) {
 								Schedule Session
 							</Link>
 						</Button>
-						<Button variant="outline" size="sm" asChild>
-							<Link href={`/students/${data.id}/anwsers` as "/"}>
-								<ListChecksIcon />
-								Answers
-							</Link>
-						</Button>
 						<DropdownMenu>
 							<DropdownMenuTrigger asChild>
 								<Button variant="outline" size="icon-sm">
@@ -237,6 +232,12 @@ export function StudentProfile({ data }: { data: StudentData }) {
 								</Button>
 							</DropdownMenuTrigger>
 							<DropdownMenuContent align="end">
+								<DropdownMenuItem asChild>
+									<Link href={`/students/${data.id}/anwsers` as "/"}>
+										<ListChecksIcon />
+										Quiz Answers
+									</Link>
+								</DropdownMenuItem>
 								<RenderWhenRole role="admin">
 									<DropdownMenuItem asChild>
 										<Link href={`/students/${data.id}/payments` as "/"}>
@@ -510,22 +511,13 @@ export function StudentProfile({ data }: { data: StudentData }) {
 							</CardHeader>
 							<CardContent>
 								<Progress value={paymentProgress} />
-								<Table>
-									<TableBody>
-										<TableRow>
-											<TableCell>Total Amount</TableCell>
-											<TableCell>₹{total}</TableCell>
-										</TableRow>
-										<TableRow>
-											<TableCell>Paid</TableCell>
-											<TableCell>₹{paidAmount}</TableCell>
-										</TableRow>
-										<TableRow>
-											<TableCell>Remaining</TableCell>
-											<TableCell>₹{remaining}</TableCell>
-										</TableRow>
-									</TableBody>
-								</Table>
+								<ProfileTable
+									data={{
+										total_amount: `₹${total}`,
+										paid: `₹${paidAmount}`,
+										remaining: `₹${remaining}`,
+									}}
+								/>
 							</CardContent>
 						</Card>
 

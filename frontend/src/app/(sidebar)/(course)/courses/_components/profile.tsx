@@ -9,9 +9,8 @@ import {
 	type CountryCodes,
 	getCountryCurrencySymbol,
 	getCountryName,
-	getRelateTime,
 } from "utils";
-import { CopyButton } from "@/components/copy";
+import { ProfileTable } from "@/components/custom/profile-table";
 import { CERTIFICATE_IMAGE_SRC } from "@/components/pdf/blocks/certificate/certificate";
 import {
 	AlertDialog,
@@ -44,7 +43,6 @@ import {
 	ItemGroup,
 	ItemTitle,
 } from "@/components/ui/item";
-import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { api, refetchAPIs } from "@/hooks/api";
 import { MutationButton } from "@/hooks/button";
@@ -134,6 +132,29 @@ export function CourseProfile({
 	);
 	const certificateSrc = data.certificateUrl ?? CERTIFICATE_IMAGE_SRC;
 	const certificateLabel = data.certificateUrl ? "Custom" : "Default";
+	const priceRows = Object.fromEntries(
+		Object.entries(data.price ?? {}).map(([code, amount]) => [
+			`${getCountryName(code)}_price`,
+			formatPrice(code as CountryCodes, amount),
+		]),
+	);
+	const anchorPriceRows = Object.fromEntries(
+		Object.entries(data.anchorPrice ?? {}).map(([code, amount]) => [
+			`${getCountryName(code)}_anchor_price`,
+			formatPrice(code as CountryCodes, amount),
+		]),
+	);
+	const overviewData = {
+		course_id: data.id,
+		language: `${langFlag(data.language)} ${langName(data.language)}`,
+		modules: data.moduleCount,
+		videos: data.videoCount,
+		quiz_questions: (data.quiz ?? []).length,
+		...priceRows,
+		...anchorPriceRows,
+		created: data.createdAt,
+		last_updated: data.updatedAt,
+	};
 
 	return (
 		<Tabs defaultValue="overview">
@@ -180,72 +201,7 @@ export function CourseProfile({
 						</CardDescription>
 					</CardHeader>
 					<CardContent>
-						<Table>
-							<TableBody>
-								<TableRow>
-									<TableCell className="font-medium">Course ID</TableCell>
-									<TableCell>
-										<span>{data.id}</span>
-									</TableCell>
-									<TableCell>
-										<CopyButton
-											size={"icon-xs"}
-											variant="outline"
-											text={() => data.id}
-											label="Course ID"
-										/>
-									</TableCell>
-								</TableRow>
-								<TableRow>
-									<TableCell className="font-medium">Language</TableCell>
-									<TableCell>
-										{langFlag(data.language)} {langName(data.language)}
-									</TableCell>
-								</TableRow>
-								<TableRow>
-									<TableCell className="font-medium">Modules</TableCell>
-									<TableCell>{data.moduleCount}</TableCell>
-								</TableRow>
-								<TableRow>
-									<TableCell className="font-medium">Videos</TableCell>
-									<TableCell>{data.videoCount}</TableCell>
-								</TableRow>
-								<TableRow>
-									<TableCell className="font-medium">Quiz Questions</TableCell>
-									<TableCell>{(data.quiz ?? []).length}</TableCell>
-								</TableRow>
-								{Object.entries(data.price ?? {}).map(([code, amount]) => (
-									<TableRow key={code}>
-										<TableCell className="font-medium">
-											{getCountryName(code)} Price
-										</TableCell>
-										<TableCell>
-											{formatPrice(code as CountryCodes, amount)}
-										</TableCell>
-									</TableRow>
-								))}
-								{Object.entries(data.anchorPrice ?? {}).map(
-									([code, amount]) => (
-										<TableRow key={`anchor-${code}`}>
-											<TableCell className="font-medium">
-												{getCountryName(code)} Anchor Price
-											</TableCell>
-											<TableCell>
-												{formatPrice(code as CountryCodes, amount)}
-											</TableCell>
-										</TableRow>
-									),
-								)}
-								<TableRow>
-									<TableCell className="font-medium">Created</TableCell>
-									<TableCell>{getRelateTime(data.createdAt)} ago</TableCell>
-								</TableRow>
-								<TableRow>
-									<TableCell className="font-medium">Last Updated</TableCell>
-									<TableCell>{getRelateTime(data.updatedAt)} ago</TableCell>
-								</TableRow>
-							</TableBody>
-						</Table>
+						<ProfileTable data={overviewData} />
 					</CardContent>
 				</Card>
 

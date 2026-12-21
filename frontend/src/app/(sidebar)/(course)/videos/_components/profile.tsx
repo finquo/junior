@@ -10,8 +10,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { sileo as toast } from "sileo";
-import { getRelateTime } from "utils";
-import { CopyButton } from "@/components/copy";
+import { ProfileTable } from "@/components/custom/profile-table";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
@@ -24,7 +23,6 @@ import {
 	CardTitle,
 } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/spinner";
-import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { api, refetchAPIs } from "@/hooks/api";
 import { MutationButton } from "@/hooks/button";
 import { useHasRole } from "@/hooks/role";
@@ -61,6 +59,14 @@ export function VideoProfile({ data }: { data: VideoData }) {
 		data.duration === null
 			? "Not synced yet"
 			: new Date(data.duration * 1000).toISOString().slice(11, 19);
+	const videoData = {
+		video_id: data.id,
+		module: data.moduleName,
+		course: data.courseName,
+		length: duration,
+		created: data.createdAt,
+		last_updated: data.updatedAt,
+	};
 
 	return (
 		<Card>
@@ -140,54 +146,25 @@ export function VideoProfile({ data }: { data: VideoData }) {
 			</CardHeader>
 			<CardContent>{thumbnail}</CardContent>
 			<CardContent>
-				<Table>
-					<TableBody>
-						<TableRow>
-							<TableCell className="font-medium">Video ID</TableCell>
-							<TableCell>{data.id}</TableCell>
-							<TableCell>
-								<CopyButton
-									text={() => data.id}
-									label="Video ID"
-									variant="outline"
-									size="icon"
-								/>
-							</TableCell>
-						</TableRow>
-						<TableRow>
-							<TableCell className="font-medium">Module</TableCell>
-							<TableCell>
-								<Button variant="link" asChild className="h-auto p-0">
-									<Link href={`/modules/${data.module}` as "/"}>
-										{data.moduleName}
-									</Link>
-								</Button>
-							</TableCell>
-						</TableRow>
-						<TableRow>
-							<TableCell className="font-medium">Course</TableCell>
-							<TableCell>
-								<Button variant="link" asChild className="h-auto p-0">
-									<Link href={`/courses/${data.course}` as "/"}>
-										{data.courseName}
-									</Link>
-								</Button>
-							</TableCell>
-						</TableRow>
-						<TableRow>
-							<TableCell className="font-medium">Length</TableCell>
-							<TableCell>{duration}</TableCell>
-						</TableRow>
-						<TableRow>
-							<TableCell className="font-medium">Created</TableCell>
-							<TableCell>{getRelateTime(data.createdAt)} ago</TableCell>
-						</TableRow>
-						<TableRow>
-							<TableCell className="font-medium">Last Updated</TableCell>
-							<TableCell>{getRelateTime(data.updatedAt)} ago</TableCell>
-						</TableRow>
-					</TableBody>
-				</Table>
+				<ProfileTable
+					data={videoData}
+					override={{
+						module: () => (
+							<Button variant="link" asChild className="h-auto p-0">
+								<Link href={`/modules/${data.module}` as "/"}>
+									{data.moduleName}
+								</Link>
+							</Button>
+						),
+						course: () => (
+							<Button variant="link" asChild className="h-auto p-0">
+								<Link href={`/courses/${data.course}` as "/"}>
+									{data.courseName}
+								</Link>
+							</Button>
+						),
+					}}
+				/>
 			</CardContent>
 		</Card>
 	);

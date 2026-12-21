@@ -2,17 +2,13 @@
 
 import { useMutation } from "@tanstack/react-query";
 import type { FeedbackStatusZod } from "backend/db";
-import {
-	ArrowLeftIcon,
-	CheckIcon,
-	MessageSquareTextIcon,
-	TagIcon,
-} from "lucide-react";
+import { ArrowLeftIcon, CheckIcon, MessageSquareTextIcon } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { sileo as toast } from "sileo";
 import { getRelateTime } from "utils";
 import { CopyButton } from "@/components/copy";
+import { ProfileTable } from "@/components/custom/profile-table";
 import Loader from "@/components/loader";
 import { ProfileCard } from "@/components/profile";
 import {
@@ -24,18 +20,14 @@ import {
 	FrameTitle,
 } from "@/components/reui/frame";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import {
 	Item,
-	ItemActions,
 	ItemContent,
 	ItemDescription,
-	ItemGroup,
 	ItemMedia,
-	ItemTitle,
 } from "@/components/ui/item";
 import { Spinner } from "@/components/ui/spinner";
 import { api, refetchAPIs } from "@/hooks/api";
@@ -110,39 +102,6 @@ function StatusActions({ feedback }: { feedback: Feedback }) {
 	);
 }
 
-function ResolvedBy({ feedback }: { feedback: Feedback }) {
-	if (!feedback.resolvedBy) return null;
-
-	return (
-		<Item variant="outline">
-			<FetchUser
-				id={feedback.resolvedBy}
-				isPending={<Spinner />}
-				notFound={
-					<ItemContent>
-						<ItemTitle>Unknown user</ItemTitle>
-					</ItemContent>
-				}
-			>
-				{(user) => (
-					<>
-						<ItemMedia>
-							<Avatar>
-								<AvatarImage src={user.image ?? undefined} />
-								<AvatarFallback>{user.name.charAt(0)}</AvatarFallback>
-							</Avatar>
-						</ItemMedia>
-						<ItemContent>
-							<ItemTitle>Resolved by</ItemTitle>
-							<ItemDescription>{user.name}</ItemDescription>
-						</ItemContent>
-					</>
-				)}
-			</FetchUser>
-		</Item>
-	);
-}
-
 function FeedbackProfile({ feedback }: { feedback: Feedback }) {
 	if (!feedback.userId) {
 		return (
@@ -164,60 +123,48 @@ function FeedbackProfile({ feedback }: { feedback: Feedback }) {
 
 function FeedbackDetails({ feedback }: { feedback: Feedback }) {
 	return (
-		<ItemGroup>
-			<Item variant="outline">
-				<ItemMedia variant="icon">
-					<TagIcon />
-				</ItemMedia>
-				<ItemContent>
-					<ItemTitle>Type</ItemTitle>
-					<ItemDescription>Where this feedback came from</ItemDescription>
-				</ItemContent>
-				<ItemActions>
-					<Badge variant="outline">{feedback.type}</Badge>
-				</ItemActions>
-			</Item>
-			<Item variant="outline">
-				<ItemMedia variant="icon">
-					<CheckIcon />
-				</ItemMedia>
-				<ItemContent>
-					<ItemTitle>Status</ItemTitle>
-				</ItemContent>
-				<ItemActions>
-					<Badge variant={statusBadge[feedback.status]}>
-						{feedback.status}
-					</Badge>
-				</ItemActions>
-			</Item>
-			{feedback.ref && (
-				<Item variant="outline">
-					<ItemContent>
-						<ItemTitle>Reference</ItemTitle>
-						<ItemDescription>{feedback.ref}</ItemDescription>
-					</ItemContent>
-					<ItemActions>
-						<CopyButton
-							text={() => feedback.ref ?? ""}
-							label="Reference"
-							variant="ghost"
-							size="icon-sm"
-						/>
-					</ItemActions>
-				</Item>
-			)}
-			<Item variant="outline">
-				<ItemContent>
-					<ItemTitle>Submitted</ItemTitle>
-				</ItemContent>
-				<ItemActions>
+		<ProfileTable
+			data={{
+				type: feedback.type,
+				status: feedback.status,
+				reference: feedback.ref,
+				submitted: feedback.createdAt,
+				resolved_by: feedback.resolvedBy,
+			}}
+			override={{
+				type: (type) => <Badge variant="outline">{type}</Badge>,
+				status: (status) => (
+					<Badge variant={statusBadge[status]}>{status}</Badge>
+				),
+				reference: (ref) =>
+					ref && (
+						<>
+							<span>{ref}</span>
+							<CopyButton
+								text={() => ref}
+								label="Reference"
+								variant="ghost"
+								size="icon-sm"
+							/>
+						</>
+					),
+				submitted: (createdAt) => (
 					<Badge variant="outline">
-						{getRelateTime(new Date(feedback.createdAt))} ago
+						{getRelateTime(new Date(createdAt))} ago
 					</Badge>
-				</ItemActions>
-			</Item>
-			<ResolvedBy feedback={feedback} />
-		</ItemGroup>
+				),
+				resolved_by: (resolvedBy) =>
+					resolvedBy && (
+						<FetchUser
+							id={resolvedBy}
+							isPending={<Spinner />}
+							notFound="Unknown user"
+						>
+							{(user) => user.name}
+						</FetchUser>
+					),
+			}}
+		/>
 	);
 }
 

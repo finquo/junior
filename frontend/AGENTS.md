@@ -81,6 +81,7 @@ Everything an agent needs to work in `frontend/`: architecture, API/data pattern
 - `(student)/student` - student area. `me/` - current user profile.
 - `(student)/design` - showcase of the `design` kit (`design/*` imports); add new design components here.
 - Root dashboard layout: `src/app/(sidebar)/layout.tsx`; sidebar components live in `src/app/(sidebar)/_components/`.
+- When adding a new dashboard page under `(sidebar)/`, add its navigation link to the relevant role sidebars in `src/app/(sidebar)/_components/` (`admin.tsx`, `scheduler.tsx`, etc.) automatically without waiting to be asked.
 
 ### Student area uses the `design` kit
 

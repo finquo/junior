@@ -1,4 +1,4 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import z from "zod";
 import {
 	getAPI,
@@ -11,10 +11,11 @@ import {
 	awardPoints,
 	recordQuizSubmit,
 } from "@/api/routers/student-gamification";
-import { getAutoAnswerStatus } from "./module";
 import { anwserZod, type Quiz, quizSubmitZod, quizZod } from "@/config/quiz";
 import { schema } from "@/db";
 import { db } from "@/services";
+import { MapRole } from "@/utils/role";
+import { getAutoAnswerStatus } from "./module";
 
 // Demo sandbox for chat testing. Remove this branch before deploying.
 const DEMO_ID = "demo";
@@ -200,6 +201,50 @@ export const quizRouter = {
 				});
 			}
 		}),
+	reviewAnswers: getRolesProcedure(["admin", "scheduler"]).handler(
+		async ({ context }) => {
+			return await getAPI(
+				"db-core-quiz-answer-review-list",
+				db
+					.select({
+						id: schema.lessonAnwser.id,
+						studentId: schema.lessonAnwser.studentId,
+						studentName: schema.user.name,
+						lessonId: schema.lessonAnwser.lessonId,
+						lessonName: schema.lesson.name,
+						programId: schema.lesson.program,
+						programName: schema.program.name,
+						status: schema.lessonAnwser.status,
+						answer: schema.lessonAnwser.answer,
+						createdAt: schema.lessonAnwser.createdAt,
+						updatedAt: schema.lessonAnwser.updatedAt,
+						quiz: schema.lesson.quiz,
+					})
+					.from(schema.lessonAnwser)
+					.innerJoin(
+						schema.student,
+						eq(schema.lessonAnwser.studentId, schema.student.id),
+					)
+					.innerJoin(schema.user, eq(schema.student.id, schema.user.id))
+					.innerJoin(
+						schema.lesson,
+						eq(schema.lessonAnwser.lessonId, schema.lesson.id),
+					)
+					.leftJoin(
+						schema.program,
+						eq(schema.lesson.program, schema.program.id),
+					)
+					.where(
+						MapRole(context.role, {
+							admin: undefined,
+							scheduler: eq(schema.student.supervisorId, context.user.id),
+						}),
+					)
+					.orderBy(desc(schema.lessonAnwser.updatedAt)),
+				[],
+			);
+		},
+	),
 	studentAnswers: getRolesProcedure(["teacher", "scheduler", "admin"])
 		.input(z.object({ studentId: z.string() }))
 		.handler(async ({ input }) => {

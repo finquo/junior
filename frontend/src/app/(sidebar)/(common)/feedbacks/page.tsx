@@ -1,10 +1,16 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { type ColumnDef, createColumnHelper } from "@tanstack/react-table";
 import { FeedbackStatusZod, FeedbackTypeZod } from "backend/db";
-import { ArrowUpRightIcon, MoreHorizontalIcon, PlusIcon } from "lucide-react";
+import {
+	ArrowUpRightIcon,
+	CheckIcon,
+	ChevronDownIcon,
+	PlusIcon,
+} from "lucide-react";
 import Link from "next/link";
+import { sileo as toast } from "sileo";
 import { getRelateTime } from "utils";
 import { DataTable } from "@/components/data-table/data-table";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
@@ -27,7 +33,7 @@ import {
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Spinner } from "@/components/ui/spinner";
-import { api } from "@/hooks/api";
+import { api, refetchAPIs } from "@/hooks/api";
 import { useDataTable } from "@/hooks/use-data-table";
 import type { API_Returns } from "@/lib/api";
 import type { DataTableFeatures } from "@/lib/data-table-features";
@@ -53,10 +59,68 @@ const statusOptions = FeedbackStatusZod.options.map((status) => ({
 	label: status,
 }));
 
+function FeedbackStatusDropdown({ feedback }: { feedback: FeedbackRecord }) {
+	const { mutate, isPending } = useMutation(
+		api.feedback.resolve.mutationOptions({
+			onSuccess: () => {
+				refetchAPIs([
+					api.feedback.list.queryKey(),
+					api.feedback.get.queryKey({ input: { id: feedback.id } }),
+				]);
+				toast.success({ title: "Status updated" });
+			},
+			onError: (error) =>
+				toast.error({
+					title: error.message || "Failed to update status",
+				}),
+		}),
+	);
+
+	return (
+		<DropdownMenu>
+			<DropdownMenuTrigger asChild>
+				<Badge variant={statusBadge[feedback.status]} asChild>
+					<button type="button" disabled={isPending}>
+						{isPending ? <Spinner /> : null}
+						{feedback.status}
+						<ChevronDownIcon />
+					</button>
+				</Badge>
+			</DropdownMenuTrigger>
+			<DropdownMenuContent align="start">
+				{FeedbackStatusZod.options.map((status) => (
+					<DropdownMenuItem
+						key={status}
+						disabled={isPending || status === feedback.status}
+						onClick={() => mutate({ id: feedback.id, status })}
+					>
+						{status === feedback.status && <CheckIcon />}
+						{status}
+					</DropdownMenuItem>
+				))}
+			</DropdownMenuContent>
+		</DropdownMenu>
+	);
+}
+
 const columnHelper = createColumnHelper<DataTableFeatures, FeedbackRecord>();
 
 const columns: ColumnDef<DataTableFeatures, FeedbackRecord>[] =
 	columnHelper.columns([
+		columnHelper.display({
+			id: "visit",
+			header: "Visit",
+			enableSorting: false,
+			enableHiding: false,
+			cell: ({ row }) => (
+				<Button variant="outline" size="icon-sm" asChild>
+					<Link href={`/feedbacks/${row.original.id}` as "/"}>
+						<ArrowUpRightIcon />
+						<span className="sr-only">Visit</span>
+					</Link>
+				</Button>
+			),
+		}),
 		columnHelper.accessor((row) => row.user?.name, {
 			id: "user",
 			header: ({ column }) => (
@@ -67,7 +131,10 @@ const columns: ColumnDef<DataTableFeatures, FeedbackRecord>[] =
 			meta: { label: "From", placeholder: "Search users...", variant: "text" },
 			cell: ({ row }) => {
 				const user = row.original.user;
-				if (!user) return <Badge variant="outline">Anonymous</Badge>;
+				if (!user) {
+					return <Badge variant="outline">Anonymous</Badge>;
+				}
+
 				return (
 					<Button variant="link" asChild>
 						<Link href={`/users/${user.id}` as "/"}>{user.name}</Link>
@@ -119,9 +186,7 @@ const columns: ColumnDef<DataTableFeatures, FeedbackRecord>[] =
 				variant: "multiSelect",
 				options: statusOptions,
 			},
-			cell: ({ getValue }) => (
-				<Badge variant={statusBadge[getValue()]}>{getValue()}</Badge>
-			),
+			cell: ({ row }) => <FeedbackStatusDropdown feedback={row.original} />,
 		}),
 		columnHelper.accessor("ref", {
 			id: "ref",
@@ -140,29 +205,6 @@ const columns: ColumnDef<DataTableFeatures, FeedbackRecord>[] =
 			enableColumnFilter: false,
 			enableSorting: true,
 			cell: ({ getValue }) => `${getRelateTime(new Date(getValue()))} ago`,
-		}),
-		columnHelper.display({
-			id: "actions",
-			header: "Actions",
-			enableSorting: false,
-			enableHiding: false,
-			cell: ({ row }) => (
-				<DropdownMenu>
-					<DropdownMenuTrigger asChild>
-						<Button variant="outline" size="icon-sm">
-							<MoreHorizontalIcon />
-						</Button>
-					</DropdownMenuTrigger>
-					<DropdownMenuContent align="end">
-						<DropdownMenuItem asChild>
-							<Link href={`/feedbacks/${row.original.id}` as "/"}>
-								<ArrowUpRightIcon />
-								View Feedback
-							</Link>
-						</DropdownMenuItem>
-					</DropdownMenuContent>
-				</DropdownMenu>
-			),
 		}),
 	]);
 

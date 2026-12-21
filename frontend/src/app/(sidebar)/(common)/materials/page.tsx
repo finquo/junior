@@ -3,12 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { type ColumnDef, createColumnHelper } from "@tanstack/react-table";
 import { OrderStatusZod } from "backend/db";
-import {
-	ArrowUpRightIcon,
-	MoreHorizontalIcon,
-	PenIcon,
-	PlusIcon,
-} from "lucide-react";
+import { ArrowUpRightIcon, PenIcon, PlusIcon } from "lucide-react";
 import Link from "next/link";
 import { getRelateTime } from "utils";
 
@@ -29,13 +24,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { DrawerTrigger } from "@/components/ui/drawer";
-import {
-	DropdownMenu,
-	DropdownMenuActionItem,
-	DropdownMenuContent,
-	DropdownMenuItem,
-	DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { api } from "@/hooks/api";
@@ -62,31 +50,24 @@ function MaterialActions({ material }: { material: MaterialRecord }) {
 	const canEdit = isAdmin || material.schedulerId === user?.id;
 
 	return (
-		<DropdownMenu>
-			<DropdownMenuTrigger asChild>
-				<Button variant="outline" size="icon-sm">
-					<MoreHorizontalIcon />
-				</Button>
-			</DropdownMenuTrigger>
-			<DropdownMenuContent align="end">
-				<DropdownMenuItem asChild>
-					<Link href={`/materials/${material.id}` as "/"}>
-						<ArrowUpRightIcon />
-						View Material
-					</Link>
-				</DropdownMenuItem>
-				{canEdit && (
-					<EditMaterialDrawer material={material}>
-						<DrawerTrigger asChild>
-							<DropdownMenuActionItem>
-								<PenIcon />
-								Edit Material
-							</DropdownMenuActionItem>
-						</DrawerTrigger>
-					</EditMaterialDrawer>
-				)}
-			</DropdownMenuContent>
-		</DropdownMenu>
+		<ButtonGroup>
+			<Button variant="outline" size="icon-sm" asChild>
+				<Link href={`/materials/${material.id}` as "/"}>
+					<ArrowUpRightIcon />
+					<span className="sr-only">View Material</span>
+				</Link>
+			</Button>
+			{canEdit && (
+				<EditMaterialDrawer material={material}>
+					<DrawerTrigger asChild>
+						<Button variant="outline" size="icon-sm">
+							<PenIcon />
+							<span className="sr-only">Edit Material</span>
+						</Button>
+					</DrawerTrigger>
+				</EditMaterialDrawer>
+			)}
+		</ButtonGroup>
 	);
 }
 
@@ -94,6 +75,13 @@ const columnHelper = createColumnHelper<DataTableFeatures, MaterialRecord>();
 
 const columns: ColumnDef<DataTableFeatures, MaterialRecord>[] =
 	columnHelper.columns([
+		columnHelper.display({
+			id: "actions",
+			header: "Actions",
+			enableSorting: false,
+			enableHiding: false,
+			cell: ({ row }) => <MaterialActions material={row.original} />,
+		}),
 		columnHelper.accessor("name", {
 			id: "name",
 			header: ({ column }) => (
@@ -155,9 +143,17 @@ const columns: ColumnDef<DataTableFeatures, MaterialRecord>[] =
 				);
 			},
 		}),
+		columnHelper.accessor((row) => row.lessons.length, {
+			id: "lessonCount",
+			header: ({ column }) => (
+				<DataTableColumnHeader column={column} label="Lessons" />
+			),
+			enableSorting: true,
+			cell: ({ getValue }) => <Badge>{getValue()}</Badge>,
+		}),
 		columnHelper.display({
 			id: "lessons",
-			header: () => "Lessons",
+			header: () => "Lesson Names",
 			enableSorting: false,
 			cell: ({ row }) => (
 				<BadgeGroup>
@@ -195,9 +191,7 @@ const columns: ColumnDef<DataTableFeatures, MaterialRecord>[] =
 				<DataTableColumnHeader column={column} label="Tracking ID" />
 			),
 			enableSorting: true,
-			cell: ({ getValue }) => (
-				<MaterialTrackingId trackingId={getValue()} />
-			),
+			cell: ({ getValue }) => <MaterialTrackingId trackingId={getValue()} />,
 		}),
 		columnHelper.display({
 			id: "scheduler",
@@ -238,13 +232,6 @@ const columns: ColumnDef<DataTableFeatures, MaterialRecord>[] =
 			enableSorting: true,
 			cell: ({ getValue }) => `${getRelateTime(new Date(getValue()))} ago`,
 		}),
-		columnHelper.display({
-			id: "actions",
-			header: "Actions",
-			enableSorting: false,
-			enableHiding: false,
-			cell: ({ row }) => <MaterialActions material={row.original} />,
-		}),
 	]);
 
 export default function Page() {
@@ -259,7 +246,7 @@ export default function Page() {
 		initialState: {
 			sorting: [{ id: "createdAt", desc: true }],
 			pagination: { pageIndex: 0, pageSize: 10 },
-			columnVisibility: { id: false },
+			columnVisibility: { id: false, lessons: false },
 		},
 		getRowId: (row) => row.id,
 	});

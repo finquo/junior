@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { type ColumnDef, createColumnHelper } from "@tanstack/react-table";
 import {
 	ArrowUpRightIcon,
+	AudioLinesIcon,
 	MoreHorizontalIcon,
 	PlusIcon,
 	StarIcon,
@@ -43,7 +44,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { api } from "@/hooks/api";
-import { useHasRole } from "@/hooks/role";
+import { RenderWhenRole, useHasRole } from "@/hooks/role";
 import { useDataTable } from "@/hooks/use-data-table";
 import { FetchUser } from "@/hooks/user";
 import type { API_Returns } from "@/lib/api";
@@ -89,6 +90,14 @@ function SlotActions({ slot }: { slot: SlotRecord }) {
 						View Session
 					</Link>
 				</DropdownMenuItem>
+				<RenderWhenRole role={["admin", "scheduler", "qa_auditor"]}>
+					<DropdownMenuItem asChild>
+						<Link href={`/slots/${slot.id}/media` as "/"}>
+							<AudioLinesIcon />
+							Open Pipeline
+						</Link>
+					</DropdownMenuItem>
+				</RenderWhenRole>
 				<DropdownMenuItem asChild>
 					<a href={`/call/${slot.id}`} target="_blank" rel="noreferrer">
 						<VideoIcon />
@@ -120,6 +129,29 @@ const columnHelper = createColumnHelper<DataTableFeatures, SlotRecord>();
 
 const columns: ColumnDef<DataTableFeatures, SlotRecord>[] =
 	columnHelper.columns([
+		columnHelper.display({
+			id: "session",
+			header: "Session",
+			enableHiding: false,
+			cell: ({ row }) => (
+				<ButtonGroup>
+					<Button variant="outline" size="icon-sm" asChild>
+						<Link href={`/slots/${row.original.id}` as "/"}>
+							<ArrowUpRightIcon />
+							<span className="sr-only">Open</span>
+						</Link>
+					</Button>
+					<RenderWhenRole role={["admin", "scheduler", "qa_auditor"]}>
+						<Button variant="outline" size="icon-sm" asChild>
+							<Link href={`/slots/${row.original.id}/media` as "/"}>
+								<AudioLinesIcon />
+								<span className="sr-only">Open Pipeline</span>
+							</Link>
+						</Button>
+					</RenderWhenRole>
+				</ButtonGroup>
+			),
+		}),
 		columnHelper.display({
 			id: "student",
 			header: "Student",
