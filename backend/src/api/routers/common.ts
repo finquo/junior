@@ -1,12 +1,6 @@
 import { eq } from "drizzle-orm";
 import { Countries, Currencies, Languages, PhoneNumberZod } from "utils";
 import z from "zod";
-import {
-	getLambdaLogs,
-	getMonitoringMetrics,
-	getPathTraffic,
-} from "@/aws/monitoring";
-import { LambdaTargetZod, MonitoringRangeZod } from "@/config/monitoring";
 import { schema } from "@/db";
 import { createProfileImageUploadURL, hasProfileImage } from "@/profile/bucket";
 import { ProfileImageContentTypeZod } from "@/profile/config";
@@ -14,7 +8,6 @@ import { getProfileImageUrl } from "@/profile/paths";
 import { db } from "@/services";
 import {
 	getError,
-	getRolesProcedure,
 	protectedProcedure,
 	publicProcedure,
 	tryAPI,
@@ -171,28 +164,4 @@ export const commonRouter = {
 	getLanguages: publicProcedure.handler(() => Languages),
 	getCountries: publicProcedure.handler(() => Countries),
 	getCurrencies: publicProcedure.handler(() => Currencies),
-	monitoring: {
-		metrics: getRolesProcedure(["admin"])
-			.input(z.object({ range: MonitoringRangeZod.default("1h") }))
-			.handler(({ input }) =>
-				tryAPI("aws-cloudwatch-metrics", getMonitoringMetrics(input.range)),
-			),
-		logs: getRolesProcedure(["admin"])
-			.input(
-				z.object({
-					target: LambdaTargetZod.default("next"),
-					range: MonitoringRangeZod.default("1h"),
-					onlyErrors: z.boolean().default(true),
-					search: z.string().optional(),
-				}),
-			)
-			.handler(({ input }) =>
-				tryAPI("aws-cloudwatch-logs", getLambdaLogs(input)),
-			),
-		traffic: getRolesProcedure(["admin"])
-			.input(z.object({ range: MonitoringRangeZod.default("1h") }))
-			.handler(({ input }) =>
-				tryAPI("aws-cloudwatch-traffic", getPathTraffic(input.range)),
-			),
-	},
 };

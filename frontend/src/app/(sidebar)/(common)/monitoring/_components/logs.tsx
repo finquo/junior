@@ -59,7 +59,7 @@ export function MonitoringLogs({ range }: { range: MonitoringRange }) {
 	const activeTarget = (target === "event" ? "event" : "next") as LambdaTarget;
 
 	const { data, isPending, isError, error } = useQuery(
-		api.common.monitoring.logs.queryOptions({
+		api.monitoring.logs.queryOptions({
 			input: {
 				target: activeTarget,
 				range,
@@ -71,7 +71,7 @@ export function MonitoringLogs({ range }: { range: MonitoringRange }) {
 
 	const refresh = () =>
 		refetchAPIs([
-			api.common.monitoring.logs.queryKey({
+			api.monitoring.logs.queryKey({
 				input: {
 					target: activeTarget,
 					range,

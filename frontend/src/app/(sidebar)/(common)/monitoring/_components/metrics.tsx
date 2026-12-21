@@ -34,9 +34,7 @@ import {
 } from "@/components/ui/item";
 import type { API_Returns } from "@/lib/api";
 
-type MetricsData = NonNullable<
-	API_Returns["common"]["monitoring"]["metrics"]
->;
+type MetricsData = NonNullable<API_Returns["monitoring"]["metrics"]>;
 
 const lambdaChartConfig = {
 	nextInvocations: { label: "Next Invocations", color: "var(--chart-1)" },

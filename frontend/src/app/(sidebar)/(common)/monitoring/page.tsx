@@ -25,6 +25,7 @@ import { api, refetchAPIs } from "@/hooks/api";
 import { LoadQuery } from "@/hooks/load";
 import { MonitoringLogs } from "./_components/logs";
 import { MonitoringMetrics } from "./_components/metrics";
+import { MonitoringSchedules } from "./_components/schedules";
 import { MonitoringTraffic } from "./_components/traffic";
 
 export default function Page() {
@@ -36,13 +37,16 @@ export default function Page() {
 
 	const refresh = () =>
 		refetchAPIs([
-			api.common.monitoring.metrics.queryKey({
+			api.monitoring.metrics.queryKey({
 				input: { range: activeRange },
 			}),
-			api.common.monitoring.logs.queryKey({
+			api.monitoring.logs.queryKey({
 				input: { range: activeRange },
 			}),
-			api.common.monitoring.traffic.queryKey({
+			api.monitoring.traffic.queryKey({
+				input: { range: activeRange },
+			}),
+			api.monitoring.scheduler.queryKey({
 				input: { range: activeRange },
 			}),
 		]);
@@ -84,13 +88,14 @@ export default function Page() {
 			<FramePanel className="space-y-4">
 				<LoadQuery
 					label="Monitoring metrics"
-					api={api.common.monitoring.metrics.queryOptions({
+					api={api.monitoring.metrics.queryOptions({
 						input: { range: activeRange },
 					})}
 				>
 					{(data) => <MonitoringMetrics data={data} />}
 				</LoadQuery>
 				<MonitoringTraffic range={activeRange} />
+				<MonitoringSchedules range={activeRange} />
 				<MonitoringLogs range={activeRange} />
 			</FramePanel>
 		</Frame>

@@ -71,8 +71,18 @@ resource "aws_iam_role_policy" "next_lambda_scheduler" {
 		Statement	= [
 			{
 				Effect	= "Allow"
-				Action	= ["scheduler:CreateSchedule", "scheduler:DeleteSchedule", "scheduler:UpdateSchedule"]
+				Action	= [
+					"scheduler:CreateSchedule",
+					"scheduler:DeleteSchedule",
+					"scheduler:UpdateSchedule",
+					"scheduler:GetSchedule",
+				]
 				Resource	= "arn:aws:scheduler:ap-south-1:${local.env_json.AWS_ACCOUNT_ID}:schedule/default/slot-reminder-*"
+			},
+			{
+				Effect	= "Allow"
+				Action	= ["scheduler:ListSchedules"]
+				Resource	= "*"
 			},
 			{
 				Effect	= "Allow"

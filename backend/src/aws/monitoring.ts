@@ -14,6 +14,11 @@ import {
 	GetQueryResultsCommand,
 	StartQueryCommand,
 } from "@aws-sdk/client-cloudwatch-logs";
+import {
+	GetScheduleCommand,
+	ListSchedulesCommand,
+	SchedulerClient,
+} from "@aws-sdk/client-scheduler";
 import { AWS_REGION, ENVIRONMENT } from "@/aws/config";
 import type { LambdaTarget, MonitoringRange } from "@/config/monitoring";
 
@@ -32,6 +37,7 @@ const cw = new CloudWatchClient({ region: AWS_REGION });
 const cwUsEast = new CloudWatchClient({ region: "us-east-1" });
 const cf = new CloudFrontClient({ region: "us-east-1" });
 const cwLogs = new CloudWatchLogsClient({ region: AWS_REGION });
+const scheduler = new SchedulerClient({ region: AWS_REGION });
 
 let cachedDistributionId: string | null | undefined;
 
@@ -427,4 +433,76 @@ export async function getPathTraffic(range: MonitoringRange) {
 	}
 
 	throw new Error("Logs Insights query timed out");
+}
+
+export async function getSchedulerStats(range: MonitoringRange) {
+	const { durationMs } = RANGE_CONFIG[range];
+	const now = Date.now();
+	const startTime = now - durationMs;
+
+	const summaries: { name: string; state: string }[] = [];
+	let nextToken: string | undefined;
+
+	do {
+		const res = await scheduler.send(
+			new ListSchedulesCommand({
+				NamePrefix: "slot-reminder-",
+				MaxResults: 100,
+				NextToken: nextToken,
+			}),
+		);
+		for (const item of res.Schedules ?? []) {
+			if (!item.Name) continue;
+			summaries.push({
+				name: item.Name,
+				state: item.State ?? "ENABLED",
+			});
+		}
+		nextToken = res.NextToken;
+	} while (nextToken && summaries.length < 200);
+
+	const details = await Promise.all(
+		summaries.map(async (item) => {
+			try {
+				const detail = await scheduler.send(
+					new GetScheduleCommand({ Name: item.name }),
+				);
+				const match = detail.ScheduleExpression?.match(
+					/^at\((\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})\)$/,
+				);
+				const fireAt = match?.[1] ? new Date(`${match[1]}Z`).getTime() : null;
+				return {
+					name: item.name,
+					slotId: item.name.replace(/^slot-reminder-/, ""),
+					state: item.state,
+					fireAt,
+				};
+			} catch {
+				return null;
+			}
+		}),
+	);
+
+	const valid = details.filter(
+		(d): d is NonNullable<typeof d> & { fireAt: number } =>
+			d !== null && d.fireAt !== null,
+	);
+
+	const pending = valid
+		.filter((d) => d.fireAt > now && d.state === "ENABLED")
+		.sort((a, b) => a.fireAt - b.fireAt);
+
+	const ran = valid
+		.filter((d) => d.fireAt <= now && d.fireAt >= startTime)
+		.sort((a, b) => b.fireAt - a.fireAt);
+
+	return {
+		pendingCount: pending.length,
+		ranCount: ran.length,
+		totalCount: valid.length,
+		items: [
+			...pending.map((d) => ({ ...d, status: "pending" as const })),
+			...ran.map((d) => ({ ...d, status: "ran" as const })),
+		],
+	};
 }

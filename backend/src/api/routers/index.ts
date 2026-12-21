@@ -22,6 +22,7 @@ import { feedbackRouter as feedback } from "./feedback";
 import { materialRouter as materialCore } from "./material";
 import { mediaRouter as media } from "./media";
 import { meetingRouter as meeting } from "./meeting";
+import { monitoringRouter as monitoring } from "./monitoring";
 import { schedulerRouter as scheduler } from "./scheduler";
 import { sidebarRouter as sidebar } from "./sidebar";
 import { streamRouter as stream } from "./stream";
@@ -45,6 +46,7 @@ export const appRouter = {
 	stream,
 	feedback,
 	course,
+	monitoring,
 	core: {
 		course: courseCore,
 		purchaseOrder: purchaseOrderCore,
