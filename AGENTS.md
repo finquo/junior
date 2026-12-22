@@ -25,6 +25,7 @@ Finquo ("junior") monorepo: Bun workspaces driven by Vite+ (`vp`). Frontend is N
 - Think like a human collaborator: when several sensible designs exist, ask with tradeoffs and let the developer choose instead of silently picking one.
 - Never fetch an entire list just to look up one item by ID, and avoid chaining multiple waterfall queries in a component when one endpoint can return the needed data together; flag existing patterns like that instead of building on top of them.
 - Never declare new type aliases when a type can be inferred directly from a single source of truth (e.g. `ReturnType<typeof fn>`, `z.infer<typeof schema>`, or inline prop types).
+- Never hardcode S3 keys, paths, or values when a helper/source of truth exists; always check the owning module first, and ask permission before adding a new helper if one is missing.
 
 ## Agent guides
 

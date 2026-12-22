@@ -535,30 +535,6 @@ export const mediaRouter = {
 			}),
 		)
 		.handler(async ({ input, context }) => {
-			// Demo sandbox. Remove this branch before deploying.
-			if (input.id === "demo") {
-				const link = appOrigin(
-					context.req.url,
-					`/analytics/slots/demo?v=${Date.now()}`,
-				);
-
-				await notifySlotSummary({
-					phoneNumber: "+919846101882",
-					message: buildSimpleSummaryMessage({
-						name: "Demo",
-						sessionNumber: 1,
-						totalSessions: 40,
-						topic: "Demo topic",
-						startTime: new Date(),
-						mentor: "Demo mentor",
-						nextTopic: "Next demo topic",
-						reportLink: link,
-					}),
-				});
-
-				return { link };
-			}
-
 			const { link, message, phoneNumber } = await prepareSummarySend({
 				id: input.id,
 				source: input.source,
@@ -583,33 +559,6 @@ export const mediaRouter = {
 			}),
 		)
 		.handler(async ({ input, context }) => {
-			// Demo sandbox. Remove this branch before deploying.
-			if (input.id === "demo") {
-				const link = appOrigin(
-					context.req.url,
-					`/analytics/slots/demo?v=${Date.now()}`,
-				);
-
-				await tryAPI(
-					"whatsapp-send-summary-pdf-demo",
-					SummaryTemplate(
-						"919846101882",
-						{ link, fileName: "Demo - Session Summary.pdf" },
-						buildSimpleSummaryMessage({
-							name: "Demo",
-							sessionNumber: 1,
-							totalSessions: 40,
-							topic: "Demo topic",
-							startTime: new Date(),
-							mentor: "Demo mentor",
-							nextTopic: "Next demo topic",
-						}),
-					),
-				);
-
-				return { link };
-			}
-
 			const { link, message, phoneNumber, fileName } =
 				await prepareSummarySend({
 					id: input.id,

@@ -22,8 +22,6 @@ import {
 	getUnavailableIntervals,
 } from "@/utils/slot";
 
-const DEMO_ID = "demo";
-
 export const slotRouter = {
 	list: getRolesProcedure([
 		"admin",
@@ -72,28 +70,6 @@ export const slotRouter = {
 			}),
 		)
 		.handler(async ({ input, context }) => {
-			// Demo sandbox slot. Remove this branch before deploying.
-			if (input.id === DEMO_ID) {
-				const now = new Date();
-				const endTime = new Date(now.getTime() + 45 * 60_000);
-
-				return {
-					id: DEMO_ID,
-					meetingLink: null,
-					studentId: null,
-					teacherId: null,
-					schedulerId: null,
-					lessonId: DEMO_ID,
-					startTime: now,
-					expectedEndTime: endTime,
-					endTime: null,
-					summary: null,
-					status: "started",
-					createdAt: now,
-					updatedAt: now,
-				} as const;
-			}
-
 			return await tryAPI(
 				"db-core-get-slot",
 				db.query.slot.findFirst({

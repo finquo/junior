@@ -21,10 +21,6 @@ import {
 	LessonFileKindZod,
 } from "@/media/lesson/config";
 import { db } from "@/services";
-import { DEMO_QUIZ } from "./quiz";
-
-// Demo sandbox for chat testing. Remove this branch before deploying.
-const DEMO_ID = "demo";
 
 export const lessonRouter = {
 	list: getRolesProcedure([
@@ -52,21 +48,6 @@ export const lessonRouter = {
 	])
 		.input(SelectLessonSchema.pick({ id: true }))
 		.handler(async ({ input }) => {
-			if (input.id === DEMO_ID)
-				return {
-					id: DEMO_ID,
-					name: "Demo Lesson",
-					description: "Demo lesson for chat testing.",
-					language: "en-IN",
-					program: null,
-					programInfo: null,
-					quiz: DEMO_QUIZ,
-					report: null,
-					period: "01:00:00",
-					createdAt: new Date(),
-					updatedAt: new Date(),
-				} as const;
-
 			return await tryAPI(
 				"db-core-get-lesson",
 				db.query.lesson.findFirst({
@@ -161,16 +142,13 @@ export const lessonRouter = {
 	files: getRolesProcedure(["admin", "scheduler", "teacher", "qa_auditor"])
 		.input(SelectLessonSchema.pick({ id: true }))
 		.handler(async ({ input }) => {
-			const lesson =
-				input.id === DEMO_ID
-					? { name: "Demo Lesson" }
-					: await tryAPI(
-							"db-core-get-lesson-files",
-							db.query.lesson.findFirst({
-								where: { id: input.id },
-								columns: { name: true },
-							}),
-						);
+			const lesson = await tryAPI(
+				"db-core-get-lesson-files",
+				db.query.lesson.findFirst({
+					where: { id: input.id },
+					columns: { name: true },
+				}),
+			);
 			if (!lesson) return { guide: null, worksheet: null };
 
 			const getURL = (kind: LessonFileKind) =>

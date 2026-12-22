@@ -16,25 +16,10 @@ import { generateZoomToken } from "@/zoom/jwt";
 
 const JOIN_WINDOW = 10 * 60 * 1000;
 
-const DEMO_ID = "demo";
-
 export const meetingRouter = {
 	joinAsGuest: publicProcedure
 		.input(z.object({ id: z.string() }))
 		.handler(async ({ input }) => {
-			// Guest demo sandbox. Remove this branch before deploying.
-			if (input.id === DEMO_ID) {
-				const now = Date.now();
-				return {
-					status: "live",
-					meetingLink: null,
-					session: DEMO_ID,
-					startTime: new Date(now),
-					endTime: new Date(now + 2 * 60 * 60 * 1000),
-					token: await generateZoomToken(DEMO_ID, "guest"),
-				} as const;
-			}
-
 			const slot = await tryAPI(
 				"db-meeting-join-slot",
 				db.query.slot.findFirst({
@@ -101,19 +86,6 @@ export const meetingRouter = {
 				student: "user",
 				qa_auditor: "user",
 			} as const);
-
-			// Authenticated demo sandbox. Remove this branch before deploying.
-			if (input.id === DEMO_ID) {
-				const now = Date.now();
-				return {
-					status: "live",
-					meetingLink: null,
-					session: DEMO_ID,
-					startTime: new Date(now),
-					endTime: new Date(now + 2 * 60 * 60 * 1000),
-					token: await generateZoomToken(DEMO_ID, role, context.user.id),
-				} as const;
-			}
 
 			const slot = await tryAPI(
 				"db-core-join-slot",
@@ -182,31 +154,23 @@ export const meetingRouter = {
 	end: getRolesProcedure(["admin", "scheduler"])
 		.input(z.object({ id: z.string() }))
 		.handler(async ({ input, context }) => {
-			let startTime = new Date();
-			let slotInfo: { studentId: string | null; lessonId: string } | null =
-				null;
-
-			if (input.id !== DEMO_ID) {
-				const slot = await tryAPI(
-					"db-core-end-slot-find",
-					db.query.slot.findFirst({
-						where: MapRole(context.role, {
-							admin: { id: input.id },
-							scheduler: { id: input.id, schedulerId: context.user.id },
-						}),
-						columns: {
-							id: true,
-							startTime: true,
-							expectedEndTime: true,
-							studentId: true,
-							lessonId: true,
-						},
+			const slot = await tryAPI(
+				"db-core-end-slot-find",
+				db.query.slot.findFirst({
+					where: MapRole(context.role, {
+						admin: { id: input.id },
+						scheduler: { id: input.id, schedulerId: context.user.id },
 					}),
-				);
-				if (!slot) throw getError("NOT_FOUND", "Slot not found");
-				startTime = slot.startTime;
-				slotInfo = { studentId: slot.studentId, lessonId: slot.lessonId };
-			}
+					columns: {
+						id: true,
+						startTime: true,
+						expectedEndTime: true,
+						studentId: true,
+						lessonId: true,
+					},
+				}),
+			);
+			if (!slot) throw getError("NOT_FOUND", "Slot not found");
 
 			const zoomAPI = await getZoomAPI();
 
@@ -214,7 +178,7 @@ export const meetingRouter = {
 				query: {
 					type: "past",
 					session_name: input.id,
-					from: startTime,
+					from: slot.startTime,
 				},
 			});
 
@@ -230,38 +194,36 @@ export const meetingRouter = {
 			if (!sessions.length)
 				throw getError("NOT_FOUND", "No Zoom session found for this slot");
 
-			if (input.id !== DEMO_ID) {
-				await tryAPI(
-					"db-meeting-end-mark-attended",
-					db
-						.update(schema.slot)
-						.set({ status: "attended", endTime: new Date() })
-						.where(
-							MapRole(context.role, {
-								admin: eq(schema.slot.id, input.id),
-								scheduler: and(
-									eq(schema.slot.id, input.id),
-									eq(schema.slot.schedulerId, context.user.id),
-								),
-							}),
-						),
-				);
+			await tryAPI(
+				"db-meeting-end-mark-attended",
+				db
+					.update(schema.slot)
+					.set({ status: "attended", endTime: new Date() })
+					.where(
+						MapRole(context.role, {
+							admin: eq(schema.slot.id, input.id),
+							scheduler: and(
+								eq(schema.slot.id, input.id),
+								eq(schema.slot.schedulerId, context.user.id),
+							),
+						}),
+					),
+			);
 
-				if (slotInfo?.studentId) {
-					await tryAPI(
-						"db-meeting-end-mark-attended-student",
-						db
-							.update(schema.student)
-							.set({
-								attendedLessons: sql`ARRAY(SELECT DISTINCT unnest(${schema.student.attendedLessons} || ARRAY[${slotInfo.lessonId}]::text[]))`,
-							})
-							.where(eq(schema.student.id, slotInfo.studentId)),
-					);
-					await awardSlotAttended({
-						slotId: input.id,
-						studentId: slotInfo.studentId,
-					});
-				}
+			if (slot.studentId) {
+				await tryAPI(
+					"db-meeting-end-mark-attended-student",
+					db
+						.update(schema.student)
+						.set({
+							attendedLessons: sql`ARRAY(SELECT DISTINCT unnest(${schema.student.attendedLessons} || ARRAY[${slot.lessonId}]::text[]))`,
+						})
+						.where(eq(schema.student.id, slot.studentId)),
+				);
+				await awardSlotAttended({
+					slotId: input.id,
+					studentId: slot.studentId,
+				});
 			}
 
 			for (const session of sessions) {

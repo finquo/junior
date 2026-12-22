@@ -76,7 +76,7 @@ export const byNumber = (a: string, b: string) =>
 */
 const MEDIA_PREFIX = "media";
 
-const mediaPath = (key: string) => `${MEDIA_PREFIX}/${toS3Path(key)}`;
+export const mediaPath = (key: string) => `${MEDIA_PREFIX}/${toS3Path(key)}`;
 
 export const getMediaBucketURL = (key: string) => {
 	const isPrefix = /[/\\:]$/.test(key);

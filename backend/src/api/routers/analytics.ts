@@ -1,9 +1,7 @@
 import { os } from "@orpc/server";
 import { and, desc, eq, inArray, isNotNull, lte } from "drizzle-orm";
 import z from "zod";
-import { meetingSummarySchema } from "@/config/summary";
 import { schema } from "@/db";
-import { mediaStorage } from "@/media/config";
 import { db } from "@/services";
 import {
 	getCourseCertificateDownloadURL,
@@ -12,41 +10,6 @@ import {
 import { getAPI, getError, tryAPI } from "../procedure";
 
 const publicNextProcedure = os.$context();
-
-// Demo sandbox slot. Remove this branch before deploying.
-const DEMO_ID = "demo";
-const DEMO_SLOT = {
-	id: DEMO_ID,
-	lessonId: "demo-lesson",
-	studentId: null,
-	summary: null,
-	startTime: new Date(),
-	expectedEndTime: new Date(Date.now() + 45 * 60_000),
-	endTime: null,
-	lesson: { name: "Demo Lesson", language: "en-IN", program: null },
-	student: { user: { name: "Demo Student" } },
-	teacher: { user: { name: "Demo Teacher" } },
-};
-
-// Demo sandbox. Remove this constant before deploying.
-const DEMO_HISTORY = [
-	{
-		startTime: new Date(Date.now() - 28 * 86_400_000),
-		summary: { voiceBalance: { studentPercentage: 38 } },
-	},
-	{
-		startTime: new Date(Date.now() - 21 * 86_400_000),
-		summary: { voiceBalance: { studentPercentage: 44 } },
-	},
-	{
-		startTime: new Date(Date.now() - 14 * 86_400_000),
-		summary: { voiceBalance: { studentPercentage: 41 } },
-	},
-	{
-		startTime: new Date(Date.now() - 7 * 86_400_000),
-		summary: { voiceBalance: { studentPercentage: 49 } },
-	},
-];
 
 export const analyticsRouter = {
 	studentReport: publicNextProcedure
@@ -198,47 +161,36 @@ export const analyticsRouter = {
 	slotReport: publicNextProcedure
 		.input(z.object({ id: z.string().min(1) }))
 		.handler(async ({ input }) => {
-			const isDemo = input.id === DEMO_ID;
-
-			const slot = isDemo
-				? DEMO_SLOT
-				: await tryAPI(
-						"db-analytics-slot-report-slot",
-						db.query.slot.findFirst({
-							where: { id: input.id },
-							with: {
-								lesson: {
-									columns: {
-										name: true,
-										language: true,
-										program: true,
-										report: true,
-									},
-								},
-								student: {
-									with: { user: { columns: { name: true } } },
-								},
-								teacher: {
-									with: { user: { columns: { name: true } } },
-								},
+			const slot = await tryAPI(
+				"db-analytics-slot-report-slot",
+				db.query.slot.findFirst({
+					where: { id: input.id },
+					with: {
+						lesson: {
+							columns: {
+								name: true,
+								language: true,
+								program: true,
+								report: true,
 							},
-						}),
-					);
+						},
+						student: {
+							with: { user: { columns: { name: true } } },
+						},
+						teacher: {
+							with: { user: { columns: { name: true } } },
+						},
+					},
+				}),
+			);
 
 			if (!slot) throw getError("NOT_FOUND", "Session not found");
 
-			const baseSummary = isDemo
-				? meetingSummarySchema.parse(
-						await tryAPI(
-							"aws-s3-get-demo-summary",
-							mediaStorage.getItem(`${input.id}/summary/chunks.json`),
-						),
-					)
-				: slot.summary;
+			const baseSummary = slot.summary;
 
 			if (!baseSummary) throw getError("NOT_FOUND", "Summary not generated yet");
 
-			const lessonReport = !isDemo && "report" in (slot.lesson ?? {}) ? (slot.lesson as { report?: Record<string, unknown> | null }).report : null;
+			const lessonReport = slot.lesson?.report;
 			const summary = lessonReport
 				? {
 						...baseSummary,
@@ -250,7 +202,7 @@ export const analyticsRouter = {
 					}
 				: baseSummary;
 
-			const programId = isDemo ? null : slot.lesson?.program;
+			const programId = slot.lesson?.program;
 			const program = programId
 				? await getAPI(
 						"db-analytics-slot-report-program",
@@ -263,7 +215,7 @@ export const analyticsRouter = {
 				: null;
 
 			const lessonIds = program?.lessons ?? [];
-			const currentIndex = lessonIds.indexOf(slot.lessonId);
+			const currentIndex = slot.lessonId ? lessonIds.indexOf(slot.lessonId) : -1;
 			const nextLessonId =
 				currentIndex >= 0 ? lessonIds[currentIndex + 1] : undefined;
 
@@ -278,28 +230,25 @@ export const analyticsRouter = {
 					)
 				: null;
 
-			// Demo sandbox. Remove this branch before deploying.
-			const history = isDemo
-				? DEMO_HISTORY
-				: await getAPI(
-						"db-analytics-slot-report-history",
-						db
-							.select({
-								startTime: schema.slot.startTime,
-								summary: schema.slot.summary,
-							})
-							.from(schema.slot)
-							.where(
-								and(
-									eq(schema.slot.studentId, slot.studentId ?? ""),
-									isNotNull(schema.slot.summary),
-									lte(schema.slot.startTime, slot.startTime),
-								),
-							)
-							.orderBy(desc(schema.slot.startTime))
-							.limit(5),
-						[],
-					);
+			const history = await getAPI(
+				"db-analytics-slot-report-history",
+				db
+					.select({
+						startTime: schema.slot.startTime,
+						summary: schema.slot.summary,
+					})
+					.from(schema.slot)
+					.where(
+						and(
+							eq(schema.slot.studentId, slot.studentId ?? ""),
+							isNotNull(schema.slot.summary),
+							lte(schema.slot.startTime, slot.startTime),
+						),
+					)
+					.orderBy(desc(schema.slot.startTime))
+					.limit(5),
+				[],
+			);
 
 			return {
 				generatedAt: new Date().toISOString(),
