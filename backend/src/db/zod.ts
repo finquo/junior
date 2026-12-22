@@ -12,6 +12,7 @@ import {
 	availabilityZod,
 	experienceZod,
 	intervalHourZod,
+	lessonReportSchema,
 	meetingSummarySchema,
 	noteZod,
 	quizZod,
@@ -202,6 +203,7 @@ export const SelectLessonSchema = createSelectSchema(schema.lesson)
 	.safeExtend({
 		language: LanguageCodeZod,
 		quiz: quizZod.array(),
+		report: lessonReportSchema.nullable(),
 		period: intervalHourZod,
 	});
 export const InsertLessonSchema = createInsertSchema(schema.lesson)
@@ -209,6 +211,7 @@ export const InsertLessonSchema = createInsertSchema(schema.lesson)
 	.safeExtend({
 		language: LanguageCodeZod,
 		quiz: quizZod.array().optional(),
+		report: lessonReportSchema.nullable().optional(),
 		period: intervalHourZod.optional(),
 	});
 export const UpdateLessonSchema = createUpdateSchema(schema.lesson)
@@ -216,6 +219,7 @@ export const UpdateLessonSchema = createUpdateSchema(schema.lesson)
 	.safeExtend({
 		language: LanguageCodeZod.optional(),
 		quiz: quizZod.array().optional(),
+		report: lessonReportSchema.nullable().optional(),
 		period: intervalHourZod.optional(),
 	});
 

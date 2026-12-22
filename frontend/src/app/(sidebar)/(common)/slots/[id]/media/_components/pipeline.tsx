@@ -1175,11 +1175,12 @@ export function MediaPipeline({
 																<EditSummaryDialog
 																	id={id}
 																	index={index}
+																	lessonId={slot.lessonId}
 																	path="summary/chunks.json"
 																>
 																	<DropdownMenuActionItem>
 																		<PenIcon />
-																		Edit JSON
+																		Edit Summary
 																	</DropdownMenuActionItem>
 																</EditSummaryDialog>
 																<DropdownMenuSeparator />

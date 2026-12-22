@@ -61,6 +61,7 @@ export const lessonRouter = {
 					program: null,
 					programInfo: null,
 					quiz: DEMO_QUIZ,
+					report: null,
 					period: "01:00:00",
 					createdAt: new Date(),
 					updatedAt: new Date(),

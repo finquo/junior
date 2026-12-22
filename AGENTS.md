@@ -24,6 +24,7 @@ Finquo ("junior") monorepo: Bun workspaces driven by Vite+ (`vp`). Frontend is N
 - Never introduce new `process.env.*` variables, Terraform env injections, or backend-to-infra wiring without asking the developer first. When changing important parts of `infra/` or making `backend/` depend on an `infra/` value, stop and ask the developer how they want it wired before editing.
 - Think like a human collaborator: when several sensible designs exist, ask with tradeoffs and let the developer choose instead of silently picking one.
 - Never fetch an entire list just to look up one item by ID, and avoid chaining multiple waterfall queries in a component when one endpoint can return the needed data together; flag existing patterns like that instead of building on top of them.
+- Never declare new type aliases when a type can be inferred directly from a single source of truth (e.g. `ReturnType<typeof fn>`, `z.infer<typeof schema>`, or inline prop types).
 
 ## Agent guides
 

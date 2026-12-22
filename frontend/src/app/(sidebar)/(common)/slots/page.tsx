@@ -12,7 +12,7 @@ import {
 	VideoIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { getRangeTime } from "utils";
+import { formatDateTime, getRangeTime, getRelateTime } from "utils";
 import { DataTable } from "@/components/data-table/data-table";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar";
@@ -43,6 +43,11 @@ import {
 } from "@/components/ui/item";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
+import {
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { api } from "@/hooks/api";
 import { RenderWhenRole, useHasRole } from "@/hooks/role";
 import { useDataTable } from "@/hooks/use-data-table";
@@ -151,6 +156,23 @@ const columns: ColumnDef<DataTableFeatures, SlotRecord>[] =
 					</RenderWhenRole>
 				</ButtonGroup>
 			),
+		}),
+		columnHelper.accessor((row) => row.lesson?.name ?? "", {
+			id: "lesson",
+			header: ({ column }) => (
+				<DataTableColumnHeader column={column} label="Lesson" />
+			),
+			enableSorting: true,
+			cell: ({ row }) => {
+				const lesson = row.original.lesson;
+				return (
+					<Button variant="link" asChild className="h-auto p-0">
+						<Link href={`/lessons/${row.original.lessonId}` as "/"}>
+							{lesson?.name ?? row.original.lessonId}
+						</Link>
+					</Button>
+				);
+			},
 		}),
 		columnHelper.display({
 			id: "student",
@@ -285,31 +307,21 @@ const columns: ColumnDef<DataTableFeatures, SlotRecord>[] =
 					request_reschedule: "destructive",
 					attended: "secondary",
 				};
+				const rating = row.original.rating;
 				return (
-					<Link href={`/slots/${row.original.id}` as "/"}>
-						<Badge variant={variantMap[status] ?? "secondary"}>
-							{snakeToTitleCase(status)}
-						</Badge>
-					</Link>
-				);
-			},
-		}),
-		columnHelper.accessor("rating", {
-			id: "rating",
-			header: ({ column }) => (
-				<DataTableColumnHeader column={column} label="Rating" />
-			),
-			enableSorting: true,
-			cell: ({ getValue }) => {
-				const rating = getValue();
-				if (rating == null) {
-					return <span className="text-muted-foreground text-xs">—</span>;
-				}
-				return (
-					<Badge variant="outline" className="gap-1">
-						<StarIcon className="size-3 fill-amber-400 text-amber-400" />
-						{rating}/5
-					</Badge>
+					<div className="flex flex-col items-start gap-1">
+						<Link href={`/slots/${row.original.id}` as "/"}>
+							<Badge variant={variantMap[status] ?? "secondary"}>
+								{snakeToTitleCase(status)}
+							</Badge>
+						</Link>
+						{rating != null && (
+							<Badge variant="outline" className="gap-1">
+								<StarIcon className="size-3 fill-amber-400 text-amber-400" />
+								{rating}/5
+							</Badge>
+						)}
+					</div>
 				);
 			},
 		}),
@@ -319,7 +331,22 @@ const columns: ColumnDef<DataTableFeatures, SlotRecord>[] =
 				<DataTableColumnHeader column={column} label="Date" />
 			),
 			enableSorting: true,
-			cell: ({ getValue }) => new Date(getValue()).toLocaleDateString(),
+			cell: ({ getValue }) => {
+				const date = new Date(getValue());
+				const isFuture = date.getTime() > Date.now();
+				return (
+					<Tooltip>
+						<TooltipTrigger asChild>
+							<Badge variant="outline" className="cursor-default">
+								{isFuture
+									? `in ${getRelateTime(date, true)}`
+									: `${getRelateTime(date)} ago`}
+							</Badge>
+						</TooltipTrigger>
+						<TooltipContent>{formatDateTime(date)}</TooltipContent>
+					</Tooltip>
+				);
+			},
 		}),
 		columnHelper.display({
 			id: "duration",
@@ -351,7 +378,22 @@ const columns: ColumnDef<DataTableFeatures, SlotRecord>[] =
 				<DataTableColumnHeader column={column} label="Created" />
 			),
 			enableSorting: true,
-			cell: ({ getValue }) => new Date(getValue()).toLocaleDateString(),
+			cell: ({ getValue }) => {
+				const date = new Date(getValue());
+				const isFuture = date.getTime() > Date.now();
+				return (
+					<Tooltip>
+						<TooltipTrigger asChild>
+							<Badge variant="outline" className="cursor-default">
+								{isFuture
+									? `in ${getRelateTime(date, true)}`
+									: `${getRelateTime(date)} ago`}
+							</Badge>
+						</TooltipTrigger>
+						<TooltipContent>{formatDateTime(date)}</TooltipContent>
+					</Tooltip>
+				);
+			},
 		}),
 		columnHelper.display({
 			id: "actions",
@@ -375,6 +417,10 @@ export default function Page() {
 		initialState: {
 			sorting: [{ id: "startTime", desc: true }],
 			pagination: { pageIndex: 0, pageSize: 10 },
+			columnVisibility: {
+				meetingLink: false,
+				createdAt: false,
+			},
 		},
 		getRowId: (row) => row.id,
 	});

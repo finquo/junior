@@ -1,10 +1,12 @@
 "use client";
 
+import { lessonReportFields } from "backend/config";
 import { langFlag, langName } from "language-emoji";
 import {
 	BookOpenIcon,
 	CalendarIcon,
 	ClockIcon,
+	FileTextIcon,
 	GraduationCapIcon,
 	LanguagesIcon,
 	ListChecksIcon,
@@ -40,6 +42,7 @@ import type { API_Returns } from "@/lib/api";
 import { formatDate } from "@/lib/utils";
 import { DeleteLessonDialog } from "./delete-dialog";
 import { EditLessonDrawer } from "./edit-drawer";
+import { EditLessonReportDialog } from "./edit-report-dialog";
 import { LessonFilesCard } from "./files";
 import { LessonQuizTab } from "./lesson-quiz";
 
@@ -109,6 +112,12 @@ export function LessonProfile({ data }: { data: LessonData }) {
 							<ListChecksIcon />
 							Quiz
 						</TabsTrigger>
+						<RenderWhenRole role={["admin", "scheduler"]}>
+							<TabsTrigger value="report">
+								<FileTextIcon />
+								Report
+							</TabsTrigger>
+						</RenderWhenRole>
 					</TabsList>
 
 					<TabsContent value="overview" className="flex flex-col gap-4">
@@ -195,6 +204,65 @@ export function LessonProfile({ data }: { data: LessonData }) {
 					<TabsContent value="quiz" className="flex flex-col gap-4">
 						<LessonQuizTab lessonId={data.id} quiz={quiz} />
 					</TabsContent>
+
+					<RenderWhenRole role={["admin", "scheduler"]}>
+						<TabsContent value="report">
+							<Card size="sm">
+								<CardHeader>
+									<CardTitle>Report Defaults</CardTitle>
+									<CardDescription>
+										Default report keys used as primary data when rendering the
+										session PDF.
+									</CardDescription>
+									<CardAction>
+										<EditLessonReportDialog lesson={data}>
+											<Button variant="outline" size="sm">
+												<PenIcon />
+												Edit Report
+											</Button>
+										</EditLessonReportDialog>
+									</CardAction>
+								</CardHeader>
+								<CardContent>
+									{!data.report ? (
+										<p className="text-muted-foreground text-sm">
+											No default report fields set. Click Edit Report to add
+											defaults.
+										</p>
+									) : (
+										<ItemGroup>
+											{lessonReportFields.map(({ key, label }) => {
+												const items = data.report?.[key];
+												if (!items?.length) return null;
+												return (
+													<Item key={key} variant="muted">
+														<ItemContent>
+															<ItemTitle>{label}</ItemTitle>
+															<ItemDescription>
+																{items.join(" • ")}
+															</ItemDescription>
+														</ItemContent>
+													</Item>
+												);
+											})}
+											{data.report.buzzwords?.length ? (
+												<Item variant="muted">
+													<ItemContent>
+														<ItemTitle>Buzzwords</ItemTitle>
+														<ItemDescription>
+															{data.report.buzzwords
+																.map((bw) => `${bw.word} (${bw.weight})`)
+																.join(" • ")}
+														</ItemDescription>
+													</ItemContent>
+												</Item>
+											) : null}
+										</ItemGroup>
+									)}
+								</CardContent>
+							</Card>
+						</TabsContent>
+					</RenderWhenRole>
 				</Tabs>
 			</CardContent>
 		</Card>

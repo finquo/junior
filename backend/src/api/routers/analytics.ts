@@ -208,7 +208,12 @@ export const analyticsRouter = {
 							where: { id: input.id },
 							with: {
 								lesson: {
-									columns: { name: true, language: true, program: true },
+									columns: {
+										name: true,
+										language: true,
+										program: true,
+										report: true,
+									},
 								},
 								student: {
 									with: { user: { columns: { name: true } } },
@@ -222,7 +227,7 @@ export const analyticsRouter = {
 
 			if (!slot) throw getError("NOT_FOUND", "Session not found");
 
-			const summary = isDemo
+			const baseSummary = isDemo
 				? meetingSummarySchema.parse(
 						await tryAPI(
 							"aws-s3-get-demo-summary",
@@ -231,7 +236,19 @@ export const analyticsRouter = {
 					)
 				: slot.summary;
 
-			if (!summary) throw getError("NOT_FOUND", "Summary not generated yet");
+			if (!baseSummary) throw getError("NOT_FOUND", "Summary not generated yet");
+
+			const lessonReport = !isDemo && "report" in (slot.lesson ?? {}) ? (slot.lesson as { report?: Record<string, unknown> | null }).report : null;
+			const summary = lessonReport
+				? {
+						...baseSummary,
+						...Object.fromEntries(
+							Object.entries(lessonReport).filter(([, value]) =>
+								Array.isArray(value) ? value.length > 0 : value !== undefined,
+							),
+						),
+					}
+				: baseSummary;
 
 			const programId = isDemo ? null : slot.lesson?.program;
 			const program = programId

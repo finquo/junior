@@ -2,15 +2,12 @@ import { randomUUID } from "node:crypto";
 import {
 	CustomData,
 	EventRequest,
-	FacebookAdsApi,
 	ServerEvent,
 	UserData,
 } from "facebook-nodejs-business-sdk";
 import type { Context } from "hono";
 import { tryAPI } from "utils";
 import type { MetaEventEnv, MetaEventKeys } from "./handler";
-
-export const metaApi = FacebookAdsApi.init(process.env.META_CAPI_ACCESS_TOKEN);
 
 export type MetaEventPayload = {
 	eventId?: string;

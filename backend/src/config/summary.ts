@@ -31,3 +31,31 @@ export const meetingSummarySchema = z.object({
 });
 
 export type MeetingSummary = z.infer<typeof meetingSummarySchema>;
+
+export const lessonReportSchema = meetingSummarySchema
+	.pick({
+		topicsCovered: true,
+		highlights: true,
+		buzzwords: true,
+		learningOutcomes: true,
+		activitiesDone: true,
+		homework: true,
+	})
+	.partial();
+
+export type LessonReport = z.infer<typeof lessonReportSchema>;
+
+export const lessonReportFields = (
+	[
+		"topicsCovered",
+		"highlights",
+		"learningOutcomes",
+		"activitiesDone",
+		"homework",
+	] as const
+).map((key) => ({
+	key,
+	label: key
+		.replace(/([A-Z])/g, " $1")
+		.replace(/^./, (char) => char.toUpperCase()),
+}));

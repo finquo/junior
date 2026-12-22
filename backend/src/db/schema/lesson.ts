@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import { index, interval, jsonb, pgTable, text } from "drizzle-orm/pg-core";
 import type { LanguageCodes } from "utils";
 import type { Anwser, Quiz } from "@/config/quiz";
+import type { LessonReport } from "@/config/summary";
 import { createdAt, generateId, getId, updatedAt } from "../utils";
 import { answerStatusEnum } from "./common";
 import { program } from "./program";
@@ -18,6 +19,7 @@ export const lesson = pgTable(
 		program: getId().references(() => program.id, { onDelete: "cascade" }),
 
 		quiz: jsonb().$type<Quiz[]>(),
+		report: jsonb().$type<LessonReport>(),
 		period: interval({ fields: "hour to minute" }).default(
 			sql`INTERVAL '1' HOUR`,
 		),

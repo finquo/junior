@@ -232,7 +232,7 @@ export function SessionProfile({ data }: { data: SlotData }) {
 							<Button variant="outline" size="sm" asChild>
 								<Link href={`/slots/${data.id}/media` as "/"}>
 									<AudioLinesIcon />
-									Media
+									Report Pipeline
 								</Link>
 							</Button>
 						</RenderWhenRole>
@@ -295,212 +295,201 @@ export function SessionProfile({ data }: { data: SlotData }) {
 				</CardAction>
 			</CardHeader>
 
-			<CardContent>
-				<div className="grid items-start gap-4 lg:grid-cols-2">
-					<Card size="sm">
-						<CardHeader>
-							<CardTitle>Session Progress</CardTitle>
-							<CardDescription>
-								Current lifecycle stage of this session.
-							</CardDescription>
-						</CardHeader>
-						<CardContent>
-							<Timeline defaultValue={activeStep}>
-								<TimelineItem step={1}>
-									<TimelineIndicator />
-									<TimelineSeparator />
-									<TimelineHeader>
-										<TimelineDate>{formatDateTime(start)}</TimelineDate>
-										<TimelineTitle>Scheduled</TimelineTitle>
-									</TimelineHeader>
-									<TimelineContent>
-										Session booked for {durationMinutes} minutes.
-									</TimelineContent>
-								</TimelineItem>
-								<TimelineItem step={2}>
-									<TimelineIndicator />
-									<TimelineSeparator />
-									<TimelineHeader>
-										<TimelineTitle>Started</TimelineTitle>
-									</TimelineHeader>
-									<TimelineContent>
-										Teacher and student joined the live session.
-									</TimelineContent>
-								</TimelineItem>
-								<TimelineItem step={3}>
-									<TimelineIndicator />
-									<TimelineHeader>
-										<TimelineDate>{formatDateTime(data.endTime)}</TimelineDate>
-										<TimelineTitle>Attended</TimelineTitle>
-									</TimelineHeader>
-									<TimelineContent>
-										Session marked as completed.
-									</TimelineContent>
-								</TimelineItem>
-							</Timeline>
-						</CardContent>
-					</Card>
+			<CardContent className="columns-1 lg:columns-2">
+				<Card size="sm">
+					<CardHeader>
+						<CardTitle>Session Progress</CardTitle>
+						<CardDescription>
+							Current lifecycle stage of this session.
+						</CardDescription>
+					</CardHeader>
+					<CardContent>
+						<Timeline defaultValue={activeStep}>
+							<TimelineItem step={1}>
+								<TimelineIndicator />
+								<TimelineSeparator />
+								<TimelineHeader>
+									<TimelineDate>{formatDateTime(start)}</TimelineDate>
+									<TimelineTitle>Scheduled</TimelineTitle>
+								</TimelineHeader>
+								<TimelineContent>
+									Session booked for {durationMinutes} minutes.
+								</TimelineContent>
+							</TimelineItem>
+							<TimelineItem step={2}>
+								<TimelineIndicator />
+								<TimelineSeparator />
+								<TimelineHeader>
+									<TimelineTitle>Started</TimelineTitle>
+								</TimelineHeader>
+								<TimelineContent>
+									Teacher and student joined the live session.
+								</TimelineContent>
+							</TimelineItem>
+							<TimelineItem step={3}>
+								<TimelineIndicator />
+								<TimelineHeader>
+									<TimelineDate>{formatDateTime(data.endTime)}</TimelineDate>
+									<TimelineTitle>Attended</TimelineTitle>
+								</TimelineHeader>
+								<TimelineContent>Session marked as completed.</TimelineContent>
+							</TimelineItem>
+						</Timeline>
+					</CardContent>
+				</Card>
 
-					<Card size="sm">
-						<CardHeader>
-							<CardTitle>Participants</CardTitle>
-							<CardDescription>
-								People involved in this session.
-							</CardDescription>
-						</CardHeader>
-						<CardContent>
-							<ItemGroup>
-								<ParticipantItem
-									label="Student"
-									userId={data.studentId}
-									href={`/students/${data.studentId}`}
-								/>
-								<ParticipantItem
-									label="Teacher"
-									userId={data.teacherId}
-									href={`/teachers/${data.teacherId}`}
-								/>
-								<ParticipantItem
-									label="Scheduler"
-									userId={data.schedulerId}
-									href={`/schedulers/${data.schedulerId}`}
-								/>
-							</ItemGroup>
-						</CardContent>
-					</Card>
-				</div>
-
-				<div className="grid items-start gap-4 lg:grid-cols-2">
-					<Card size="sm">
-						<CardHeader>
-							<CardTitle>Schedule</CardTitle>
-							<CardDescription>
-								Timing details for this session.
-							</CardDescription>
-						</CardHeader>
-						<CardContent>
-							<ItemGroup>
-								<DetailRow
-									icon={<CalendarClockIcon />}
-									label="Start Time"
-									value={formatDateTime(start)}
-								/>
-								<DetailRow
-									icon={<ClockIcon />}
-									label="Expected End"
-									value={formatDateTime(expectedEnd)}
-								/>
-								<DetailRow
-									icon={<ClockIcon />}
-									label="Actual End"
-									value={formatDateTime(data.endTime)}
-								/>
-								<DetailRow
-									icon={<ClockIcon />}
-									label="Duration"
-									value={`${durationMinutes} minutes`}
-								/>
-								<DetailRow
-									icon={<CalendarClockIcon />}
-									label="Created"
-									value={formatDateTime(data.createdAt)}
-								/>
-								<DetailRow
-									icon={<StarIcon />}
-									label="Student Rating"
-									value={
-										rating != null ? (
-											<span className="inline-flex items-center gap-1">
-												{[1, 2, 3, 4, 5].map((star) => (
-													<StarIcon
-														key={star}
-														className={
-															star <= rating
-																? "size-3.5 fill-amber-400 text-amber-400"
-																: "size-3.5 text-muted-foreground/40"
-														}
-													/>
-												))}
-												<span className="ml-1">{rating}/5</span>
-											</span>
-										) : (
-											"Not rated yet"
-										)
-									}
-								/>
-							</ItemGroup>
-						</CardContent>
-					</Card>
-
-					<Card size="sm">
-						<CardHeader>
-							<CardTitle>Lesson</CardTitle>
-							<CardDescription>
-								Curriculum covered in this session.
-							</CardDescription>
-							<CardAction>
-								<Button variant="outline" size="sm" asChild>
-									<Link href={`/lessons/${data.lessonId}` as "/"}>
-										Open Lesson
-										<ArrowUpRightIcon />
-									</Link>
-								</Button>
-							</CardAction>
-						</CardHeader>
-						<CardContent>
-							<FetchLesson
-								id={data.lessonId}
-								isPending={
-									<Item variant="muted">
-										<ItemContent>
-											<ItemTitle>Loading lesson…</ItemTitle>
-										</ItemContent>
-									</Item>
+				<Card size="sm">
+					<CardHeader>
+						<CardTitle>Participants</CardTitle>
+						<CardDescription>People involved in this session.</CardDescription>
+					</CardHeader>
+					<CardContent>
+						<ItemGroup>
+							<ParticipantItem
+								label="Student"
+								userId={data.studentId}
+								href={`/students/${data.studentId}`}
+							/>
+							<ParticipantItem
+								label="Teacher"
+								userId={data.teacherId}
+								href={`/teachers/${data.teacherId}`}
+							/>
+							<ParticipantItem
+								label="Scheduler"
+								userId={data.schedulerId}
+								href={`/schedulers/${data.schedulerId}`}
+							/>
+						</ItemGroup>
+					</CardContent>
+				</Card>
+				<Card size="sm">
+					<CardHeader>
+						<CardTitle>Schedule</CardTitle>
+						<CardDescription>Timing details for this session.</CardDescription>
+					</CardHeader>
+					<CardContent>
+						<ItemGroup>
+							<DetailRow
+								icon={<CalendarClockIcon />}
+								label="Start Time"
+								value={formatDateTime(start)}
+							/>
+							<DetailRow
+								icon={<ClockIcon />}
+								label="Expected End"
+								value={formatDateTime(expectedEnd)}
+							/>
+							<DetailRow
+								icon={<ClockIcon />}
+								label="Actual End"
+								value={formatDateTime(data.endTime)}
+							/>
+							<DetailRow
+								icon={<ClockIcon />}
+								label="Duration"
+								value={`${durationMinutes} minutes`}
+							/>
+							<DetailRow
+								icon={<CalendarClockIcon />}
+								label="Created"
+								value={formatDateTime(data.createdAt)}
+							/>
+							<DetailRow
+								icon={<StarIcon />}
+								label="Student Rating"
+								value={
+									rating != null ? (
+										<span className="inline-flex items-center gap-1">
+											{[1, 2, 3, 4, 5].map((star) => (
+												<StarIcon
+													key={star}
+													className={
+														star <= rating
+															? "size-3.5 fill-amber-400 text-amber-400"
+															: "size-3.5 text-muted-foreground/40"
+													}
+												/>
+											))}
+											<span className="ml-1">{rating}/5</span>
+										</span>
+									) : (
+										"Not rated yet"
+									)
 								}
-								notFound={
+							/>
+						</ItemGroup>
+					</CardContent>
+				</Card>
+
+				<Card size="sm">
+					<CardHeader>
+						<CardTitle>Lesson</CardTitle>
+						<CardDescription>
+							Curriculum covered in this session.
+						</CardDescription>
+						<CardAction>
+							<Button variant="outline" size="sm" asChild>
+								<Link href={`/lessons/${data.lessonId}` as "/"}>
+									Open Lesson
+									<ArrowUpRightIcon />
+								</Link>
+							</Button>
+						</CardAction>
+					</CardHeader>
+					<CardContent>
+						<FetchLesson
+							id={data.lessonId}
+							isPending={
+								<Item variant="muted">
+									<ItemContent>
+										<ItemTitle>Loading lesson…</ItemTitle>
+									</ItemContent>
+								</Item>
+							}
+							notFound={
+								<Item variant="muted">
+									<ItemContent>
+										<ItemTitle>Lesson not found</ItemTitle>
+									</ItemContent>
+								</Item>
+							}
+						>
+							{(lesson) => (
+								<ItemGroup>
 									<Item variant="muted">
+										<ItemMedia variant="icon">
+											<GraduationCapIcon />
+										</ItemMedia>
 										<ItemContent>
-											<ItemTitle>Lesson not found</ItemTitle>
+											<ItemTitle>{lesson.name}</ItemTitle>
+											<ItemDescription>
+												{lesson.description ?? "No description"}
+											</ItemDescription>
 										</ItemContent>
+										<Badge variant="secondary">
+											{langFlag(lesson.language)} {langName(lesson.language)}
+										</Badge>
 									</Item>
-								}
-							>
-								{(lesson) => (
-									<ItemGroup>
-										<Item variant="muted">
-											<ItemMedia variant="icon">
-												<GraduationCapIcon />
-											</ItemMedia>
-											<ItemContent>
-												<ItemTitle>{lesson.name}</ItemTitle>
-												<ItemDescription>
-													{lesson.description ?? "No description"}
-												</ItemDescription>
-											</ItemContent>
-											<Badge variant="secondary">
-												{langFlag(lesson.language)} {langName(lesson.language)}
-											</Badge>
-										</Item>
-										<DetailRow
-											icon={<LanguagesIcon />}
-											label="Program"
-											value={lesson.programInfo?.name ?? lesson.program}
-										/>
-										<DetailRow
-											icon={<ClockIcon />}
-											label="Lesson Duration"
-											value={
-												lesson.period
-													? `${getDurationFromInterval(lesson.period)} minutes`
-													: "—"
-											}
-										/>
-									</ItemGroup>
-								)}
-							</FetchLesson>
-						</CardContent>
-					</Card>
-				</div>
+									<DetailRow
+										icon={<LanguagesIcon />}
+										label="Program"
+										value={lesson.programInfo?.name ?? lesson.program}
+									/>
+									<DetailRow
+										icon={<ClockIcon />}
+										label="Lesson Duration"
+										value={
+											lesson.period
+												? `${getDurationFromInterval(lesson.period)} minutes`
+												: "—"
+										}
+									/>
+								</ItemGroup>
+							)}
+						</FetchLesson>
+					</CardContent>
+				</Card>
 
 				{data.meetingLink && (
 					<Card size="sm">
