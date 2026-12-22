@@ -269,12 +269,37 @@ export async function summarizeAllForSlot({ id }: { id: string }) {
 export async function runMediaPipelineForSlot({
 	id,
 	index,
+	reset,
+	onStep,
 }: {
 	id: string;
 	index: number;
+	reset?: boolean;
+	onStep?: (step: string) => void;
 }) {
 	const audioKey = `${id}/audios/${index}.mp3`;
+	const audioChunksPrefix = `${id}/audio-chunks/${index}/`;
+	const transcriptChunksPrefix = `${id}/transcript-chunks/${index}/`;
+
+	if (reset) {
+		onStep?.("cleanup");
+		const [audioChunkKeys, transcriptChunkKeys] = await Promise.all([
+			getAPI("aws-s3-list-audio-chunks", mediaStorage.getKeys(audioChunksPrefix), []),
+			getAPI(
+				"aws-s3-list-transcript-chunks",
+				mediaStorage.getKeys(transcriptChunksPrefix),
+				[],
+			),
+		]);
+		await Promise.all([
+			mediaStorage.removeItem(audioKey),
+			...audioChunkKeys.map((key) => mediaStorage.removeItem(key)),
+			...transcriptChunkKeys.map((key) => mediaStorage.removeItem(key)),
+		]);
+	}
+
 	if (!(await getMediaMeta(audioKey))) {
+		onStep?.("audio conversion");
 		await tryAPI(
 			"aws-mediaconvert-video-to-audio",
 			createToAudioJob({ id, index }),
@@ -288,13 +313,14 @@ export async function runMediaPipelineForSlot({
 	const hasChunks = async () => {
 		const keys = await getAPI(
 			"aws-s3-list-audio-chunks",
-			mediaStorage.getKeys(`${id}/audio-chunks/${index}/`),
+			mediaStorage.getKeys(audioChunksPrefix),
 			[],
 		);
 		return keys.some((key) => CHUNK_FILE.test(key));
 	};
 
 	if (!(await hasChunks())) {
+		onStep?.("audio split");
 		await tryAPI(
 			"aws-mediaconvert-split-audio",
 			createSplitAudioJob({ id, index }),
@@ -302,6 +328,9 @@ export async function runMediaPipelineForSlot({
 		await waitFor(hasChunks, "audio split");
 	}
 
+	onStep?.("transcription");
 	await transcribeChunksForSlot({ id, index });
+
+	onStep?.("summarization");
 	return summarizeChunksForSlot({ id, index });
 }

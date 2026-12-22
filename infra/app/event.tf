@@ -119,6 +119,18 @@ resource "aws_s3_bucket_notification" "course_video_source" {
 		filter_prefix		= "course/"
 		filter_suffix		= "/thumbnail.0000000.jpg"
 	}
+
+	lambda_function {
+		lambda_function_arn	= aws_lambda_function.event.arn
+		events			= ["s3:ObjectCreated:*"]
+		filter_prefix		= "media/"
+		filter_suffix		= ".mp4"
+	}
+}
+
+resource "aws_lambda_function_event_invoke_config" "event" {
+	function_name			= aws_lambda_function.event.function_name
+	maximum_retry_attempts	= 0
 }
 
 resource "aws_iam_role" "event_scheduler" {
