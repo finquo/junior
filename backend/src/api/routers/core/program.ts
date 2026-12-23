@@ -177,6 +177,12 @@ export const programRouter = {
 					orderBy: { createdAt: "desc" },
 					with: {
 						user: true,
+						courses: {
+							columns: { courseId: true },
+							with: {
+								courseInfo: { columns: { name: true, language: true } },
+							},
+						},
 					},
 				}),
 				[],

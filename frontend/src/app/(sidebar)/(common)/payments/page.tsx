@@ -121,6 +121,24 @@ const columns: ColumnDef<DataTableFeatures, PaymentRecord>[] =
 			cell: ({ row }) =>
 				`${getCurrencySymbol(row.original.currency)}${row.original.amount.toLocaleString()}`,
 		}),
+		columnHelper.accessor("total", {
+			id: "total",
+			header: ({ column }) => (
+				<DataTableColumnHeader column={column} label="Total" />
+			),
+			enableSorting: true,
+			cell: ({ row }) =>
+				`${getCurrencySymbol(row.original.remainingCurrency ?? row.original.currency)}${row.original.total.toLocaleString()}`,
+		}),
+		columnHelper.accessor("remaining", {
+			id: "remaining",
+			header: ({ column }) => (
+				<DataTableColumnHeader column={column} label="Remaining" />
+			),
+			enableSorting: true,
+			cell: ({ row }) =>
+				`${getCurrencySymbol(row.original.remainingCurrency ?? row.original.currency)}${row.original.remaining.toLocaleString()}`,
+		}),
 		columnHelper.accessor("currency", {
 			id: "currency",
 			header: ({ column }) => (

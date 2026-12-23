@@ -13,6 +13,7 @@ import {
 	PackageIcon,
 	PlusIcon,
 	UserPenIcon,
+	UsersIcon,
 	VideoIcon,
 } from "lucide-react";
 import type * as React from "react";
@@ -70,6 +71,11 @@ export function SidebarConfig({
 							icon: <ComponentIcon />,
 							subItems: [
 								{
+									icon: <UsersIcon />,
+									title: "Students",
+									url: "/programs/users",
+								},
+								{
 									icon: <BookOpenCheckIcon />,
 									title: "Lessons",
 									url: "/lessons",
@@ -94,6 +100,11 @@ export function SidebarConfig({
 								getLink: (id) => `/courses/${id}`,
 							},
 							subItems: [
+								{
+									icon: <UsersIcon />,
+									title: "Students",
+									url: "/courses/users",
+								},
 								{
 									icon: <BookOpenCheckIcon />,
 									title: "Modules",

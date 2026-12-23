@@ -37,6 +37,7 @@ const formSchema = z.object({
 	currency: CurrencyZod,
 	amount: z.number().int().min(0, "Amount must be 0 or more"),
 	remaining: z.number().int().min(0, "Remaining must be 0 or more"),
+	payment: z.number().int().min(0, "Payment must be 0 or more"),
 });
 
 export function StudentCoursePaymentForm() {
@@ -74,25 +75,36 @@ export function StudentCoursePaymentForm() {
 			currency: "INR" as CurrencyCode,
 			amount: 0,
 			remaining: 0,
+			payment: 0,
 		} as z.infer<typeof formSchema>,
 		validators: {
 			onSubmit: formSchema as GetFormZod<typeof formSchema>,
 		},
 		onSubmit: async ({ value }) => {
-			if (value.remaining > value.amount) {
+			if (value.payment <= 0) {
+				toast.error({ title: "Enter the amount paid by the student" });
+				return;
+			}
+
+			if (value.payment > value.remaining) {
 				toast.error({
-					title: "Remaining cannot be more than the course amount",
+					title: "Payment cannot exceed the remaining amount",
 				});
 				return;
 			}
+
+			const remainingAfter = value.remaining - value.payment;
 
 			await updatePayment.mutateAsync({
 				studentId: value.studentId,
 				courseId: value.courseId,
 				currency: value.currency,
 				amount: value.amount,
-				remaining: value.remaining,
+				remaining: remainingAfter,
 			});
+
+			form.setFieldValue("remaining", remainingAfter);
+			form.setFieldValue("payment", 0);
 		},
 	});
 
@@ -102,6 +114,7 @@ export function StudentCoursePaymentForm() {
 		if (!selected) return;
 		form.setFieldValue("amount", selected.amount);
 		form.setFieldValue("remaining", selected.remaining);
+		form.setFieldValue("payment", 0);
 		form.setFieldValue("currency", selected.currency);
 	};
 
@@ -130,6 +143,7 @@ export function StudentCoursePaymentForm() {
 								form.setFieldValue("courseId", "");
 								form.setFieldValue("amount", 0);
 								form.setFieldValue("remaining", 0);
+								form.setFieldValue("payment", 0);
 							}}
 							disabled={isPending}
 							api={api.core.student.list.queryOptions()}
@@ -183,82 +197,169 @@ export function StudentCoursePaymentForm() {
 					)}
 				/>
 
-				<form.Field
-					name="currency"
-					children={(field) => (
-						<Field>
-							<FieldLabel htmlFor="currency">Currency</FieldLabel>
-							<CurrencyCombobox
-								id="currency"
-								value={field.state.value}
-								onValueChange={(next) => field.handleChange(next)}
-								disabled={isPending}
-							/>
-						</Field>
-					)}
-				/>
-
-				<form.Subscribe
-					selector={(s) => s.values.currency}
-					children={(currency) => {
-						const symbol = getCurrencySymbol(currency);
-						return (
-							<>
-								<form.Field
-									name="amount"
-									children={(field) => (
-										<Field data-invalid={field.state.meta.errors.length > 0}>
-											<FieldLabel htmlFor="amount">
-												Total Amount ({symbol})
-											</FieldLabel>
-											<Input
-												id="amount"
-												type="number"
-												min={0}
-												value={field.state.value}
-												onBlur={field.handleBlur}
-												onChange={(e) =>
-													field.handleChange(Number(e.target.value) || 0)
-												}
-												disabled={isPending}
-											/>
-											<FieldDescription>
-												Total fee for this student's course.
-											</FieldDescription>
-											<FieldError errors={field.state.meta.errors} />
-										</Field>
-									)}
+				<div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 lg:grid-cols-4">
+					<form.Field
+						name="currency"
+						children={(field) => (
+							<Field>
+								<FieldLabel htmlFor="currency">Currency</FieldLabel>
+								<CurrencyCombobox
+									id="currency"
+									value={field.state.value}
+									onValueChange={(next) => field.handleChange(next)}
+									disabled={isPending}
 								/>
+							</Field>
+						)}
+					/>
 
-								<form.Field
-									name="remaining"
-									children={(field) => (
-										<Field data-invalid={field.state.meta.errors.length > 0}>
-											<FieldLabel htmlFor="remaining">
-												Remaining ({symbol})
-											</FieldLabel>
-											<Input
-												id="remaining"
-												type="number"
-												min={0}
-												value={field.state.value}
-												onBlur={field.handleBlur}
-												onChange={(e) =>
-													field.handleChange(Number(e.target.value) || 0)
-												}
-												disabled={isPending}
-											/>
-											<FieldDescription>
-												Remaining balance to be paid (0 means fully paid).
-											</FieldDescription>
-											<FieldError errors={field.state.meta.errors} />
-										</Field>
-									)}
-								/>
-							</>
-						);
-					}}
-				/>
+					<form.Subscribe
+						selector={(s) => s.values.currency}
+						children={(currency) => {
+							const symbol = getCurrencySymbol(currency);
+							return (
+								<>
+									<form.Field
+										name="amount"
+										children={(field) => (
+											<Field data-invalid={field.state.meta.errors.length > 0}>
+												<FieldLabel htmlFor="amount">
+													Total Amount ({symbol})
+												</FieldLabel>
+												<Input
+													id="amount"
+													type="number"
+													min={0}
+													value={field.state.value}
+													onBlur={field.handleBlur}
+													readOnly
+													disabled
+												/>
+												<FieldDescription>
+													Total fee for this student's course. It does not
+													change when recording a payment.
+												</FieldDescription>
+												<FieldError errors={field.state.meta.errors} />
+											</Field>
+										)}
+									/>
+
+									<form.Field
+										name="remaining"
+										children={(field) => (
+											<Field data-invalid={field.state.meta.errors.length > 0}>
+												<FieldLabel htmlFor="remaining">
+													Remaining ({symbol})
+												</FieldLabel>
+												<form.Subscribe
+													selector={(state) => state.values.payment}
+												>
+													{(payment) => (
+														<>
+															<Input
+																id="remaining"
+																type="number"
+																min={0}
+																value={field.state.value - payment}
+																onBlur={field.handleBlur}
+																readOnly
+																disabled
+															/>
+															<FieldDescription>
+																{payment > 0
+																	? `${symbol}${field.state.value.toLocaleString()} left before this payment, minus ${symbol}${payment.toLocaleString()} paid now.`
+																	: "Amount still left to pay. Enter the amount paid now to see it reduce."}
+															</FieldDescription>
+														</>
+													)}
+												</form.Subscribe>
+												<FieldError errors={field.state.meta.errors} />
+											</Field>
+										)}
+									/>
+									<form.Field
+										name="payment"
+										children={(field) => (
+											<Field data-invalid={field.state.meta.errors.length > 0}>
+												<FieldLabel htmlFor="payment">
+													Amount paid now ({symbol})
+												</FieldLabel>
+												<Input
+													id="payment"
+													type="number"
+													min={0}
+													value={field.state.value}
+													onBlur={field.handleBlur}
+													onChange={(e) =>
+														field.handleChange(Number(e.target.value) || 0)
+													}
+													disabled={isPending || !form.state.values.courseId}
+												/>
+												<form.Subscribe
+													selector={(state) => state.values.remaining}
+												>
+													{(remaining) => (
+														<FieldDescription>
+															{field.state.value > remaining
+																? `Exceeds remaining by ${symbol}${(field.state.value - remaining).toLocaleString()} (max ${symbol}${remaining.toLocaleString()})`
+																: `Max ${symbol}${remaining.toLocaleString()}`}
+														</FieldDescription>
+													)}
+												</form.Subscribe>
+												<FieldError errors={field.state.meta.errors} />
+											</Field>
+										)}
+									/>
+									<form.Subscribe
+										selector={(state) =>
+											[
+												state.values.amount,
+												state.values.remaining,
+												state.values.payment,
+											] as const
+										}
+										children={([amount, remaining, payment]) => {
+											const after = remaining - payment;
+											return (
+												<div className="col-span-full rounded-lg border bg-muted/40 p-3 text-sm">
+													<p className="font-medium">
+														How remaining is calculated
+													</p>
+													<p className="text-muted-foreground">
+														Remaining = course fee − payments recorded. Each new
+														payment reduces it.
+													</p>
+													<div className="mt-1">
+														<p>
+															{symbol}
+															{amount.toLocaleString()} − {symbol}
+															{(amount - remaining).toLocaleString()} − {symbol}
+															{payment.toLocaleString()} ={" "}
+															<span
+																className={
+																	after < 0
+																		? "font-medium text-destructive"
+																		: "font-medium"
+																}
+															>
+																{symbol}
+																{after.toLocaleString()}
+															</span>
+														</p>
+														<p className="text-muted-foreground text-xs">
+															course fee − paid so far − this payment =
+															remaining after
+														</p>
+													</div>
+												</div>
+											);
+										}}
+									/>
+								</>
+							);
+						}}
+					/>
+				</div>
 
 				<form.Subscribe
 					selector={(s) => [s.canSubmit, s.values.courseId] as const}
@@ -268,7 +369,7 @@ export function StudentCoursePaymentForm() {
 							disabled={!canSubmit || !courseId || isPending}
 						>
 							{isPending ? <Spinner /> : <HandCoinsIcon />}
-							Save Course Fee
+							Record Payment
 						</Button>
 					)}
 				/>

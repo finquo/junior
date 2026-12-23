@@ -84,6 +84,10 @@ function CourseDrawer({ course }: { course: CourseRecord }) {
 							<TableCell>{formatLocaleLabel(course.language)}</TableCell>
 						</TableRow>
 						<TableRow>
+							<TableCell className="font-medium">Hidden</TableCell>
+							<TableCell>{course.hidden ? "Yes" : "No"}</TableCell>
+						</TableRow>
+						<TableRow>
 							<TableCell className="font-medium">Modules</TableCell>
 							<TableCell>{course.moduleCount}</TableCell>
 						</TableRow>
@@ -216,6 +220,21 @@ const columns: ColumnDef<DataTableFeatures, CourseRecord>[] =
 				const language = getValue();
 				if (!language) return null;
 				return <Badge variant="outline">{formatLocaleLabel(language)}</Badge>;
+			},
+		}),
+		columnHelper.accessor("hidden", {
+			id: "hidden",
+			header: ({ column }) => (
+				<DataTableColumnHeader column={column} label="Visibility" />
+			),
+			enableSorting: true,
+			cell: ({ getValue }) => {
+				const hidden = getValue();
+				return (
+					<Badge variant={hidden ? "warning" : "success"}>
+						{hidden ? "Hidden" : "Visible"}
+					</Badge>
+				);
 			},
 		}),
 		columnHelper.accessor("moduleCount", {

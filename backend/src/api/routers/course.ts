@@ -28,6 +28,7 @@ export const courseRouter = {
 						language: true,
 						price: true,
 						anchorPrice: true,
+						hidden: true,
 					},
 					orderBy: { createdAt: "desc" },
 				}),
@@ -41,6 +42,7 @@ export const courseRouter = {
 					name: row.name,
 					description: row.description,
 					language: row.language,
+					hidden: row.hidden,
 					price: row.price[input.currency] ?? 0,
 					anchorPrice: row.anchorPrice[input.currency] ?? null,
 				}));

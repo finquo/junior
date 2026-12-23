@@ -1,0 +1,1 @@
+ALTER TABLE "course" ADD COLUMN "hidden" boolean DEFAULT true NOT NULL;

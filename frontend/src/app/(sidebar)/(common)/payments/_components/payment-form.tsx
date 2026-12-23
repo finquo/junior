@@ -61,6 +61,7 @@ function AmountField({
 	symbol,
 	remaining,
 	label,
+	showAfter,
 	isPending,
 	onBlur,
 	onChange,
@@ -69,6 +70,7 @@ function AmountField({
 	symbol: string;
 	remaining: number;
 	label?: string;
+	showAfter?: boolean;
 	isPending: boolean;
 	onBlur: () => void;
 	onChange: (value: string) => void;
@@ -89,6 +91,14 @@ function AmountField({
 			<FieldDescription>
 				{label ?? "Remaining"} {symbol}
 				{remaining.toLocaleString()}
+				{showAfter &&
+					(remaining - (Number(value) || 0) < 0
+						? `. Exceeds remaining by ${symbol}${(
+								(Number(value) || 0) - remaining
+							).toLocaleString()}`
+						: `. Remaining after this payment: ${symbol}${(
+								remaining - (Number(value) || 0)
+							).toLocaleString()}`)}
 			</FieldDescription>
 		</Field>
 	);
@@ -367,6 +377,7 @@ export function NewPaymentForm() {
 								value={field.state.value}
 								symbol={getCurrencySymbol(currency)}
 								remaining={remaining}
+								showAfter
 								isPending={isPending}
 								onBlur={field.handleBlur}
 								onChange={(next) => field.handleChange(next)}
@@ -374,6 +385,47 @@ export function NewPaymentForm() {
 						</Field>
 					)}
 				/>
+
+				{student?.program && (
+					<div className="rounded-lg border bg-muted/40 p-3 text-sm">
+						<p className="font-medium">How remaining is calculated</p>
+						<p className="text-muted-foreground">
+							Remaining = program fee − payments recorded. Each new payment
+							reduces it.
+						</p>
+						<form.Subscribe selector={(state) => state.values.amount}>
+							{(entered) => {
+								const payment = Number(entered) || 0;
+								const after = remaining - payment;
+								return (
+									<div className="mt-1">
+										<p>
+											{getCurrencySymbol(currency)}
+											{(student?.amount ?? 0).toLocaleString()} −{" "}
+											{getCurrencySymbol(currency)}
+											{((student?.amount ?? 0) - remaining).toLocaleString()} −{" "}
+											{getCurrencySymbol(currency)}
+											{payment.toLocaleString()} ={" "}
+											<span
+												className={
+													after < 0
+														? "font-medium text-destructive"
+														: "font-medium"
+												}
+											>
+												{getCurrencySymbol(currency)}
+												{after.toLocaleString()}
+											</span>
+										</p>
+										<p className="text-muted-foreground text-xs">
+											program fee − paid so far − this payment = remaining after
+										</p>
+									</div>
+								);
+							}}
+						</form.Subscribe>
+					</div>
+				)}
 
 				<div className="grid grid-cols-2 gap-4">
 					<form.Field

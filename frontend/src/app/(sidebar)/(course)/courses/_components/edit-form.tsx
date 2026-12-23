@@ -13,6 +13,7 @@ import { LocaleCombobox } from "@/components/custom/code-combobox";
 import { PriceFields } from "@/components/custom/price-fields";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
 	Field,
 	FieldError,
@@ -35,6 +36,7 @@ const editCourseSchema = UpdateCourseSchema.pick({
 	name: true,
 	description: true,
 	language: true,
+	hidden: true,
 	complimentary: true,
 }).extend({
 	price: z.record(z.string(), z.string()),
@@ -64,6 +66,7 @@ export function CourseEditForm({ course }: { course: CourseRecord }) {
 			name: course.name,
 			description: course.description ?? undefined,
 			language: course.language,
+			hidden: course.hidden,
 			price: Object.fromEntries(
 				Object.entries(course.price ?? {}).map(([code, amount]) => [
 					code,
@@ -106,6 +109,7 @@ export function CourseEditForm({ course }: { course: CourseRecord }) {
 				name: value.name.trim(),
 				description: value.description?.trim() || null,
 				language: value.language,
+				hidden: value.hidden,
 				price,
 				anchorPrice,
 				complimentary,
@@ -210,6 +214,25 @@ export function CourseEditForm({ course }: { course: CourseRecord }) {
 								onValueChange={(val) => field.handleChange(val)}
 								disabled={isPending}
 							/>
+						</Field>
+					)}
+				/>
+
+				<form.Field
+					name="hidden"
+					children={(field) => (
+						<Field orientation="horizontal">
+							<Checkbox
+								id={field.name}
+								checked={field.state.value ?? true}
+								onCheckedChange={(checked) =>
+									field.handleChange(checked === true)
+								}
+								disabled={isPending}
+							/>
+							<FieldLabel htmlFor={field.name}>
+								Hidden from the purchase page
+							</FieldLabel>
 						</Field>
 					)}
 				/>

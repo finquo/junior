@@ -17,6 +17,7 @@ import {
 	UserPenIcon,
 	UserRoundCogIcon,
 	UserRoundGroupIcon,
+	UsersIcon,
 	VideoIcon,
 	WalletIcon,
 } from "lucide-react";
@@ -126,6 +127,11 @@ export function SidebarConfig({
 									url: "/programs/new",
 								},
 								{
+									icon: <UsersIcon />,
+									title: "Students",
+									url: "/programs/users",
+								},
+								{
 									icon: <BookOpenCheckIcon />,
 									title: "Lessons",
 									url: "/lessons",
@@ -150,6 +156,11 @@ export function SidebarConfig({
 									icon: <PlusIcon />,
 									title: "Create New",
 									url: "/courses/new",
+								},
+								{
+									icon: <UsersIcon />,
+									title: "Students",
+									url: "/courses/users",
 								},
 								{
 									icon: <BookOpenCheckIcon />,

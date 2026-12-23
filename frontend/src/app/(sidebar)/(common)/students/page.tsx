@@ -131,7 +131,7 @@ function StudentActions({ student }: { student: StudentRecord }) {
 
 const columnHelper = createColumnHelper<DataTableFeatures, StudentRecord>();
 
-const columns: ColumnDef<DataTableFeatures, StudentRecord>[] =
+export const columns: ColumnDef<DataTableFeatures, StudentRecord>[] =
 	columnHelper.columns([
 		columnHelper.accessor((row) => row.user?.name, {
 			id: "name",
@@ -203,6 +203,32 @@ const columns: ColumnDef<DataTableFeatures, StudentRecord>[] =
 				variant: "text",
 			},
 			cell: ({ getValue }) => <ProgramLink id={getValue()} />,
+		}),
+		columnHelper.display({
+			id: "courses",
+			header: "Courses",
+			cell: ({ row }) => {
+				const courses = row.original.courses;
+				if (!courses?.length) return null;
+				return (
+					<div className="flex flex-wrap gap-1">
+						{courses.map((course) => (
+							<Tooltip key={course.courseId}>
+								<TooltipTrigger asChild>
+									<Badge variant="secondary">
+										{course.courseInfo?.name ?? "Unknown course"}
+									</Badge>
+								</TooltipTrigger>
+								<TooltipContent>
+									{course.courseInfo
+										? formatLocaleLabel(course.courseInfo.language)
+										: "Language unknown"}
+								</TooltipContent>
+							</Tooltip>
+						))}
+					</div>
+				);
+			},
 		}),
 		columnHelper.accessor("startAt", {
 			id: "startAt",
@@ -524,6 +550,22 @@ const columns: ColumnDef<DataTableFeatures, StudentRecord>[] =
 		}),
 	]);
 
+export const columnVisibility = {
+	id: false,
+	schooling: false,
+	grade: false,
+	languages: false,
+	amount: false,
+	onboarded: false,
+	points: false,
+	streak: false,
+	lastActivity: false,
+	address: false,
+	currentAddress: false,
+	notes: false,
+	updatedAt: false,
+};
+
 export default function Page() {
 	const { data = [], isPending } = useQuery(
 		api.core.student.list.queryOptions(),
@@ -536,21 +578,7 @@ export default function Page() {
 		initialState: {
 			sorting: [{ id: "createdAt", desc: true }],
 			pagination: { pageIndex: 0, pageSize: 10 },
-			columnVisibility: {
-				id: false,
-				schooling: false,
-				grade: false,
-				languages: false,
-				amount: false,
-				onboarded: false,
-				points: false,
-				streak: false,
-				lastActivity: false,
-				address: false,
-				currentAddress: false,
-				notes: false,
-				updatedAt: false,
-			},
+			columnVisibility,
 		},
 		getRowId: (row) => row.id,
 	});

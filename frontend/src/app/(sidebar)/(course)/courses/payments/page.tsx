@@ -100,29 +100,21 @@ const columns: ColumnDef<DataTableFeatures, PurchaseOrderRecord>[] =
 			),
 			enableSorting: true,
 			cell: ({ row }) => (
-				<Link
-					href={`/courses/payments/${row.original.id}` as "/"}
-					className="font-medium underline-offset-4 hover:underline"
-				>
-					{row.original.name}
-				</Link>
+				<div className="flex flex-col">
+					<Link
+						href={`/courses/payments/${row.original.id}` as "/"}
+						className="font-medium underline-offset-4 hover:underline"
+					>
+						{row.original.name}
+					</Link>
+					<span className="text-muted-foreground text-sm">
+						{row.original.email}
+					</span>
+					<span className="text-muted-foreground text-sm">
+						{row.original.phoneNumber}
+					</span>
+				</div>
 			),
-		}),
-		columnHelper.accessor("phoneNumber", {
-			id: "phoneNumber",
-			header: ({ column }) => (
-				<DataTableColumnHeader column={column} label="Phone" />
-			),
-			enableSorting: false,
-			cell: ({ getValue }) => getValue(),
-		}),
-		columnHelper.accessor("email", {
-			id: "email",
-			header: ({ column }) => (
-				<DataTableColumnHeader column={column} label="Email" />
-			),
-			enableSorting: false,
-			cell: ({ getValue }) => getValue(),
 		}),
 		columnHelper.accessor("status", {
 			id: "status",
@@ -153,6 +145,43 @@ const columns: ColumnDef<DataTableFeatures, PurchaseOrderRecord>[] =
 			enableSorting: true,
 			cell: ({ row }) =>
 				`${getCurrencySymbol(row.original.currency)}${row.original.amount.toLocaleString()}`,
+		}),
+		columnHelper.display({
+			id: "courses",
+			header: "Courses",
+			cell: ({ row }) => (
+				<div className="flex flex-col gap-2">
+					{row.original.courses.map((course) => {
+						const price = course.courseInfo?.price?.[row.original.currency];
+						return (
+							<div key={course.courseId} className="flex flex-col">
+								<Button
+									variant="link"
+									asChild
+									className="h-auto justify-start p-0"
+								>
+									<Link href={`/courses/${course.courseId}` as "/"}>
+										{course.courseInfo?.name ?? course.courseId}
+									</Link>
+								</Button>
+								<span className="text-muted-foreground text-xs">
+									{course.courseId}
+								</span>
+								<span className="text-muted-foreground text-sm">
+									Value{" "}
+									{price === undefined
+										? "-"
+										: `${getCurrencySymbol(row.original.currency)}${price.toLocaleString()}`}{" "}
+									· Student {getCurrencySymbol(course.currency)}
+									{course.amount.toLocaleString()} · Remaining{" "}
+									{getCurrencySymbol(course.currency)}
+									{course.remaining.toLocaleString()}
+								</span>
+							</div>
+						);
+					})}
+				</div>
+			),
 		}),
 		columnHelper.accessor("currency", {
 			id: "currency",

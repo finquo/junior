@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { index, integer, jsonb, pgTable, text } from "drizzle-orm/pg-core";
+import { boolean, index, integer, jsonb, pgTable, text } from "drizzle-orm/pg-core";
 import type { CurrencyCode, LocaleCode } from "utils";
 import type { Quiz } from "@/config";
 import { createdAt, generateId, getId, updatedAt } from "../utils";
@@ -12,6 +12,7 @@ export const course = pgTable(
 		name: text().notNull(),
 		description: text(),
 		language: text().$type<LocaleCode>().notNull(),
+		hidden: boolean().notNull().default(true),
 
 		price: jsonb()
 			.$type<Partial<Record<CurrencyCode, number>>>()

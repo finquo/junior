@@ -142,7 +142,9 @@ function MoreCourses() {
 			)}
 		>
 			{(courses) => {
-				const others = courses.filter((course) => !excludedIds.has(course.id));
+				const others = courses.filter(
+						(course) => !course.hidden && !excludedIds.has(course.id),
+					);
 
 				if (others.length === 0)
 					return (

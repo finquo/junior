@@ -25,6 +25,19 @@ export const purchaseOrderRouter = {
 								: undefined,
 					},
 					orderBy: { createdAt: "desc" },
+					with: {
+						courses: {
+							columns: {
+								courseId: true,
+								amount: true,
+								remaining: true,
+								currency: true,
+							},
+							with: {
+								courseInfo: { columns: { id: true, name: true, price: true } },
+							},
+						},
+					},
 				}),
 				[],
 			);

@@ -73,7 +73,7 @@ function MaterialActions({ material }: { material: MaterialRecord }) {
 
 const columnHelper = createColumnHelper<DataTableFeatures, MaterialRecord>();
 
-const columns: ColumnDef<DataTableFeatures, MaterialRecord>[] =
+export const columns: ColumnDef<DataTableFeatures, MaterialRecord>[] =
 	columnHelper.columns([
 		columnHelper.display({
 			id: "actions",

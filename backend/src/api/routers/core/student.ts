@@ -1,10 +1,11 @@
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, sql } from "drizzle-orm";
 import { CurrencyZod, getCountryCurrency, resolveDefaultAmount } from "utils";
 import z from "zod";
 import { getAPI, getError, getRolesProcedure, tryAPI } from "@/api/procedure";
 import { generateDefaultPassword } from "@/auth/config";
 import { sendWelcomeAccountEmail } from "@/chat/email";
 import { notifyStudentReport } from "@/chat/notify";
+import { getUtcDay } from "@/config/gamification";
 import { noteZod } from "@/config/profile";
 import { schema } from "@/db";
 import {
@@ -71,11 +72,59 @@ export const studentRouter = {
 				orderBy: { createdAt: "desc" },
 				with: {
 					user: true,
+					courses: {
+						columns: { courseId: true },
+						with: {
+							courseInfo: { columns: { name: true, language: true } },
+						},
+					},
 				},
 			}),
 			[],
 		);
 	}),
+	listEnrolled: getRolesProcedure([
+		"admin",
+		"scheduler",
+		"teacher",
+		"enrollment_advisor",
+		"qa_auditor",
+		"financier",
+	])
+		.input(z.object({ courseId: z.string().optional() }).optional())
+		.handler(async ({ input, context }) => {
+			return await getAPI(
+				"db-core-list-enrolled-students-query",
+				db.query.student.findMany({
+					where: {
+						...MapRole(context.role, {
+							admin: {},
+							qa_auditor: {},
+							financier: {},
+							enrollment_advisor: {},
+							scheduler: {
+								supervisorId: context.user.id,
+							},
+							teacher: {
+								mentorId: context.user.id,
+							},
+						}),
+						courses: input?.courseId ? { courseId: input.courseId } : true,
+					},
+					orderBy: { createdAt: "desc" },
+					with: {
+						user: true,
+						courses: {
+							columns: { courseId: true },
+							with: {
+								courseInfo: { columns: { name: true, language: true } },
+							},
+						},
+					},
+				}),
+				[],
+			);
+		}),
 	get: getRolesProcedure([
 		"admin",
 		"teacher",
@@ -121,6 +170,80 @@ export const studentRouter = {
 					},
 				}),
 			);
+		}),
+	analytics: getRolesProcedure([
+		"admin",
+		"teacher",
+		"scheduler",
+		"enrollment_advisor",
+		"qa_auditor",
+		"financier",
+	])
+		.input(z.object({ id: z.string() }))
+		.handler(async ({ input, context }) => {
+			const student = await tryAPI(
+				"db-core-student-analytics-student",
+				db.query.student.findFirst({
+					where: MapRole(context.role, {
+						admin: { id: input.id },
+						qa_auditor: { id: input.id },
+						financier: { id: input.id },
+						enrollment_advisor: { id: input.id },
+						teacher: { id: input.id, mentorId: context.user.id },
+						scheduler: { id: input.id, supervisorId: context.user.id },
+					}),
+					columns: { points: true, streak: true, lastActivity: true },
+				}),
+			);
+			if (!student) return null;
+
+			const from = new Date();
+			from.setUTCDate(from.getUTCDate() - 90);
+
+			const [activity, pointRows] = await Promise.all([
+				getAPI(
+					"db-core-student-analytics-activity",
+					db
+						.select()
+						.from(schema.studentDailyActivity)
+						.where(
+							and(
+								eq(schema.studentDailyActivity.studentId, input.id),
+								gte(schema.studentDailyActivity.day, getUtcDay(from)),
+							),
+						)
+						.orderBy(asc(schema.studentDailyActivity.day)),
+					[],
+				),
+				getAPI(
+					"db-core-student-analytics-points",
+					db
+						.select({
+							type: schema.studentPoints.type,
+							point: schema.studentPoints.point,
+						})
+						.from(schema.studentPoints)
+						.where(eq(schema.studentPoints.studentId, input.id)),
+					[],
+				),
+			]);
+
+			const totals: Record<string, number> = {};
+			for (const row of pointRows) {
+				const baseType = row.type.split(":")[0] ?? row.type;
+				totals[baseType] = (totals[baseType] ?? 0) + row.point;
+			}
+
+			return {
+				points: student.points,
+				streak: student.streak,
+				lastActivity: student.lastActivity,
+				activity,
+				pointsBreakdown: Object.entries(totals).map(([type, points]) => ({
+					type,
+					points,
+				})),
+			};
 		}),
 	search: getRolesProcedure(["admin", "teacher", "scheduler"])
 		.input(

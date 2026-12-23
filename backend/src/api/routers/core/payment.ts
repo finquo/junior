@@ -38,7 +38,14 @@ export const paymentRouter = {
 						),
 					)
 					.orderBy(desc(schema.programPayment.createdAt))
-					.then((rows) => rows.map((row) => row.program_payment)),
+					.then((rows) =>
+						rows.map((row) => ({
+							...row.program_payment,
+							total: row.student.amount,
+							remaining: row.student.remaining,
+							remainingCurrency: row.student.currency,
+						})),
+					),
 				[],
 			);
 		}),

@@ -65,16 +65,19 @@ const resolveProgramMaterial = async (
 };
 
 export const materialRouter = {
-	list: getRolesProcedure(["admin", "scheduler"]).handler(() =>
-		getAPI(
-			"db-core-list-materials-query",
-			db.query.material.findMany({
-				orderBy: { createdAt: "desc" },
-				with: materialWith,
-			}),
-			[],
+	list: getRolesProcedure(["admin", "scheduler"])
+		.input(z.object({ studentId: z.string().optional() }).optional())
+		.handler(({ input }) =>
+			getAPI(
+				"db-core-list-materials-query",
+				db.query.material.findMany({
+					where: input?.studentId ? { studentId: input.studentId } : undefined,
+					orderBy: { createdAt: "desc" },
+					with: materialWith,
+				}),
+				[],
+			),
 		),
-	),
 	get: getRolesProcedure(["admin", "scheduler"])
 		.input(SelectMaterialSchema.pick({ id: true }))
 		.handler(async ({ input }) => {

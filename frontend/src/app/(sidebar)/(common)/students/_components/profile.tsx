@@ -7,6 +7,7 @@ import {
 	CakeIcon,
 	CoinsIcon,
 	FileTextIcon,
+	ChartColumnIcon,
 	GlobeIcon,
 	GraduationCapIcon,
 	LanguagesIcon,
@@ -15,6 +16,7 @@ import {
 	MapPinIcon,
 	MoreHorizontalIcon,
 	NotebookPenIcon,
+	PackageIcon,
 	PenIcon,
 	PlusIcon,
 	SchoolIcon,
@@ -69,6 +71,8 @@ import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
+import { StudentAnalytics } from "./analytics";
+import { StudentMaterials } from "./materials";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { UserContactDropdown } from "@/components/user-contact-dropdown";
 import { UserEditDrawer } from "@/components/user-edit-drawer";
@@ -309,6 +313,16 @@ export function StudentProfile({ data }: { data: StudentData }) {
 							<TabsTrigger value="slots">
 								<VideoIcon />
 								Slots
+							</TabsTrigger>
+						</RenderWhenRole>
+						<TabsTrigger value="analytics">
+							<ChartColumnIcon />
+							Analytics
+						</TabsTrigger>
+						<RenderWhenRole role={["admin", "scheduler"]}>
+							<TabsTrigger value="materials">
+								<PackageIcon />
+								Materials
 							</TabsTrigger>
 						</RenderWhenRole>
 						<TabsTrigger value="notes">
@@ -578,6 +592,16 @@ export function StudentProfile({ data }: { data: StudentData }) {
 								studentCountry={data.country}
 								studentCurrency={data.currency}
 							/>
+						</TabsContent>
+					</RenderWhenRole>
+
+					<TabsContent value="analytics" className="flex flex-col gap-4">
+						<StudentAnalytics studentId={data.id} />
+					</TabsContent>
+
+					<RenderWhenRole role={["admin", "scheduler"]}>
+						<TabsContent value="materials" className="flex flex-col gap-4">
+							<StudentMaterials studentId={data.id} />
 						</TabsContent>
 					</RenderWhenRole>
 

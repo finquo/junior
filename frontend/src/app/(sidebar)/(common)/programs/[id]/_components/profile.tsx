@@ -1,7 +1,6 @@
 "use client";
 
 import {
-	ArrowUpRightIcon,
 	BookOpenIcon,
 	CircleDollarSignIcon,
 	GraduationCapIcon,
@@ -11,7 +10,6 @@ import {
 	MoreHorizontalIcon,
 	PackageIcon,
 	PenIcon,
-	UserRoundIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { formatMoney, getCurrencyName } from "utils";
@@ -25,7 +23,6 @@ import {
 	FramePanel,
 	FrameTitle,
 } from "@/components/reui/frame";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge, ColorBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
@@ -61,8 +58,8 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { API_Returns } from "@/lib/api";
-import { getInitials } from "@/lib/utils";
 import { ProgramCurriculum } from "./curriculum";
+import { ProgramStudents } from "./students";
 
 type ProgramData = NonNullable<API_Returns["core"]["program"]["get"]>;
 type ProgramStudent = API_Returns["core"]["program"]["students"][number];
@@ -70,31 +67,6 @@ type ProgramLesson = API_Returns["core"]["program"]["lessons"][number];
 
 function formatPrice(code: string, amount: number) {
 	return formatMoney(amount, code);
-}
-
-function StudentItem({ student }: { student: ProgramStudent }) {
-	const user = student.user;
-	const name = user?.name ?? "Student";
-
-	return (
-		<Item variant="outline" asChild>
-			<Link href={`/students/${student.id}` as "/"}>
-				<ItemMedia>
-					<Avatar size="sm">
-						{user?.image && <AvatarImage src={user.image} alt={name} />}
-						<AvatarFallback>{getInitials(name)}</AvatarFallback>
-					</Avatar>
-				</ItemMedia>
-				<ItemContent>
-					<ItemTitle>{name}</ItemTitle>
-					{user?.email && <ItemDescription>{user.email}</ItemDescription>}
-				</ItemContent>
-				<ItemActions>
-					<ArrowUpRightIcon />
-				</ItemActions>
-			</Link>
-		</Item>
-	);
 }
 
 function PersonSkeleton() {
@@ -301,24 +273,8 @@ export function ProgramProfile({
 									<PersonSkeleton key={index as number} />
 								))}
 							</ItemGroup>
-						) : students.length === 0 ? (
-							<Empty>
-								<EmptyHeader>
-									<EmptyMedia variant="icon">
-										<UserRoundIcon />
-									</EmptyMedia>
-									<EmptyTitle>No Students</EmptyTitle>
-									<EmptyDescription>
-										No students are enrolled in this program yet.
-									</EmptyDescription>
-								</EmptyHeader>
-							</Empty>
 						) : (
-							<ItemGroup>
-								{students.map((student) => (
-									<StudentItem key={student.id} student={student} />
-								))}
-							</ItemGroup>
+							<ProgramStudents students={students} />
 						)}
 					</TabsContent>
 

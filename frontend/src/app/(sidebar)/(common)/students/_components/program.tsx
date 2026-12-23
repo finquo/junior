@@ -7,6 +7,7 @@ import { sileo as toast } from "sileo";
 import {
 	formatDateTime,
 	getCountryCurrency,
+	getCurrencySymbol,
 	resolveDefaultAmount,
 } from "utils";
 import { z } from "zod";
@@ -39,7 +40,12 @@ import {
 	EmptyMedia,
 	EmptyTitle,
 } from "@/components/ui/empty";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import {
+	Field,
+	FieldDescription,
+	FieldGroup,
+	FieldLabel,
+} from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
 	Item,
@@ -64,6 +70,12 @@ const programFormSchema = z.object({
 });
 
 export function StudentProgram({ student }: { student: StudentData }) {
+	const studentCurrency =
+		student.currency ??
+		(student.country ? getCountryCurrency(student.country) : undefined);
+	const currencySymbol = studentCurrency
+		? `(${getCurrencySymbol(studentCurrency)})`
+		: "";
 	const invalidate = () =>
 		refetchAPIs([
 			api.core.student.get.queryKey({ input: { id: student.id } }),
@@ -222,11 +234,6 @@ export function StudentProgram({ student }: { student: StudentData }) {
 										value={field.state.value}
 										onValueChange={field.handleChange}
 										onSelect={(program) => {
-											const studentCurrency =
-												student.currency ??
-												(student.country
-													? getCountryCurrency(student.country)
-													: undefined);
 											const price = resolveDefaultAmount(
 												program.price,
 												studentCurrency,
@@ -245,20 +252,28 @@ export function StudentProgram({ student }: { student: StudentData }) {
 									name="amount"
 									children={(field) => (
 										<Field>
-											<FieldLabel htmlFor={field.name}>Amount</FieldLabel>
+											<FieldLabel htmlFor={field.name}>
+												Amount {currencySymbol}
+											</FieldLabel>
 											<Input
 												id={field.name}
 												name={field.name}
 												type="number"
 												value={field.state.value ?? ""}
 												onBlur={field.handleBlur}
-												onChange={(e) =>
-													field.handleChange(
-														e.target.value === "" ? 0 : Number(e.target.value),
-													)
-												}
+												onChange={(e) => {
+													const amount =
+														e.target.value === "" ? 0 : Number(e.target.value);
+													field.handleChange(amount);
+													// A fresh assignment owes the full amount; only payments change it later.
+													if (!student.program)
+														form.setFieldValue("remaining", amount);
+												}}
 												disabled={assign.isPending}
 											/>
+											<FieldDescription>
+												Total program fee owed by the student
+											</FieldDescription>
 										</Field>
 									)}
 								/>
@@ -266,20 +281,25 @@ export function StudentProgram({ student }: { student: StudentData }) {
 									name="remaining"
 									children={(field) => (
 										<Field>
-											<FieldLabel htmlFor={field.name}>Remaining</FieldLabel>
+											<FieldLabel htmlFor={field.name}>
+												Remaining {currencySymbol}
+											</FieldLabel>
 											<Input
 												id={field.name}
 												name={field.name}
 												type="number"
 												value={field.state.value ?? ""}
-												onBlur={field.handleBlur}
-												onChange={(e) =>
-													field.handleChange(
-														e.target.value === "" ? 0 : Number(e.target.value),
-													)
+												readOnly
+												aria-disabled
+												className="cursor-not-allowed opacity-50"
+												onClick={() =>
+													toast.info({ title: "Go to payment for recording" })
 												}
-												disabled={assign.isPending}
 											/>
+											<FieldDescription>
+												Amount still left to pay. Changes only when a payment is
+												recorded.
+											</FieldDescription>
 										</Field>
 									)}
 								/>

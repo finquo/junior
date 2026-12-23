@@ -48,6 +48,7 @@ import { ModuleForm } from "../../_components/module-form";
 import { VideoUpdateForm } from "../../_components/video-update";
 import { CourseQuizTab } from "./course-quiz";
 import { ModuleOrderList } from "./module-order-list";
+import { CourseStudents } from "./students";
 
 type CourseRecord = API_Returns["core"]["course"]["get"];
 type ModuleRecord = API_Returns["core"]["module"]["list"][number];
@@ -142,6 +143,7 @@ export function CourseProfile({
 	const overviewData = {
 		course_id: data.id,
 		language: formatLocaleLabel(data.language),
+		hidden: data.hidden ? "Yes" : "No",
 		modules: data.moduleCount,
 		videos: data.videoCount,
 		quiz_questions: (data.quiz ?? []).length,
@@ -183,6 +185,7 @@ export function CourseProfile({
 						<TabsTrigger value="modules">Modules</TabsTrigger>
 						<TabsTrigger value="quiz">Quiz</TabsTrigger>
 						<TabsTrigger value="videos">Videos</TabsTrigger>
+						<TabsTrigger value="students">Students</TabsTrigger>
 					</TabsList>
 				</CardContent>
 			</Card>
@@ -374,6 +377,9 @@ export function CourseProfile({
 						/>
 					</CardContent>
 				</Card>
+			</TabsContent>
+			<TabsContent value="students">
+				<CourseStudents courseId={data.id} />
 			</TabsContent>
 		</Tabs>
 	);

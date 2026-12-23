@@ -42,13 +42,16 @@ type RecordPaymentValues = z.infer<typeof recordPaymentSchema>;
 
 export function RecordPayment({
 	id,
+	total,
 	remaining,
 	currency,
 }: {
 	id: string;
+	total: number;
 	remaining: number;
 	currency: string;
 }) {
+	const feeSymbol = getCurrencySymbol(currency || "INR");
 	const { mutateAsync, isPending } = useMutation(
 		api.core.payment.create.mutationOptions({
 			onSuccess: () => {
@@ -131,10 +134,22 @@ export function RecordPayment({
 										aria-invalid={isInvalid}
 										disabled={isPending}
 									/>
-									<FieldDescription>
-										Max {getCurrencySymbol(form.state.values.currency)}
-										{remaining}
-									</FieldDescription>
+									<form.Subscribe selector={(state) => state.values.amount}>
+										{(entered) => {
+											const symbol = getCurrencySymbol(
+												form.state.values.currency,
+											);
+											const value = Number(entered) || 0;
+											const after = remaining - value;
+											return (
+												<FieldDescription>
+													{after < 0
+														? `Exceeds remaining by ${symbol}${(-after).toLocaleString()} (max ${symbol}${remaining.toLocaleString()})`
+														: `Max ${symbol}${remaining.toLocaleString()}. Remaining after this payment: ${symbol}${after.toLocaleString()}`}
+												</FieldDescription>
+											);
+										}}
+									</form.Subscribe>
 									{isInvalid && (
 										<FieldError
 											errors={field.state.meta.errors.map((err) =>
@@ -161,6 +176,43 @@ export function RecordPayment({
 							</Field>
 						)}
 					/>
+				</div>
+
+				<div className="rounded-lg border bg-muted/40 p-3 text-sm">
+					<p className="font-medium">How remaining is calculated</p>
+					<p className="text-muted-foreground">
+						Remaining = program fee − payments recorded. Each new payment
+						reduces it.
+					</p>
+					<form.Subscribe selector={(state) => state.values.amount}>
+						{(entered) => {
+							const payment = Number(entered) || 0;
+							const after = remaining - payment;
+							return (
+								<div className="mt-1">
+									<p>
+										{feeSymbol}
+										{total.toLocaleString()} − {feeSymbol}
+										{(total - remaining).toLocaleString()} − {feeSymbol}
+										{payment.toLocaleString()} ={" "}
+										<span
+											className={
+												after < 0
+													? "font-medium text-destructive"
+													: "font-medium"
+											}
+										>
+											{feeSymbol}
+											{after.toLocaleString()}
+										</span>
+									</p>
+									<p className="text-muted-foreground text-xs">
+										program fee − paid so far − this payment = remaining after
+									</p>
+								</div>
+							);
+						}}
+					</form.Subscribe>
 				</div>
 
 				<form.Field
