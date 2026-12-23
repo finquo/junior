@@ -31,7 +31,6 @@ import {
 	ItemMedia,
 	ItemTitle,
 } from "design/ui/item";
-import { langFlag, langName } from "language-emoji";
 import {
 	BriefcaseBusinessIcon,
 	CalendarDaysIcon,
@@ -39,7 +38,7 @@ import {
 	MessageCircleIcon,
 	PhoneIcon,
 } from "lucide-react";
-import { getWhatsappLink } from "utils";
+import { formatLocaleLabel, getWhatsappLink } from "utils";
 import { api } from "@/hooks/api";
 import type { API_Returns } from "@/lib/api";
 import { BadgeGroup } from "../../../_components/badge-group";
@@ -146,7 +145,7 @@ function MentorItem({ mentor }: { mentor: MentorData }) {
 					<BadgeGroup>
 						{languages.map((language) => (
 							<Badge key={language} variant="violet">
-								{langFlag(language)} {langName(language)}
+								{formatLocaleLabel(language)}
 							</Badge>
 						))}
 					</BadgeGroup>

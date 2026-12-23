@@ -8,8 +8,9 @@ import { PlusIcon, Trash2Icon } from "lucide-react";
 import type React from "react";
 import { useEffect, useState } from "react";
 import { sileo as toast } from "sileo";
-import { type LanguageCodes, Languages } from "utils";
+import type { LocaleCode } from "utils";
 import type z from "zod";
+import { LocaleMultiCombobox } from "@/components/custom/code-combobox";
 import { Button } from "@/components/ui/button";
 import {
 	Card,
@@ -217,7 +218,7 @@ export function EditTeacherDrawer({
 			form.reset({
 				id: teacher.id,
 				supervisorId: (teacher.supervisorId ?? undefined) as string | undefined,
-				languages: (teacher.languages ?? []) as LanguageCodes[],
+				languages: (teacher.languages ?? []) as LocaleCode[],
 				experiences: (teacher.experiences ?? []) as Experience[],
 			});
 		}
@@ -260,47 +261,20 @@ export function EditTeacherDrawer({
 								)}
 							/>
 
-							<FieldSet>
-								<FieldLegend>Languages</FieldLegend>
-								<FieldGroup data-slot="checkbox-group">
-									{Object.entries(Languages).map(([code, label]) => (
-										<form.Field
-											key={code}
-											name="languages"
-											children={(field) => {
-												const checked = (field.state.value ?? []).includes(
-													code as LanguageCodes,
-												);
-												return (
-													<Field orientation="horizontal">
-														<Checkbox
-															id={`teacher-lang-${code}`}
-															checked={checked}
-															onCheckedChange={(isChecked) => {
-																const current = field.state.value ?? [];
-																if (isChecked) {
-																	field.handleChange([
-																		...current,
-																		code as LanguageCodes,
-																	]);
-																} else {
-																	field.handleChange(
-																		current.filter((c) => c !== code),
-																	);
-																}
-															}}
-															disabled={isPending}
-														/>
-														<FieldLabel htmlFor={`teacher-lang-${code}`}>
-															{label}
-														</FieldLabel>
-													</Field>
-												);
-											}}
+							<form.Field
+								name="languages"
+								children={(field) => (
+									<Field>
+										<FieldLabel htmlFor={field.name}>Languages</FieldLabel>
+										<LocaleMultiCombobox
+											id={field.name}
+											value={field.state.value ?? []}
+											onValueChange={(next) => field.handleChange(next)}
+											disabled={isPending}
 										/>
-									))}
-								</FieldGroup>
-							</FieldSet>
+									</Field>
+								)}
+							/>
 
 							<form.Field
 								name="experiences"

@@ -1,7 +1,6 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
-import { langFlag, langName } from "language-emoji";
 import {
 	BookMarkedIcon,
 	BookOpenIcon,
@@ -27,7 +26,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { sileo as toast } from "sileo";
-import { Countries } from "utils";
+import { formatLocaleLabel, getCountryName } from "utils";
 import { BadgeGroup } from "@/components/custom/badge-group";
 import { ProfileTable } from "@/components/custom/profile-table";
 import { PhoneNumberBadge } from "@/components/phone-badge";
@@ -429,7 +428,7 @@ export function StudentProfile({ data }: { data: StudentData }) {
 												<BadgeGroup>
 													{languages.map((code) => (
 														<Badge key={code} variant="secondary">
-															{langFlag(code)} {langName(code)}
+															{formatLocaleLabel(code)}
 														</Badge>
 													))}
 												</BadgeGroup>
@@ -468,7 +467,7 @@ export function StudentProfile({ data }: { data: StudentData }) {
 											<ItemTitle>Country</ItemTitle>
 											<ItemDescription>
 												{data.country
-													? Countries[data.country]
+													? getCountryName(data.country)
 													: "Not specified"}
 											</ItemDescription>
 										</ItemContent>

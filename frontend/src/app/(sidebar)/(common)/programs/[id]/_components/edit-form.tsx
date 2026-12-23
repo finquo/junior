@@ -6,13 +6,8 @@ import { SaveIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { sileo as toast } from "sileo";
-import {
-	Countries,
-	type CountryCodes,
-	getCountryCurrencySymbol,
-	getCountryName,
-} from "utils";
 import { z } from "zod";
+import { PriceFields } from "@/components/custom/price-fields";
 import { Button } from "@/components/ui/button";
 import {
 	Card,
@@ -28,8 +23,6 @@ import {
 	FieldError,
 	FieldGroup,
 	FieldLabel,
-	FieldLegend,
-	FieldSet,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
@@ -40,8 +33,6 @@ import type { GetFormZod } from "@/lib/utils";
 
 type ProgramData = NonNullable<API_Returns["core"]["program"]["get"]>;
 
-const countryCodes = Object.keys(Countries) as CountryCodes[];
-
 const editProgramSchema = z.object({
 	name: z.string().trim().min(1, "Program name is required"),
 	description: z.string(),
@@ -49,7 +40,7 @@ const editProgramSchema = z.object({
 		.record(z.string(), z.string())
 		.refine(
 			(price) => Object.values(price).some((amount) => amount.trim() !== ""),
-			{ message: "Enter a price for at least one country" },
+			{ message: "Enter a price for at least one currency" },
 		),
 });
 
@@ -77,7 +68,10 @@ export function EditProgramForm({ program }: { program: ProgramData }) {
 			name: program.name,
 			description: program.description ?? "",
 			price: Object.fromEntries(
-				countryCodes.map((code) => [code, String(program.price[code] ?? "")]),
+				Object.entries(program.price).map(([code, amount]) => [
+					code,
+					String(amount),
+				]),
 			),
 		} as z.infer<typeof editProgramSchema>,
 		validators: {
@@ -111,7 +105,7 @@ export function EditProgramForm({ program }: { program: ProgramData }) {
 				<CardHeader>
 					<CardTitle className="text-xl">Edit Program</CardTitle>
 					<CardDescription>
-						Update the program details and regional pricing.
+						Update the program details and currency pricing.
 					</CardDescription>
 				</CardHeader>
 				<CardContent>
@@ -172,46 +166,22 @@ export function EditProgramForm({ program }: { program: ProgramData }) {
 							children={(field) => {
 								const isInvalid =
 									field.state.meta.isTouched && !field.state.meta.isValid;
-								const price = field.state.value;
 								return (
-									<FieldSet data-invalid={isInvalid}>
-										<FieldLegend>Regional Pricing</FieldLegend>
-										<FieldDescription>
-											Set the program price for at least one country.
-										</FieldDescription>
-										<FieldGroup>
-											{countryCodes.map((code) => (
-												<Field key={code}>
-													<FieldLabel htmlFor={`price-${code}`}>
-														{`${getCountryName(code)} (${getCountryCurrencySymbol(code)})`}
-													</FieldLabel>
-													<Input
-														id={`price-${code}`}
-														name={`price.${code}`}
-														type="number"
-														min={0}
-														placeholder="0"
-														value={price[code] ?? ""}
-														onBlur={field.handleBlur}
-														onChange={(e) =>
-															field.handleChange({
-																...price,
-																[code]: e.target.value,
-															})
-														}
-														disabled={isPending}
-													/>
-												</Field>
-											))}
-										</FieldGroup>
-										{isInvalid && (
-											<FieldError
-												errors={field.state.meta.errors.map((err) =>
-													typeof err === "string" ? { message: err } : err,
-												)}
-											/>
-										)}
-									</FieldSet>
+									<PriceFields
+										legend="Pricing"
+										description="Select currencies and set the program price for at least one."
+										value={field.state.value}
+										onChange={field.handleChange}
+										onBlur={field.handleBlur}
+										disabled={isPending}
+										errors={
+											isInvalid
+												? field.state.meta.errors.map((err) =>
+														typeof err === "string" ? { message: err } : err,
+													)
+												: undefined
+										}
+									/>
 								);
 							}}
 						/>

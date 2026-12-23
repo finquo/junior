@@ -5,12 +5,12 @@ import { GripIcon } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { sileo as toast } from "sileo";
+import { BadgeGroup } from "@/components/custom/badge-group";
 import {
 	Sortable,
 	SortableItem,
 	SortableItemHandle,
 } from "@/components/reui/sortable";
-import { BadgeGroup } from "@/components/custom/badge-group";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {

@@ -140,7 +140,9 @@ export function EditSummaryDialog({
 	};
 
 	const updateDraft = (
-		updater: (current: ReturnType<typeof toDraft>) => ReturnType<typeof toDraft>,
+		updater: (
+			current: ReturnType<typeof toDraft>,
+		) => ReturnType<typeof toDraft>,
 	) => {
 		if (!activeDraft) return;
 		setDraft(updater(activeDraft));
@@ -275,54 +277,54 @@ export function EditSummaryDialog({
 												<ScrollArea className="h-96 pr-3">
 													<div className="flex flex-col gap-1.5">
 														{activeDraft[key].map((item, idx) => (
-														<InputGroup key={idx}>
-															<InputGroupInput
-																value={item}
-																placeholder={`Enter ${label.toLowerCase()} item`}
-																disabled={isSaving}
-																onChange={(e) =>
-																	updateDraft((current) => ({
-																		...current,
-																		[key]: current[key].map((entry, i) =>
-																			i === idx ? e.target.value : entry,
-																		),
-																	}))
-																}
-															/>
-															<InputGroupAddon align="inline-end">
-																<InputGroupButton
-																	size="icon-xs"
-																	aria-label="Clear item"
-																	disabled={isSaving || !item}
-																	onClick={() =>
+															<InputGroup key={idx}>
+																<InputGroupInput
+																	value={item}
+																	placeholder={`Enter ${label.toLowerCase()} item`}
+																	disabled={isSaving}
+																	onChange={(e) =>
 																		updateDraft((current) => ({
 																			...current,
 																			[key]: current[key].map((entry, i) =>
-																				i === idx ? "" : entry,
+																				i === idx ? e.target.value : entry,
 																			),
 																		}))
 																	}
-																>
-																	<XIcon />
-																</InputGroupButton>
-																<InputGroupButton
-																	size="icon-xs"
-																	aria-label="Delete item"
-																	disabled={isSaving}
-																	onClick={() =>
-																		updateDraft((current) => ({
-																			...current,
-																			[key]: current[key].filter(
-																				(_, i) => i !== idx,
-																			),
-																		}))
-																	}
-																>
-																	<Trash2Icon />
-																</InputGroupButton>
-															</InputGroupAddon>
-														</InputGroup>
-													))}
+																/>
+																<InputGroupAddon align="inline-end">
+																	<InputGroupButton
+																		size="icon-xs"
+																		aria-label="Clear item"
+																		disabled={isSaving || !item}
+																		onClick={() =>
+																			updateDraft((current) => ({
+																				...current,
+																				[key]: current[key].map((entry, i) =>
+																					i === idx ? "" : entry,
+																				),
+																			}))
+																		}
+																	>
+																		<XIcon />
+																	</InputGroupButton>
+																	<InputGroupButton
+																		size="icon-xs"
+																		aria-label="Delete item"
+																		disabled={isSaving}
+																		onClick={() =>
+																			updateDraft((current) => ({
+																				...current,
+																				[key]: current[key].filter(
+																					(_, i) => i !== idx,
+																				),
+																			}))
+																		}
+																	>
+																		<Trash2Icon />
+																	</InputGroupButton>
+																</InputGroupAddon>
+															</InputGroup>
+														))}
 													</div>
 												</ScrollArea>
 											)}
@@ -340,9 +342,7 @@ export function EditSummaryDialog({
 												type="button"
 												variant="outline"
 												size="sm"
-												disabled={
-													isSaving || !lessonReport?.buzzwords?.length
-												}
+												disabled={isSaving || !lessonReport?.buzzwords?.length}
 												onClick={() =>
 													updateDraft((current) => ({
 														...current,
@@ -385,76 +385,80 @@ export function EditSummaryDialog({
 										<ScrollArea className="h-96 pr-3">
 											<div className="flex flex-col gap-1.5">
 												{activeDraft.buzzwords.map((item, idx) => (
-												<div key={idx} className="flex items-center gap-2">
-													<InputGroup>
-														<InputGroupInput
-															value={item.word}
-															placeholder="Word or phrase"
+													<div key={idx} className="flex items-center gap-2">
+														<InputGroup>
+															<InputGroupInput
+																value={item.word}
+																placeholder="Word or phrase"
+																disabled={isSaving}
+																onChange={(e) =>
+																	updateDraft((current) => ({
+																		...current,
+																		buzzwords: current.buzzwords.map((bw, i) =>
+																			i === idx
+																				? { ...bw, word: e.target.value }
+																				: bw,
+																		),
+																	}))
+																}
+															/>
+															<InputGroupAddon align="inline-end">
+																<InputGroupButton
+																	size="icon-xs"
+																	aria-label="Clear buzzword"
+																	disabled={isSaving || !item.word}
+																	onClick={() =>
+																		updateDraft((current) => ({
+																			...current,
+																			buzzwords: current.buzzwords.map(
+																				(bw, i) =>
+																					i === idx ? { ...bw, word: "" } : bw,
+																			),
+																		}))
+																	}
+																>
+																	<XIcon />
+																</InputGroupButton>
+																<InputGroupButton
+																	size="icon-xs"
+																	aria-label="Delete buzzword"
+																	disabled={isSaving}
+																	onClick={() =>
+																		updateDraft((current) => ({
+																			...current,
+																			buzzwords: current.buzzwords.filter(
+																				(_, i) => i !== idx,
+																			),
+																		}))
+																	}
+																>
+																	<Trash2Icon />
+																</InputGroupButton>
+															</InputGroupAddon>
+														</InputGroup>
+														<Input
+															type="number"
+															min={1}
+															max={10}
+															value={item.weight}
+															className="h-8 w-18 shrink-0"
 															disabled={isSaving}
 															onChange={(e) =>
 																updateDraft((current) => ({
 																	...current,
 																	buzzwords: current.buzzwords.map((bw, i) =>
 																		i === idx
-																			? { ...bw, word: e.target.value }
+																			? {
+																					...bw,
+																					weight: Number(e.target.value),
+																				}
 																			: bw,
 																	),
 																}))
 															}
 														/>
-														<InputGroupAddon align="inline-end">
-															<InputGroupButton
-																size="icon-xs"
-																aria-label="Clear buzzword"
-																disabled={isSaving || !item.word}
-																onClick={() =>
-																	updateDraft((current) => ({
-																		...current,
-																		buzzwords: current.buzzwords.map((bw, i) =>
-																			i === idx ? { ...bw, word: "" } : bw,
-																		),
-																	}))
-																}
-															>
-																<XIcon />
-															</InputGroupButton>
-															<InputGroupButton
-																size="icon-xs"
-																aria-label="Delete buzzword"
-																disabled={isSaving}
-																onClick={() =>
-																	updateDraft((current) => ({
-																		...current,
-																		buzzwords: current.buzzwords.filter(
-																			(_, i) => i !== idx,
-																		),
-																	}))
-																}
-															>
-																<Trash2Icon />
-															</InputGroupButton>
-														</InputGroupAddon>
-													</InputGroup>
-													<Input
-														type="number"
-														min={1}
-														max={10}
-														value={item.weight}
-														className="h-8 w-18 shrink-0"
-														disabled={isSaving}
-														onChange={(e) =>
-															updateDraft((current) => ({
-																...current,
-																buzzwords: current.buzzwords.map((bw, i) =>
-																	i === idx
-																		? { ...bw, weight: Number(e.target.value) }
-																		: bw,
-																),
-															}))
-														}
-													/>
-												</div>
-											))}
+													</div>
+												))}
 											</div>
 										</ScrollArea>
 									)}

@@ -9,7 +9,7 @@ import {
 	text,
 	uniqueIndex,
 } from "drizzle-orm/pg-core";
-import type { CurrencyCodes } from "utils";
+import type { CurrencyCode } from "utils";
 import type { Anwser } from "@/config";
 import { createdAt, generateId, getId, getTime, updatedAt } from "../utils";
 import { answerStatusEnum } from "./common";
@@ -72,7 +72,7 @@ export const studentCourse = pgTable(
 		amount: integer().notNull().default(0),
 		remaining: integer().notNull().default(0),
 		currency: char({ length: 3 })
-			.$type<CurrencyCodes>()
+			.$type<CurrencyCode>()
 			.notNull()
 			.$default(() => "INR"),
 

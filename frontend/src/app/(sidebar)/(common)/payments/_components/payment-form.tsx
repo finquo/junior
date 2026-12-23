@@ -8,8 +8,10 @@ import { CalendarIcon, HandCoinsIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { sileo as toast } from "sileo";
-import { Currencies, CurrencyZod, getCurrencySymbol } from "utils";
+import { type CurrencyCode, CurrencyZod, getCurrencySymbol } from "utils";
 import z from "zod";
+import { CurrencyCombobox } from "@/components/custom/code-combobox";
+import { PaymentMethodField } from "@/components/custom/payment-method-field";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
@@ -20,7 +22,6 @@ import {
 	FieldGroup,
 	FieldLabel,
 } from "@/components/ui/field";
-import { PaymentMethodField } from "@/components/custom/payment-method-field";
 import { Input } from "@/components/ui/input";
 import {
 	Popover,
@@ -98,32 +99,19 @@ function CurrencyField({
 	isPending,
 	onChange,
 }: {
-	value: string;
+	value: CurrencyCode;
 	isPending: boolean;
-	onChange: (value: string) => void;
+	onChange: (value: CurrencyCode) => void;
 }) {
 	return (
 		<Field>
 			<FieldLabel htmlFor="currency">Currency</FieldLabel>
-			<Select
-				items={Currencies}
+			<CurrencyCombobox
+				id="currency"
 				value={value}
-				onValueChange={(next) => next && onChange(next)}
+				onValueChange={onChange}
 				disabled={isPending}
-			>
-				<SelectTrigger id="currency" className="w-full min-w-[200px]">
-					<SelectValue placeholder="Select currency" />
-				</SelectTrigger>
-				<SelectContent>
-					<SelectGroup>
-						{Object.entries(Currencies).map(([code, name]) => (
-							<SelectItem key={code} value={code}>
-								{name}
-							</SelectItem>
-						))}
-					</SelectGroup>
-				</SelectContent>
-			</Select>
+			/>
 		</Field>
 	);
 }

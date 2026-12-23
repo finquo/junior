@@ -15,13 +15,12 @@ import {
 	ItemMedia,
 	ItemTitle,
 } from "design/ui/item";
-import { langFlag, langName } from "language-emoji";
 import {
 	GraduationCapIcon,
 	MessageSquarePlusIcon,
 	VideoIcon,
 } from "lucide-react";
-import { getRelateTime } from "utils";
+import { formatLocaleLabel, getRelateTime } from "utils";
 import type { API_Returns } from "@/lib/api";
 import { BadgeGroup } from "../../../../_components/badge-group";
 import { FeedbackDialog } from "../../../../_components/feedback-dialog";
@@ -42,7 +41,7 @@ export function Details({
 	course: Course;
 	children?: React.ReactNode;
 }) {
-	const language = `${langFlag(course.language) ?? ""} ${langName(course.language) ?? course.language}`;
+	const language = formatLocaleLabel(course.language);
 	const accessLabel = getAccessLabel(course);
 	const accessVariant = course.isExpired ? "orange" : "teal";
 

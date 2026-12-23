@@ -11,9 +11,8 @@ import {
 	ItemMedia,
 	ItemTitle,
 } from "design/brand/ui/item";
-import { langFlag } from "language-emoji";
 import { BookOpenTextIcon, XIcon } from "lucide-react";
-import { formatMoney, getLanguageName } from "utils";
+import { formatLocaleLabel, formatMoney } from "utils";
 import type { API_Returns } from "@/lib/api";
 
 type Quote = API_Returns["course"]["quote"];
@@ -63,7 +62,7 @@ export function CartItems({
 								<ItemDescription>{item.description}</ItemDescription>
 							)}
 							<ItemDescription>
-								{langFlag(item.language)} {getLanguageName(item.language)}
+								{formatLocaleLabel(item.language)}
 							</ItemDescription>
 							{onRemove && (
 								<ItemDescription>
@@ -90,8 +89,7 @@ export function CartItems({
 												<ItemDescription>{child.description}</ItemDescription>
 											)}
 											<ItemDescription>
-												{langFlag(child.language)}{" "}
-												{getLanguageName(child.language)}
+												{formatLocaleLabel(child.language)}
 											</ItemDescription>
 										</ItemContent>
 										<ItemActions>

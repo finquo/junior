@@ -3,6 +3,7 @@
 import { useForm } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
 import { SelectStudentSchema } from "backend/db";
+import { LocaleMultiCombobox } from "design/custom/code-combobox";
 import {
 	Card,
 	CardContent,
@@ -10,22 +11,19 @@ import {
 	CardHeader,
 	CardTitle,
 } from "design/ui/card";
-import { Checkbox } from "design/ui/checkbox";
 import {
 	Field,
 	FieldContent,
 	FieldDescription,
 	FieldGroup,
 	FieldLabel,
-	FieldLegend,
-	FieldSet,
 } from "design/ui/field";
 import { Switch } from "design/ui/switch";
 import { toast } from "design/ui/toast";
 import { ToggleGroup, ToggleGroupItem } from "design/ui/toggle-group";
 import { MonitorIcon, MoonIcon, SunIcon } from "lucide-react";
 import { useTheme } from "next-themes";
-import { type LanguageCodes, Languages } from "utils";
+import type { LocaleCode } from "utils";
 import type { z } from "zod";
 import { api, refetchAPIs } from "@/hooks/api";
 import type { API_Returns } from "@/lib/api";
@@ -104,38 +102,24 @@ export function SettingsForm({
 				</CardHeader>
 				<CardContent>
 					<FieldGroup>
-						<FieldSet>
-							<FieldLegend>Languages</FieldLegend>
-							<FieldGroup data-slot="checkbox-group">
-								{Object.entries(Languages).map(([code, label]) => (
-									<form.Field
-										key={code}
-										name="languages"
-										children={(field) => (
-											<Field orientation="horizontal">
-												<Checkbox
-													id={`lang-${code}`}
-													checked={field.state.value.includes(
-														code as LanguageCodes,
-													)}
-													disabled={isPending}
-													onCheckedChange={(isChecked) =>
-														field.handleChange(
-															isChecked
-																? [...field.state.value, code as LanguageCodes]
-																: field.state.value.filter((c) => c !== code),
-														)
-													}
-												/>
-												<FieldLabel htmlFor={`lang-${code}`}>
-													{label}
-												</FieldLabel>
-											</Field>
-										)}
+						<form.Field
+							name="languages"
+							children={(field) => (
+								<Field>
+									<FieldLabel htmlFor="onboarding-languages">
+										Languages
+									</FieldLabel>
+									<LocaleMultiCombobox
+										id="onboarding-languages"
+										value={field.state.value ?? []}
+										onValueChange={(next: LocaleCode[]) =>
+											field.handleChange(next)
+										}
+										disabled={isPending}
 									/>
-								))}
-							</FieldGroup>
-						</FieldSet>
+								</Field>
+							)}
+						/>
 
 						<Field>
 							<FieldLabel>Theme</FieldLabel>

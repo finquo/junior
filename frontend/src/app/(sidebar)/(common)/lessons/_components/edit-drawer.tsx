@@ -5,13 +5,9 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import type React from "react";
 import { useState } from "react";
 import { sileo as toast } from "sileo";
-import {
-	getDurationFromInterval,
-	type LanguageCodes,
-	LanguageCodeZod,
-	Languages,
-} from "utils";
+import { getDurationFromInterval, LocaleZod } from "utils";
 import { z } from "zod";
+import { LocaleCombobox } from "@/components/custom/code-combobox";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import {
@@ -49,14 +45,13 @@ import type { GetFormZod } from "@/lib/utils";
 
 type LessonData = NonNullable<API_Returns["core"]["lesson"]["get"]>;
 
-const languageOptions = Object.entries(Languages);
 const period = [30, 60, 120, 180];
 
 const lessonUpdateFormSchema = z.object({
 	id: z.string(),
 	name: z.string().trim().min(1, "Lesson name is required"),
 	description: z.string().nullable(),
-	language: LanguageCodeZod,
+	language: LocaleZod,
 	program: z.string(),
 	period: z.number(),
 });
@@ -117,7 +112,23 @@ export function EditLessonDrawer({
 	});
 
 	return (
-		<Drawer open={open} onOpenChange={setOpen}>
+		<Drawer
+			open={open}
+			onOpenChange={(next) => {
+				setOpen(next);
+				if (next)
+					form.reset({
+						id: lesson.id,
+						name: lesson.name,
+						description: lesson.description ?? null,
+						language: lesson.language,
+						program: lesson.program,
+						period: lesson.period
+							? Math.round(getDurationFromInterval(lesson.period))
+							: 60,
+					} as LessonEditableData);
+			}}
+		>
 			<DrawerTrigger asChild>{children}</DrawerTrigger>
 			<DrawerContent>
 				<DrawerHeader>
@@ -193,27 +204,12 @@ export function EditLessonDrawer({
 								children={(field) => (
 									<Field>
 										<FieldLabel htmlFor={field.name}>Language</FieldLabel>
-										<Select
-											items={Languages}
+										<LocaleCombobox
+											id={field.name}
 											value={field.state.value}
 											disabled={isPending}
-											onValueChange={(val) => {
-												if (val) field.handleChange(val as LanguageCodes);
-											}}
-										>
-											<SelectTrigger id={field.name}>
-												<SelectValue placeholder="Select language" />
-											</SelectTrigger>
-											<SelectContent>
-												<SelectGroup>
-													{languageOptions.map(([value, label]) => (
-														<SelectItem key={value} value={value}>
-															{label}
-														</SelectItem>
-													))}
-												</SelectGroup>
-											</SelectContent>
-										</Select>
+											onValueChange={(val) => field.handleChange(val)}
+										/>
 									</Field>
 								)}
 							/>

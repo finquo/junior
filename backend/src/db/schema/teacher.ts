@@ -1,5 +1,5 @@
 import { jsonb, pgTable, text } from "drizzle-orm/pg-core";
-import type { LanguageCodes } from "utils";
+import type { LocaleCode } from "utils";
 import type { Experience } from "@/config";
 import type { Availability } from "@/config/time";
 import { leaveRange } from "../column/leave-range";
@@ -18,7 +18,7 @@ export const teacher = pgTable("teacher", {
 
 	experiences: jsonb().$type<Experience[]>().default([]),
 	languages: text()
-		.$type<LanguageCodes>()
+		.$type<LocaleCode>()
 		.array()
 		.$default(() => []),
 

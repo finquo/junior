@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { AllowedCurrencies } from "backend/config";
 import { Alert, AlertDescription, AlertTitle } from "design/brand/ui/alert";
 import { Button } from "design/brand/ui/button";
 import {
@@ -13,7 +14,6 @@ import {
 } from "design/brand/ui/card";
 import Link from "next/link";
 import { parseAsString, useQueryState } from "nuqs";
-import { resolveCountryCode } from "utils";
 import { api } from "@/hooks/api";
 import type { Check } from "./details-step";
 import { idsParser } from "./query";
@@ -28,21 +28,23 @@ export function ErrorStep({
 	message?: string;
 	onBack: () => void;
 }) {
-	const [countryParam] = useQueryState(
-		"country",
+	const [currencyParam] = useQueryState(
+		"currency",
 		parseAsString.withDefault(""),
 	);
 	const [ids] = useQueryState("ids", idsParser);
-	const country = resolveCountryCode(countryParam);
+	const currency = AllowedCurrencies.find(
+		(code) => code === currencyParam.toUpperCase(),
+	);
 
 	const { data: quote } = useQuery({
 		...api.course.quote.queryOptions({
-			input: { ids, country: country ?? "IN" },
+			input: { ids, currency: currency ?? AllowedCurrencies[0] },
 		}),
-		enabled: !!country,
+		enabled: !!currency,
 	});
 
-	if (!country) return null;
+	if (!currency) return null;
 
 	const owned = (quote?.items ?? [])
 		.filter((item) => check?.purchased.includes(item.courseId))

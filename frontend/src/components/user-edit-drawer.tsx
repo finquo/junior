@@ -10,6 +10,7 @@ import { sileo as toast } from "sileo";
 import { PhoneNumberZod } from "utils";
 import { z } from "zod";
 import { AvatarUpload } from "@/components/avatar-upload";
+import { PhoneInput } from "@/components/custom/phone-input";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -370,16 +371,13 @@ export function UserEditDrawer({
 									return (
 										<Field data-invalid={isInvalid}>
 											<FieldLabel htmlFor={field.name}>Phone Number</FieldLabel>
-											<Input
+											<PhoneInput
 												id={field.name}
 												name={field.name}
-												type="tel"
-												placeholder="+919876543210"
+												placeholder="Enter phone number"
 												value={field.state.value ?? ""}
 												onBlur={field.handleBlur}
-												onChange={(e) =>
-													field.handleChange(e.target.value || undefined)
-												}
+												onChange={(val) => field.handleChange(val || undefined)}
 												aria-invalid={isInvalid}
 												disabled={isPending}
 											/>

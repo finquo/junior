@@ -129,7 +129,12 @@ function ResetPasswordDialog({
 						setOpen(false);
 					}}
 					mutate={(mutate) => (
-						<ResetPasswordForm mutate={mutate} userName={user.name} />
+						<ResetPasswordForm
+							mutate={mutate}
+							userName={user.name}
+							email={user.email}
+							phoneNumber={user.phoneNumber}
+						/>
 					)}
 				/>
 			</AlertDialogContent>

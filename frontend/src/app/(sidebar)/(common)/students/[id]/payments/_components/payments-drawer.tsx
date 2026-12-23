@@ -6,8 +6,9 @@ import { UpdateStudentSchema } from "backend/db";
 import type React from "react";
 import { useState } from "react";
 import { sileo as toast } from "sileo";
-import { Currencies, getCurrencySymbol } from "utils";
+import { getCurrencySymbol } from "utils";
 import type { z } from "zod";
+import { CurrencyCombobox } from "@/components/custom/code-combobox";
 import { Button } from "@/components/ui/button";
 import {
 	Drawer,
@@ -157,30 +158,12 @@ export function PaymentsDrawer({
 									children={(field) => (
 										<Field>
 											<FieldLabel htmlFor={field.name}>Currency</FieldLabel>
-											<Select
-												items={Currencies}
+											<CurrencyCombobox
+												id={field.name}
 												value={field.state.value}
-												onValueChange={(val) =>
-													field.handleChange(val as FeesFormValues["currency"])
-												}
+												onValueChange={(val) => field.handleChange(val)}
 												disabled={isPending}
-											>
-												<SelectTrigger
-													id={field.name}
-													className="w-full min-w-[200px]"
-												>
-													<SelectValue placeholder="Select currency" />
-												</SelectTrigger>
-												<SelectContent>
-													<SelectGroup>
-														{Object.entries(Currencies).map(([code, name]) => (
-															<SelectItem key={code} value={code}>
-																{name}
-															</SelectItem>
-														))}
-													</SelectGroup>
-												</SelectContent>
-											</Select>
+											/>
 										</Field>
 									)}
 								/>

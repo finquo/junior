@@ -3,6 +3,7 @@
 import { useForm } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
 import { buyerZod } from "backend/config";
+import { PhoneInput } from "design/brand/custom/phone-input";
 import { Button } from "design/brand/ui/button";
 import {
 	Card,
@@ -20,7 +21,6 @@ import {
 	FieldLabel,
 } from "design/brand/ui/field";
 import { Input } from "design/brand/ui/input";
-import { PhoneInput } from "design/reui/phone-input";
 import { toast } from "design/ui/toast";
 import { Loader2Icon } from "lucide-react";
 import { parseAsString, useQueryState } from "nuqs";
@@ -192,7 +192,6 @@ export function DetailsStep({ onDone }: { onDone: (check: Check) => void }) {
 											international
 											defaultCountry="IN"
 											placeholder="Enter phone number"
-											className="[&_button]:rounded-l-brand-sm [&_button]:border [&_button]:border-brand-line-2 [&_button]:bg-brand-paper [&_button]:text-brand-ink [&_input]:rounded-r-brand-sm [&_input]:border [&_input]:border-brand-line-2 [&_input]:bg-brand-paper [&_input]:text-brand-ink"
 											value={field.state.value || undefined}
 											onBlur={field.handleBlur}
 											onChange={(value) => {

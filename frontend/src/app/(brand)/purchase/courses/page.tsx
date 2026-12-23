@@ -1,5 +1,6 @@
 "use client";
 
+import { AllowedCurrencies } from "backend/config";
 import { Button } from "design/brand/ui/button";
 import { Tabs, TabsContent } from "design/ui/tabs";
 import { ArrowLeftIcon, ShoppingBagIcon } from "lucide-react";
@@ -7,7 +8,6 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { parseAsString, useQueryState } from "nuqs";
 import { useEffect, useState } from "react";
-import { resolveCountryCode } from "utils";
 import {
 	captureMetaAttribution,
 	hasMetaAttribution,
@@ -42,8 +42,8 @@ const stepIndex: Record<Step, number> = {
 export default function Page() {
 	const searchParams = useSearchParams();
 	const [ids] = useQueryState("ids", idsParser);
-	const [countryParam] = useQueryState(
-		"country",
+	const [currencyParam] = useQueryState(
+		"currency",
 		parseAsString.withDefault(""),
 	);
 	const [step, setStep] = useQueryState("step", stepParser);
@@ -58,8 +58,10 @@ export default function Page() {
 		});
 	}, [searchParams, ids]);
 
-	const country = resolveCountryCode(countryParam);
-	const activeStep: Step = !country
+	const currency = AllowedCurrencies.find(
+		(code) => code === currencyParam.toUpperCase(),
+	);
+	const activeStep: Step = !currency
 		? "currency"
 		: step === null
 			? "items"

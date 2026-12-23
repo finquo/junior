@@ -8,9 +8,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { sileo as toast } from "sileo";
-import type { LanguageCodes } from "utils";
-import { Languages, PhoneNumberZod } from "utils";
+import type { LocaleCode } from "utils";
+import { PhoneNumberZod } from "utils";
 import { z } from "zod";
+import { LocaleMultiCombobox } from "@/components/custom/code-combobox";
+import { PhoneInput } from "@/components/custom/phone-input";
 import {
 	Frame,
 	FrameDescription,
@@ -110,7 +112,7 @@ export default function Page() {
 				},
 				teacher: {
 					supervisorId: value.supervisorId || undefined,
-					languages: value.languages as LanguageCodes[],
+					languages: value.languages as LocaleCode[],
 					experiences: value.experiences,
 				},
 				password: value.password?.trim() || undefined,
@@ -292,16 +294,13 @@ export default function Page() {
 								return (
 									<Field data-invalid={isInvalid}>
 										<FieldLabel htmlFor={field.name}>Phone Number</FieldLabel>
-										<Input
+										<PhoneInput
 											id={field.name}
 											name={field.name}
-											type="tel"
-											placeholder="+919876543210"
+											placeholder="Enter phone number"
 											value={field.state.value ?? ""}
 											onBlur={field.handleBlur}
-											onChange={(e) =>
-												field.handleChange(e.target.value || undefined)
-											}
+											onChange={(val) => field.handleChange(val || undefined)}
 											aria-invalid={isInvalid}
 											disabled={isPending}
 										/>
@@ -390,47 +389,20 @@ export default function Page() {
 							)}
 						/>
 
-						<FieldSet>
-							<FieldLegend>Languages</FieldLegend>
-							<FieldGroup data-slot="checkbox-group">
-								{Object.entries(Languages).map(([code, label]) => (
-									<form.Field
-										key={code}
-										name="languages"
-										children={(field) => {
-											const checked = (field.state.value ?? []).includes(
-												code as LanguageCodes,
-											);
-											return (
-												<Field orientation="horizontal">
-													<Checkbox
-														id={`teacher-lang-${code}`}
-														checked={checked}
-														onCheckedChange={(isChecked) => {
-															const current = field.state.value ?? [];
-															if (isChecked) {
-																field.handleChange([
-																	...current,
-																	code as LanguageCodes,
-																]);
-															} else {
-																field.handleChange(
-																	current.filter((c: string) => c !== code),
-																);
-															}
-														}}
-														disabled={isPending}
-													/>
-													<FieldLabel htmlFor={`teacher-lang-${code}`}>
-														{label}
-													</FieldLabel>
-												</Field>
-											);
-										}}
+						<form.Field
+							name="languages"
+							children={(field) => (
+								<Field>
+									<FieldLabel htmlFor={field.name}>Languages</FieldLabel>
+									<LocaleMultiCombobox
+										id={field.name}
+										value={(field.state.value ?? []) as LocaleCode[]}
+										onValueChange={(next) => field.handleChange(next)}
+										disabled={isPending}
 									/>
-								))}
-							</FieldGroup>
-						</FieldSet>
+								</Field>
+							)}
+						/>
 
 						<FieldSet>
 							<FieldLegend>Experiences</FieldLegend>

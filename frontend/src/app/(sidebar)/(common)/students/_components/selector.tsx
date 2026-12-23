@@ -1,10 +1,9 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { langFlag, langName } from "language-emoji";
 import { BookOpenIcon, LayersIcon } from "lucide-react";
 import * as React from "react";
-import { formatTimeString } from "utils";
+import { formatLocaleLabel, formatTimeString, getLocaleFlag } from "utils";
 import { BadgeGroup } from "@/components/custom/badge-group";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -69,7 +68,7 @@ export function LessonComboboxItem({
 				<BadgeGroup>
 					{lesson.language && (
 						<Badge variant="secondary" className="text-xs">
-							{langFlag(lesson.language)} {langName(lesson.language)}
+							{formatLocaleLabel(lesson.language)}
 						</Badge>
 					)}
 					{lesson.period && (
@@ -135,7 +134,7 @@ export function MultiLessonSelector({
 											<BookOpenIcon className="size-3 text-muted-foreground" />
 											<span>{lesson?.name ?? lessonId}</span>
 											{lesson?.language && (
-												<span>{langFlag(lesson.language)}</span>
+												<span>{getLocaleFlag(lesson.language)}</span>
 											)}
 										</ComboboxChip>
 									);

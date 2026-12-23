@@ -37,8 +37,8 @@ import {
 } from "design/ui/item";
 import { Progress, ProgressLabel, ProgressValue } from "design/ui/progress";
 import { ScrollArea } from "design/ui/scroll-area";
-import { langFlag, langName } from "language-emoji";
 import { BookOpenIcon, CircleCheckBigIcon, ListIcon } from "lucide-react";
+import { formatLocaleLabel } from "utils";
 import { LoadQuery } from "@/app/(student)/_components/load-query";
 import { api } from "@/hooks/api";
 import type { API_Returns } from "@/lib/api";
@@ -52,10 +52,7 @@ type ScheduleRow = ProgramScheduleData["rows"][number];
 type LessonRecord = ScheduleRow["lesson"];
 
 function LessonStep({ lesson }: { lesson: LessonRecord }) {
-	const details = [
-		lesson.description,
-		`${langFlag(lesson.language)} ${langName(lesson.language)}`,
-	]
+	const details = [lesson.description, formatLocaleLabel(lesson.language)]
 		.filter(Boolean)
 		.join(" · ");
 

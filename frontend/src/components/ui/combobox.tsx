@@ -100,27 +100,44 @@ function ComboboxContent({
 		"side" | "align" | "sideOffset" | "alignOffset" | "anchor"
 	> &
 	Pick<ComboboxPrimitive.Portal.Props, "container">) {
+	const [portalHost, setPortalHost] = React.useState<HTMLElement | undefined>(
+		undefined,
+	);
+	const markerRef = React.useRef<HTMLSpanElement | null>(null);
+
+	React.useLayoutEffect(() => {
+		if (container !== undefined) return;
+		const host =
+			markerRef.current?.closest<HTMLElement>(
+				'[data-slot="drawer-content"], [data-slot="dialog-content"]',
+			) ?? undefined;
+		setPortalHost(host);
+	}, [container]);
+
 	return (
-		<ComboboxPrimitive.Portal container={container}>
-			<ComboboxPrimitive.Positioner
-				side={side}
-				sideOffset={sideOffset}
-				align={align}
-				alignOffset={alignOffset}
-				anchor={anchor}
-				className="isolate z-50"
-			>
-				<ComboboxPrimitive.Popup
-					data-slot="combobox-content"
-					data-chips={!!anchor}
-					className={cn(
-						"group/combobox-content relative max-h-(--available-height) w-(--anchor-width) min-w-[calc(var(--anchor-width)+--spacing(7))] max-w-(--available-width) origin-(--transform-origin) overflow-hidden rounded-2xl bg-popover text-popover-foreground shadow-lg ring-1 ring-foreground/5 data-[chips=true]:min-w-(--anchor-width) *:data-[slot=input-group]:m-1 *:data-[slot=input-group]:mb-0 *:data-[slot=input-group]:h-8 *:data-[slot=input-group]:border-input/30 *:data-[slot=input-group]:bg-input/50 *:data-[slot=input-group]:shadow-none dark:ring-foreground/10",
-						className,
-					)}
-					{...props}
-				/>
-			</ComboboxPrimitive.Positioner>
-		</ComboboxPrimitive.Portal>
+		<>
+			<span ref={markerRef} className="hidden" aria-hidden="true" />
+			<ComboboxPrimitive.Portal container={container ?? portalHost}>
+				<ComboboxPrimitive.Positioner
+					side={side}
+					sideOffset={sideOffset}
+					align={align}
+					alignOffset={alignOffset}
+					anchor={anchor}
+					className="isolate z-50"
+				>
+					<ComboboxPrimitive.Popup
+						data-slot="combobox-content"
+						data-chips={!!anchor}
+						className={cn(
+							"group/combobox-content pointer-events-auto relative max-h-(--available-height) w-(--anchor-width) min-w-[calc(var(--anchor-width)+--spacing(7))] max-w-(--available-width) origin-(--transform-origin) overflow-hidden rounded-2xl bg-popover text-popover-foreground shadow-lg ring-1 ring-foreground/5 data-[chips=true]:min-w-(--anchor-width) *:data-[slot=input-group]:m-1 *:data-[slot=input-group]:mb-0 *:data-[slot=input-group]:h-8 *:data-[slot=input-group]:border-input/30 *:data-[slot=input-group]:bg-input/50 *:data-[slot=input-group]:shadow-none dark:ring-foreground/10",
+							className,
+						)}
+						{...props}
+					/>
+				</ComboboxPrimitive.Positioner>
+			</ComboboxPrimitive.Portal>
+		</>
 	);
 }
 

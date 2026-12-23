@@ -33,9 +33,6 @@ export default defineConfig([
 			sourcemap: false,
 		},
 		sourcemap: false,
-		deps: {
-			alwaysBundle: ["utils"],
-		},
 		loader: {
 			".pem": "text",
 		},

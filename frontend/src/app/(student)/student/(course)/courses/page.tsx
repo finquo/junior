@@ -18,7 +18,6 @@ import {
 	ItemGroup,
 	ItemTitle,
 } from "design/ui/item";
-import { langFlag, langName } from "language-emoji";
 import {
 	ArrowUpRightIcon,
 	GraduationCapIcon,
@@ -26,6 +25,7 @@ import {
 	VideoIcon,
 } from "lucide-react";
 import Link from "next/link";
+import { formatLocaleLabel } from "utils";
 import { api } from "@/hooks/api";
 import type { API_Returns } from "@/lib/api";
 import { BadgeGroup } from "../../../_components/badge-group";
@@ -92,9 +92,7 @@ function CourseCard({ course }: { course: Course }) {
 			</CardHeader>
 			<CardContent>
 				<BadgeGroup>
-					<Badge variant="violet">
-						{langFlag(course.language) ?? ""} {langName(course.language) ?? ""}
-					</Badge>
+					<Badge variant="violet">{formatLocaleLabel(course.language)}</Badge>
 					<Badge variant="amber">
 						<GraduationCapIcon />
 						{course.moduleCount} modules
@@ -159,8 +157,7 @@ function MoreCoursesCard() {
 									</ItemContent>
 									<ItemActions>
 										<Badge variant="violet">
-											{langFlag(course.language) ?? ""}{" "}
-											{langName(course.language) ?? ""}
+											{formatLocaleLabel(course.language)}
 										</Badge>
 									</ItemActions>
 								</Item>

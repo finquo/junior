@@ -3,7 +3,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useParams } from "next/navigation";
 import { useState } from "react";
-import { LoadQuery } from "@/hooks/load";
 import {
 	ResizableHandle,
 	ResizablePanel,
@@ -11,6 +10,7 @@ import {
 } from "@/components/ui/resizable";
 import { Separator } from "@/components/ui/separator";
 import { api } from "@/hooks/api";
+import { LoadQuery } from "@/hooks/load";
 import type { API_Returns } from "@/lib/api";
 import { CalenderPicker } from "../../_components/calender";
 import { TimeCard } from "../../_components/time-card";

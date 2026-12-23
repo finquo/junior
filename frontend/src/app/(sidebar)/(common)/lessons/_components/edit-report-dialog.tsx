@@ -34,7 +34,12 @@ import {
 	FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
+import {
+	InputGroup,
+	InputGroupAddon,
+	InputGroupButton,
+	InputGroupInput,
+} from "@/components/ui/input-group";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -188,53 +193,53 @@ export function EditLessonReportDialog({
 									<ScrollArea className="h-96 pr-3">
 										<div className="flex flex-col gap-1.5">
 											{draft[key].map((item, idx) => (
-											<InputGroup key={idx}>
-												<InputGroupInput
-													value={item}
-													placeholder={`Enter ${label.toLowerCase()} item`}
-													disabled={isPending}
-													onChange={(e) => {
-														setDraft((prev) => ({
-															...prev,
-															[key]: prev[key].map((entry, i) =>
-																i === idx ? e.target.value : entry,
-															),
-														}));
-														if (errors.length > 0) setErrors([]);
-													}}
-												/>
-												<InputGroupAddon align="inline-end">
-													<InputGroupButton
-														size="icon-xs"
-														aria-label="Clear item"
-														disabled={isPending || !item}
-														onClick={() =>
+												<InputGroup key={idx}>
+													<InputGroupInput
+														value={item}
+														placeholder={`Enter ${label.toLowerCase()} item`}
+														disabled={isPending}
+														onChange={(e) => {
 															setDraft((prev) => ({
 																...prev,
 																[key]: prev[key].map((entry, i) =>
-																	i === idx ? "" : entry,
+																	i === idx ? e.target.value : entry,
 																),
-															}))
-														}
-													>
-														<XIcon />
-													</InputGroupButton>
-													<InputGroupButton
-														size="icon-xs"
-														aria-label="Delete item"
-														disabled={isPending}
-														onClick={() =>
-															setDraft((prev) => ({
-																...prev,
-																[key]: prev[key].filter((_, i) => i !== idx),
-															}))
-														}
-													>
-														<Trash2Icon />
-													</InputGroupButton>
-												</InputGroupAddon>
-											</InputGroup>
-										))}
+															}));
+															if (errors.length > 0) setErrors([]);
+														}}
+													/>
+													<InputGroupAddon align="inline-end">
+														<InputGroupButton
+															size="icon-xs"
+															aria-label="Clear item"
+															disabled={isPending || !item}
+															onClick={() =>
+																setDraft((prev) => ({
+																	...prev,
+																	[key]: prev[key].map((entry, i) =>
+																		i === idx ? "" : entry,
+																	),
+																}))
+															}
+														>
+															<XIcon />
+														</InputGroupButton>
+														<InputGroupButton
+															size="icon-xs"
+															aria-label="Delete item"
+															disabled={isPending}
+															onClick={() =>
+																setDraft((prev) => ({
+																	...prev,
+																	[key]: prev[key].filter((_, i) => i !== idx),
+																}))
+															}
+														>
+															<Trash2Icon />
+														</InputGroupButton>
+													</InputGroupAddon>
+												</InputGroup>
+											))}
 										</div>
 									</ScrollArea>
 								)}
@@ -271,76 +276,76 @@ export function EditLessonReportDialog({
 								<ScrollArea className="h-96 pr-3">
 									<div className="flex flex-col gap-1.5">
 										{draft.buzzwords.map((item, idx) => (
-										<div key={idx} className="flex items-center gap-2">
-											<InputGroup>
-												<InputGroupInput
-													value={item.word}
-													placeholder="Word or phrase"
+											<div key={idx} className="flex items-center gap-2">
+												<InputGroup>
+													<InputGroupInput
+														value={item.word}
+														placeholder="Word or phrase"
+														disabled={isPending}
+														onChange={(e) =>
+															setDraft((prev) => ({
+																...prev,
+																buzzwords: prev.buzzwords.map((bw, i) =>
+																	i === idx
+																		? { ...bw, word: e.target.value }
+																		: bw,
+																),
+															}))
+														}
+													/>
+													<InputGroupAddon align="inline-end">
+														<InputGroupButton
+															size="icon-xs"
+															aria-label="Clear buzzword"
+															disabled={isPending || !item.word}
+															onClick={() =>
+																setDraft((prev) => ({
+																	...prev,
+																	buzzwords: prev.buzzwords.map((bw, i) =>
+																		i === idx ? { ...bw, word: "" } : bw,
+																	),
+																}))
+															}
+														>
+															<XIcon />
+														</InputGroupButton>
+														<InputGroupButton
+															size="icon-xs"
+															aria-label="Delete buzzword"
+															disabled={isPending}
+															onClick={() =>
+																setDraft((prev) => ({
+																	...prev,
+																	buzzwords: prev.buzzwords.filter(
+																		(_, i) => i !== idx,
+																	),
+																}))
+															}
+														>
+															<Trash2Icon />
+														</InputGroupButton>
+													</InputGroupAddon>
+												</InputGroup>
+												<Input
+													type="number"
+													min={1}
+													max={10}
+													value={item.weight}
+													className="h-8 w-18 shrink-0"
 													disabled={isPending}
 													onChange={(e) =>
 														setDraft((prev) => ({
 															...prev,
 															buzzwords: prev.buzzwords.map((bw, i) =>
 																i === idx
-																	? { ...bw, word: e.target.value }
+																	? { ...bw, weight: Number(e.target.value) }
 																	: bw,
 															),
 														}))
 													}
 												/>
-												<InputGroupAddon align="inline-end">
-													<InputGroupButton
-														size="icon-xs"
-														aria-label="Clear buzzword"
-														disabled={isPending || !item.word}
-														onClick={() =>
-															setDraft((prev) => ({
-																...prev,
-																buzzwords: prev.buzzwords.map((bw, i) =>
-																	i === idx ? { ...bw, word: "" } : bw,
-																),
-															}))
-														}
-													>
-														<XIcon />
-													</InputGroupButton>
-													<InputGroupButton
-														size="icon-xs"
-														aria-label="Delete buzzword"
-														disabled={isPending}
-														onClick={() =>
-															setDraft((prev) => ({
-																...prev,
-																buzzwords: prev.buzzwords.filter(
-																	(_, i) => i !== idx,
-																),
-															}))
-														}
-													>
-														<Trash2Icon />
-													</InputGroupButton>
-												</InputGroupAddon>
-											</InputGroup>
-											<Input
-												type="number"
-												min={1}
-												max={10}
-												value={item.weight}
-												className="h-8 w-18 shrink-0"
-												disabled={isPending}
-												onChange={(e) =>
-													setDraft((prev) => ({
-														...prev,
-														buzzwords: prev.buzzwords.map((bw, i) =>
-															i === idx
-																? { ...bw, weight: Number(e.target.value) }
-																: bw,
-														),
-													}))
-												}
-											/>
-										</div>
-									))}
+											</div>
+										))}
 									</div>
 								</ScrollArea>
 							)}

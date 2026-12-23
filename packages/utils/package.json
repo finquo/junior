@@ -4,6 +4,7 @@
 	"main": "src/index.ts",
 	"dependencies": {
 		"ms": "^3.0.0-canary.202508261828",
+		"world-codes": "0.1.2",
 		"zod": "catalog:"
 	}
 }

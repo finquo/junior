@@ -1,23 +1,22 @@
 import { eq } from "drizzle-orm";
-import { Countries, type CountryCodes } from "utils";
 import z from "zod";
 import { cashfreeMode, createCashfreeOrder } from "@/cashfree/api";
 import { findBuyer, findOwnedCourses } from "@/cashfree/buyer";
 import { priceCourses } from "@/cashfree/price";
-import { buyerZod, offer, purchaseIdsZod } from "@/config";
+import { AllowedCurrencyZod, buyerZod, offer, purchaseIdsZod } from "@/config";
 import { schema } from "@/db";
 import { db } from "@/services";
 import { appOrigin } from "@/utils/app-url";
 import { getAPI, getError, publicProcedure, tryAPI } from "../procedure";
 
-const countryZod = z.enum(Object.keys(Countries) as [CountryCodes]);
+const currencyZod = AllowedCurrencyZod;
 const idsZod = purchaseIdsZod;
 const emailZod = buyerZod.shape.email;
 const phoneZod = buyerZod.shape.phoneNumber;
 
 export const courseRouter = {
 	list: publicProcedure
-		.input(z.object({ country: countryZod }))
+		.input(z.object({ currency: currencyZod }))
 		.handler(async ({ input }) => {
 			const rows = await getAPI(
 				"db-course-purchase-list",
@@ -36,20 +35,20 @@ export const courseRouter = {
 			);
 
 			return rows
-				.filter((row) => (row.price[input.country] ?? 0) > 0)
+				.filter((row) => (row.price[input.currency] ?? 0) > 0)
 				.map((row) => ({
 					id: row.id,
 					name: row.name,
 					description: row.description,
 					language: row.language,
-					price: row.price[input.country] ?? 0,
-					anchorPrice: row.anchorPrice[input.country] ?? null,
+					price: row.price[input.currency] ?? 0,
+					anchorPrice: row.anchorPrice[input.currency] ?? null,
 				}));
 		}),
 	quote: publicProcedure
-		.input(z.object({ ids: idsZod, country: countryZod }))
+		.input(z.object({ ids: idsZod, currency: currencyZod }))
 		.handler(async ({ input }) => {
-			const quote = await priceCourses(input.ids, input.country);
+			const quote = await priceCourses(input.ids, input.currency);
 
 			return { ...quote, discounts: offer.discounts };
 		}),
@@ -70,7 +69,7 @@ export const courseRouter = {
 			};
 		}),
 	createOrder: publicProcedure
-		.input(buyerZod.extend({ ids: idsZod, country: countryZod }))
+		.input(buyerZod.extend({ ids: idsZod, currency: currencyZod }))
 		.handler(async ({ input, context }) => {
 			const buyer = await findBuyer(input.email, input.phoneNumber);
 
@@ -85,7 +84,7 @@ export const courseRouter = {
 				throw getError("BAD_REQUEST", `This ${field} to a staff account`);
 			}
 
-			const quote = await priceCourses(input.ids, input.country);
+			const quote = await priceCourses(input.ids, input.currency);
 
 			if (buyer.user) {
 				const paidIds = quote.items

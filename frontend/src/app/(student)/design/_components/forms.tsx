@@ -1,19 +1,23 @@
 "use client";
 
-import { useState } from "react";
+import {
+	CountryCombobox,
+	LocaleMultiCombobox,
+} from "design/custom/code-combobox";
 import { CurrencySelect } from "design/reui/currency-select";
 import { PhoneInput } from "design/reui/phone-input";
+import { Button } from "design/ui/button";
+import { Checkbox } from "design/ui/checkbox";
 import {
 	Combobox,
 	ComboboxContent,
 	ComboboxEmpty,
+	ComboboxInput,
 	ComboboxItem,
 	ComboboxList,
 	ComboboxTrigger,
 	ComboboxValue,
 } from "design/ui/combobox";
-import { Button } from "design/ui/button";
-import { Checkbox } from "design/ui/checkbox";
 import { Field, FieldDescription, FieldLabel } from "design/ui/field";
 import { Input } from "design/ui/input";
 import {
@@ -35,6 +39,8 @@ import {
 import { Slider } from "design/ui/slider";
 import { Switch } from "design/ui/switch";
 import { Textarea } from "design/ui/textarea";
+import { useState } from "react";
+import type { CountryCode, LocaleCode } from "utils";
 import { Row, Section } from "./section";
 
 const FRUITS = [
@@ -46,6 +52,8 @@ const FRUITS = [
 export function Forms() {
 	const [currency, setCurrency] = useState("INR");
 	const [payoutCurrency, setPayoutCurrency] = useState("USD");
+	const [country, setCountry] = useState<CountryCode>("IN");
+	const [languages, setLanguages] = useState<LocaleCode[]>(["en-IN", "ml-IN"]);
 
 	return (
 		<Section title="Forms">
@@ -118,14 +126,18 @@ export function Forms() {
 				<Combobox items={FRUITS} defaultValue="apple">
 					<ComboboxTrigger
 						render={
-							<Button variant="neutral" className="w-48 justify-between" />
+							<Button
+								variant="neutralNoShadow"
+								className="w-48 justify-between"
+							/>
 						}
 					>
-						<ComboboxValue />
+						<ComboboxValue placeholder="Select fruit..." />
 					</ComboboxTrigger>
 					<ComboboxContent>
-						<ComboboxEmpty>No fruit found.</ComboboxEmpty>
+						<ComboboxInput placeholder="Search fruit..." />
 						<ComboboxList>
+							<ComboboxEmpty>No fruit found.</ComboboxEmpty>
 							{FRUITS.map((fruit) => (
 								<ComboboxItem key={fruit.value} value={fruit.value}>
 									{fruit.label}
@@ -167,6 +179,24 @@ export function Forms() {
 					</InputOTPGroup>
 				</InputOTP>
 			</Row>
+			<div className="grid gap-4 md:grid-cols-2">
+				<Field>
+					<FieldLabel htmlFor="design-country">Country Combobox</FieldLabel>
+					<CountryCombobox
+						id="design-country"
+						value={country}
+						onValueChange={setCountry}
+					/>
+				</Field>
+				<Field>
+					<FieldLabel htmlFor="design-languages">Languages Combobox</FieldLabel>
+					<LocaleMultiCombobox
+						id="design-languages"
+						value={languages}
+						onValueChange={setLanguages}
+					/>
+				</Field>
+			</div>
 		</Section>
 	);
 }

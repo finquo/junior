@@ -5,13 +5,9 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { HandCoinsIcon } from "lucide-react";
 import { useState } from "react";
 import { sileo as toast } from "sileo";
-import {
-	Currencies,
-	type CurrencyCodes,
-	CurrencyZod,
-	getCurrencySymbol,
-} from "utils";
+import { type CurrencyCode, CurrencyZod, getCurrencySymbol } from "utils";
 import z from "zod";
+import { CurrencyCombobox } from "@/components/custom/code-combobox";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -75,7 +71,7 @@ export function StudentCoursePaymentForm() {
 		defaultValues: {
 			studentId: "",
 			courseId: "",
-			currency: "INR" as CurrencyCodes,
+			currency: "INR" as CurrencyCode,
 			amount: 0,
 			remaining: 0,
 		} as z.infer<typeof formSchema>,
@@ -192,27 +188,12 @@ export function StudentCoursePaymentForm() {
 					children={(field) => (
 						<Field>
 							<FieldLabel htmlFor="currency">Currency</FieldLabel>
-							<Select
-								items={Currencies}
+							<CurrencyCombobox
+								id="currency"
 								value={field.state.value}
-								onValueChange={(next) =>
-									next && field.handleChange(next as CurrencyCodes)
-								}
+								onValueChange={(next) => field.handleChange(next)}
 								disabled={isPending}
-							>
-								<SelectTrigger id="currency" className="w-full min-w-[200px]">
-									<SelectValue placeholder="Select currency" />
-								</SelectTrigger>
-								<SelectContent>
-									<SelectGroup>
-										{Object.entries(Currencies).map(([code, name]) => (
-											<SelectItem key={code} value={code}>
-												{name}
-											</SelectItem>
-										))}
-									</SelectGroup>
-								</SelectContent>
-							</Select>
+							/>
 						</Field>
 					)}
 				/>
@@ -282,7 +263,10 @@ export function StudentCoursePaymentForm() {
 				<form.Subscribe
 					selector={(s) => [s.canSubmit, s.values.courseId] as const}
 					children={([canSubmit, courseId]) => (
-						<Button type="submit" disabled={!canSubmit || !courseId || isPending}>
+						<Button
+							type="submit"
+							disabled={!canSubmit || !courseId || isPending}
+						>
 							{isPending ? <Spinner /> : <HandCoinsIcon />}
 							Save Course Fee
 						</Button>

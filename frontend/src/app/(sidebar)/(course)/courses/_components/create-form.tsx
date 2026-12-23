@@ -8,15 +8,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { sileo as toast } from "sileo";
-import {
-	Countries,
-	type CountryCodes,
-	getCountryCurrencySymbol,
-	getCountryName,
-	type LanguageCodes,
-	Languages,
-} from "utils";
+import type { LocaleCode } from "utils";
 import { z } from "zod";
+import { LocaleCombobox } from "@/components/custom/code-combobox";
+import { PriceFields } from "@/components/custom/price-fields";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import {
@@ -25,18 +20,8 @@ import {
 	FieldError,
 	FieldGroup,
 	FieldLabel,
-	FieldLegend,
-	FieldSet,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import {
-	Select,
-	SelectContent,
-	SelectGroup,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { api, refetchAPIs } from "@/hooks/api";
@@ -46,8 +31,6 @@ import {
 	uploadCourseCertificate,
 } from "./certificate-upload";
 import { ComplimentaryFields } from "./complimentary-fields";
-
-const countryCodes = Object.keys(Countries) as CountryCodes[];
 
 const createCourseSchema = InsertCourseSchema.pick({
 	name: true,
@@ -75,7 +58,7 @@ export function CreateCourseForm() {
 
 	const form = useForm({
 		defaultValues: {
-			language: "en-IN" as LanguageCodes,
+			language: "en-IN" as LocaleCode,
 			price: {},
 			anchorPrice: {},
 			complimentary: {},
@@ -202,108 +185,44 @@ export function CreateCourseForm() {
 					children={(field) => (
 						<Field>
 							<FieldLabel htmlFor={field.name}>Language</FieldLabel>
-							<Select
+							<LocaleCombobox
+								id={field.name}
 								value={field.state.value}
-								onValueChange={(val) =>
-									field.handleChange(val as LanguageCodes)
-								}
+								onValueChange={(val) => field.handleChange(val)}
 								disabled={isPending}
-							>
-								<SelectTrigger id={field.name} className="w-full min-w-[200px]">
-									<SelectValue placeholder="Select language" />
-								</SelectTrigger>
-								<SelectContent>
-									<SelectGroup>
-										{Object.entries(Languages).map(([code, label]) => (
-											<SelectItem key={code} value={code}>
-												{label}
-											</SelectItem>
-										))}
-									</SelectGroup>
-								</SelectContent>
-							</Select>
+							/>
 						</Field>
 					)}
 				/>
 
 				<form.Field
 					name="price"
-					children={(field) => {
-						const price = field.state.value;
-						return (
-							<FieldSet>
-								<FieldLegend>Regional Pricing</FieldLegend>
-								<FieldDescription>
-									Optional price per country. Leave blank to unset.
-								</FieldDescription>
-								<FieldGroup>
-									{countryCodes.map((code) => (
-										<Field key={code}>
-											<FieldLabel htmlFor={`price-${code}`}>
-												{`${getCountryName(code)} (${getCountryCurrencySymbol(code)})`}
-											</FieldLabel>
-											<Input
-												id={`price-${code}`}
-												name={`price.${code}`}
-												type="number"
-												min={0}
-												placeholder="0"
-												value={price[code] ?? ""}
-												onBlur={field.handleBlur}
-												onChange={(e) =>
-													field.handleChange({
-														...price,
-														[code]: e.target.value,
-													})
-												}
-												disabled={isPending}
-											/>
-										</Field>
-									))}
-								</FieldGroup>
-							</FieldSet>
-						);
-					}}
+					children={(field) => (
+						<PriceFields
+							legend="Pricing"
+							description="Select currencies and set the optional price per currency."
+							namePrefix="price"
+							value={field.state.value}
+							onChange={field.handleChange}
+							onBlur={field.handleBlur}
+							disabled={isPending}
+						/>
+					)}
 				/>
 
 				<form.Field
 					name="anchorPrice"
-					children={(field) => {
-						const anchorPrice = field.state.value;
-						return (
-							<FieldSet>
-								<FieldLegend>Anchor Pricing</FieldLegend>
-								<FieldDescription>
-									Optional original price per country. Leave blank to unset.
-								</FieldDescription>
-								<FieldGroup>
-									{countryCodes.map((code) => (
-										<Field key={code}>
-											<FieldLabel htmlFor={`anchorPrice-${code}`}>
-												{`${getCountryName(code)} (${getCountryCurrencySymbol(code)})`}
-											</FieldLabel>
-											<Input
-												id={`anchorPrice-${code}`}
-												name={`anchorPrice.${code}`}
-												type="number"
-												min={0}
-												placeholder="0"
-												value={anchorPrice[code] ?? ""}
-												onBlur={field.handleBlur}
-												onChange={(e) =>
-													field.handleChange({
-														...anchorPrice,
-														[code]: e.target.value,
-													})
-												}
-												disabled={isPending}
-											/>
-										</Field>
-									))}
-								</FieldGroup>
-							</FieldSet>
-						);
-					}}
+					children={(field) => (
+						<PriceFields
+							legend="Anchor Pricing"
+							description="Select currencies and set the optional original price per currency."
+							namePrefix="anchorPrice"
+							value={field.state.value}
+							onChange={field.handleChange}
+							onBlur={field.handleBlur}
+							disabled={isPending}
+						/>
+					)}
 				/>
 
 				<form.Field

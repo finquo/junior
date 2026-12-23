@@ -10,14 +10,14 @@ import {
 } from "backend/config";
 import { sileo as toast } from "sileo";
 import {
-	Currencies,
-	type CurrencyCodes,
+	type CurrencyCode,
 	CurrencyZod,
 	getCountryCurrency,
 	getCurrencySymbol,
 	resolveDefaultAmount,
 } from "utils";
 import { z } from "zod";
+import { CurrencyCombobox } from "@/components/custom/code-combobox";
 import { CourseSelector } from "@/components/custom/course-selector";
 import { Button } from "@/components/ui/button";
 import {
@@ -62,13 +62,13 @@ export function CourseAssignForm({
 }: {
 	studentId: string;
 	studentCountry?: string | null;
-	studentCurrency?: CurrencyCodes | null;
+	studentCurrency?: CurrencyCode | null;
 }) {
 	const defaultCurrency =
-		getCountryCurrency(studentCountry ?? "") ?? studentCurrency ?? "INR";
-	const { data: courses = [] } = useQuery(
-		api.core.course.list.queryOptions(),
-	);
+		studentCurrency ??
+		(studentCountry ? getCountryCurrency(studentCountry) : undefined) ??
+		"INR";
+	const { data: courses = [] } = useQuery(api.core.course.list.queryOptions());
 
 	const assign = useMutation(
 		api.core.student.addCourse.mutationOptions({
@@ -117,15 +117,12 @@ export function CourseAssignForm({
 	const selectCourse = (courseId: string) => {
 		const course = courses.find((item) => item.id === courseId);
 		const amount = course
-			? resolveDefaultAmount(course.price, studentCountry)
+			? resolveDefaultAmount(course.price, defaultCurrency)
 			: 0;
 
 		form.setFieldValue("amount", amount);
 		form.setFieldValue("remaining", amount);
-		form.setFieldValue(
-			"currency",
-			getCountryCurrency(studentCountry ?? "") ?? defaultCurrency,
-		);
+		form.setFieldValue("currency", defaultCurrency);
 	};
 
 	return (
@@ -192,27 +189,12 @@ export function CourseAssignForm({
 							children={(field) => (
 								<Field>
 									<FieldLabel htmlFor={field.name}>Currency</FieldLabel>
-									<Select
-										items={Currencies}
+									<CurrencyCombobox
+										id={field.name}
 										value={field.state.value}
-										onValueChange={(value) =>
-											field.handleChange(value as CurrencyCodes)
-										}
+										onValueChange={(value) => field.handleChange(value)}
 										disabled={assign.isPending}
-									>
-										<SelectTrigger id={field.name} className="w-full">
-											<SelectValue placeholder="Select currency" />
-										</SelectTrigger>
-										<SelectContent>
-											<SelectGroup>
-												{Object.entries(Currencies).map(([code, name]) => (
-													<SelectItem key={code} value={code}>
-														{name}
-													</SelectItem>
-												))}
-											</SelectGroup>
-										</SelectContent>
-									</Select>
+									/>
 								</Field>
 							)}
 						/>

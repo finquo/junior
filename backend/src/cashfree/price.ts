@@ -1,10 +1,6 @@
-import {
-	type CountryCodes,
-	getCountryCurrency,
-	type LanguageCodes,
-} from "utils";
+import { type CurrencyCode, getCurrency, type LocaleCode } from "utils";
 import { getAPI, getError } from "@/api/procedure";
-import { offer } from "@/config";
+import { AllowedCurrencies, offer } from "@/config";
 import { db } from "@/services";
 
 /**
@@ -13,9 +9,11 @@ import { db } from "@/services";
  * `amount` per line is that course's share of the final total, so the lines
  * add up to the amount Cashfree charges.
  */
-export const priceCourses = async (ids: string[], country: CountryCodes) => {
-	const currency = getCountryCurrency(country);
-	if (!currency) throw getError("BAD_REQUEST", "Country is not supported");
+export const priceCourses = async (ids: string[], currency: CurrencyCode) => {
+	if (!AllowedCurrencies.some((code) => code === currency)) {
+		throw getError("BAD_REQUEST", "Currency is not supported");
+	}
+	const country = getCurrency(currency)?.main ?? "IN";
 
 	const rows = await getAPI(
 		"db-price-courses-query",
@@ -61,11 +59,11 @@ export const priceCourses = async (ids: string[], country: CountryCodes) => {
 		const row = byId.get(id);
 		if (!row) throw getError("NOT_FOUND", "Course not found");
 
-		const price = row.price[country];
+		const price = row.price[currency];
 		if (!price || price <= 0)
 			throw getError(
 				"BAD_REQUEST",
-				`${row.name} is not available in your country`,
+				`${row.name} is not available in this currency`,
 			);
 
 		return {
@@ -74,7 +72,7 @@ export const priceCourses = async (ids: string[], country: CountryCodes) => {
 			description: row.description,
 			language: row.language,
 			price,
-			anchorPrice: row.anchorPrice[country] ?? null,
+			anchorPrice: row.anchorPrice[currency] ?? null,
 		};
 	});
 
@@ -103,8 +101,8 @@ export const priceCourses = async (ids: string[], country: CountryCodes) => {
 			id: string;
 			name: string;
 			description: string | null;
-			language: LanguageCodes;
-			anchorPrice: Partial<Record<CountryCodes, number>>;
+			language: LocaleCode;
+			anchorPrice: Partial<Record<CurrencyCode, number>>;
 		}
 	>([
 		...rows.map((r) => [r.id, r] as const),
@@ -140,7 +138,7 @@ export const priceCourses = async (ids: string[], country: CountryCodes) => {
 				description: row.description,
 				language: row.language,
 				price: 0,
-				anchorPrice: row.anchorPrice[country] ?? null,
+				anchorPrice: row.anchorPrice[currency] ?? null,
 				discount: 0,
 				amount: 0,
 				complimentary: true,

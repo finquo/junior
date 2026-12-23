@@ -1,12 +1,11 @@
 "use client";
 
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { langFlag, langName } from "language-emoji";
 import { BookOpenIcon, GraduationCapIcon } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { sileo as toast } from "sileo";
-import { formatTimeString } from "utils";
+import { formatLocaleLabel, formatTimeString } from "utils";
 import Loader from "@/components/loader";
 import {
 	Frame,
@@ -120,7 +119,7 @@ export function StudentLessons({ studentId }: { studentId: string }) {
 										</TableCell>
 										<TableCell>
 											<Badge variant="secondary">
-												{langFlag(lesson.language)} {langName(lesson.language)}
+												{formatLocaleLabel(lesson.language)}
 											</Badge>
 										</TableCell>
 										<TableCell>

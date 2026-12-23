@@ -5,8 +5,9 @@ import { useMutation } from "@tanstack/react-query";
 import { PaymentMethodZod } from "backend/config";
 import { HandCoinsIcon } from "lucide-react";
 import { sileo as toast } from "sileo";
-import { Currencies, CurrencyZod, getCurrencySymbol } from "utils";
+import { CurrencyZod, getCurrencySymbol } from "utils";
 import { z } from "zod";
+import { CurrencyCombobox } from "@/components/custom/code-combobox";
 import { PaymentMethodField } from "@/components/custom/payment-method-field";
 import { Button } from "@/components/ui/button";
 import {
@@ -151,28 +152,12 @@ export function RecordPayment({
 						children={(field) => (
 							<Field>
 								<FieldLabel htmlFor={field.name}>Currency</FieldLabel>
-								<Select
-									items={Currencies}
+								<CurrencyCombobox
+									id={field.name}
 									value={field.state.value}
-									onValueChange={(value) => field.handleChange(value as never)}
+									onValueChange={(value) => field.handleChange(value)}
 									disabled={isPending}
-								>
-									<SelectTrigger
-										id={field.name}
-										className="w-full min-w-[200px]"
-									>
-										<SelectValue placeholder="Select currency" />
-									</SelectTrigger>
-									<SelectContent>
-										<SelectGroup>
-											{Object.entries(Currencies).map(([code, name]) => (
-												<SelectItem key={code} value={code}>
-													{name}
-												</SelectItem>
-											))}
-										</SelectGroup>
-									</SelectContent>
-								</Select>
+								/>
 							</Field>
 						)}
 					/>

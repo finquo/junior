@@ -42,7 +42,6 @@ import {
 import { ScrollArea } from "design/ui/scroll-area";
 import { Skeleton } from "design/ui/skeleton";
 import { toast } from "design/ui/toast";
-import { langFlag, langName } from "language-emoji";
 import {
 	BookOpenIcon,
 	CalendarClockIcon,
@@ -58,7 +57,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { getRelateTime, getWhatsappLink } from "utils";
+import { formatLocaleLabel, getRelateTime, getWhatsappLink } from "utils";
 import { api, refetchAPIs } from "@/hooks/api";
 import { FetchLesson } from "@/hooks/lesson";
 import { FetchUser } from "@/hooks/user";
@@ -96,8 +95,7 @@ function LessonDetails({ lessonId }: { lessonId: string }) {
 						)}
 
 						<ItemDescription>
-							{langFlag(lesson.language) ?? ""}{" "}
-							{langName(lesson.language) ?? lesson.language}
+							{formatLocaleLabel(lesson.language)}
 						</ItemDescription>
 					</ItemContent>
 				</Item>

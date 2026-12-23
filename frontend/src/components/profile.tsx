@@ -5,7 +5,7 @@ import type {
 	TeacherType,
 	UserType,
 } from "backend/db";
-import { Countries } from "utils";
+import { formatLocaleLabel, getCountryName } from "utils";
 import { BadgeGroup } from "@/components/custom/badge-group";
 import { ProfileTable } from "@/components/custom/profile-table";
 import { PhoneNumberBadge } from "@/components/phone-badge";
@@ -78,7 +78,7 @@ export function StudentProfile({ student }: { student?: StudentType | null }) {
 						<TableRow>
 							<TableCell>Country</TableCell>
 							<TableCell>
-								{student.country ? Countries[student.country] : "None"}
+								{student.country ? getCountryName(student.country) : "None"}
 							</TableCell>
 						</TableRow>
 						<TableRow>
@@ -96,7 +96,9 @@ export function StudentProfile({ student }: { student?: StudentType | null }) {
 								student.languages.length ? (
 									<BadgeGroup>
 										{student.languages.map((lang) => (
-											<ColorBadge key={String(lang)}>{String(lang)}</ColorBadge>
+											<ColorBadge key={String(lang)}>
+												{formatLocaleLabel(String(lang))}
+											</ColorBadge>
 										))}
 									</BadgeGroup>
 								) : (
@@ -237,7 +239,9 @@ export function TeacherProfile({ teacher }: { teacher?: TeacherType | null }) {
 								{teacher.languages?.length ? (
 									<BadgeGroup>
 										{teacher.languages.map((lang) => (
-											<ColorBadge key={lang}>{lang}</ColorBadge>
+											<ColorBadge key={lang}>
+												{formatLocaleLabel(lang)}
+											</ColorBadge>
 										))}
 									</BadgeGroup>
 								) : (

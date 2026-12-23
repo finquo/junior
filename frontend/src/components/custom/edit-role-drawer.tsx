@@ -60,7 +60,11 @@ export function EditRoleDrawer({
 	});
 
 	return (
-		<Drawer>
+		<Drawer
+			onOpenChange={(next) => {
+				if (next) form.reset({ role: user.role ?? "user" });
+			}}
+		>
 			<DrawerTrigger asChild>{children}</DrawerTrigger>
 			<DrawerContent>
 				<form

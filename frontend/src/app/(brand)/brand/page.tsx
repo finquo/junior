@@ -1,5 +1,11 @@
 "use client";
 
+import {
+	CountryCombobox,
+	LocaleMultiCombobox,
+} from "design/brand/custom/code-combobox";
+import { CurrencyRadio } from "design/brand/custom/currency-radio";
+import { PhoneInput } from "design/brand/custom/phone-input";
 import { Button } from "design/brand/ui/button";
 import {
 	Card,
@@ -34,9 +40,14 @@ import {
 } from "design/brand/ui/select";
 import { BookOpenIcon, ShieldCheckIcon, SparklesIcon } from "lucide-react";
 import { useState } from "react";
+import type { CountryCode, CurrencyCode, LocaleCode } from "utils";
 
 export default function BrandDesignPage() {
 	const [level, setLevel] = useState<string>("level-1");
+	const [country, setCountry] = useState<CountryCode>("IN");
+	const [currency, setCurrency] = useState<CurrencyCode>("INR");
+	const [languages, setLanguages] = useState<LocaleCode[]>(["en-IN", "ml-IN"]);
+	const [phone, setPhone] = useState<string>("");
 
 	return (
 		<div className="min-h-screen bg-brand-surface px-6 py-12 text-brand-ink">
@@ -194,6 +205,48 @@ export default function BrandDesignPage() {
 									</Select>
 									<FieldDescription>Selected: {level}</FieldDescription>
 									<FieldError />
+								</Field>
+								<Field>
+									<FieldLabel htmlFor="brand-country-select">
+										Country
+									</FieldLabel>
+									<CountryCombobox
+										id="brand-country-select"
+										value={country}
+										onValueChange={setCountry}
+									/>
+								</Field>
+								<Field>
+									<FieldLabel htmlFor="brand-languages-select">
+										Languages
+									</FieldLabel>
+									<LocaleMultiCombobox
+										id="brand-languages-select"
+										value={languages}
+										onValueChange={setLanguages}
+									/>
+								</Field>
+								<Field>
+									<FieldLabel htmlFor="brand-phone-input">
+										Phone Number
+									</FieldLabel>
+									<PhoneInput
+										id="brand-phone-input"
+										value={phone}
+										onChange={setPhone}
+										placeholder="Enter phone number"
+									/>
+								</Field>
+								<Field>
+									<FieldLabel>Currency</FieldLabel>
+									<CurrencyRadio
+										currencyCodes={["INR", "USD"]}
+										value={currency}
+										onValueChange={(next) => {
+											if (typeof next === "string")
+												setCurrency(next as CurrencyCode);
+										}}
+									/>
 								</Field>
 							</FieldGroup>
 						</CardContent>

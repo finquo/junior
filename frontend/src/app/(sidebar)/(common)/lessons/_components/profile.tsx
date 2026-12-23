@@ -1,7 +1,6 @@
 "use client";
 
 import { lessonReportFields } from "backend/config";
-import { langFlag, langName } from "language-emoji";
 import {
 	BookOpenIcon,
 	CalendarIcon,
@@ -14,7 +13,11 @@ import {
 	TrashIcon,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { getDurationFromInterval } from "utils";
+import {
+	formatLocaleLabel,
+	getDurationFromInterval,
+	getLocaleName,
+} from "utils";
 import { CopyButton } from "@/components/copy";
 import { BadgeGroup } from "@/components/custom/badge-group";
 import { Badge, ColorBadge } from "@/components/ui/badge";
@@ -61,9 +64,7 @@ export function LessonProfile({ data }: { data: LessonData }) {
 					{data.description ?? "No description provided for this lesson."}
 				</CardDescription>
 				<BadgeGroup>
-					<Badge variant="secondary">
-						{langFlag(data.language)} {langName(data.language)}
-					</Badge>
+					<Badge variant="secondary">{formatLocaleLabel(data.language)}</Badge>
 					<ColorBadge variant="info">{program}</ColorBadge>
 					<Badge variant="outline">
 						{data.period ? `${getDurationFromInterval(data.period)} mins` : "—"}
@@ -137,7 +138,7 @@ export function LessonProfile({ data }: { data: LessonData }) {
 										<ItemContent>
 											<ItemTitle>Language</ItemTitle>
 											<ItemDescription>
-												{langName(data.language)}
+												{getLocaleName(data.language)}
 											</ItemDescription>
 										</ItemContent>
 									</Item>

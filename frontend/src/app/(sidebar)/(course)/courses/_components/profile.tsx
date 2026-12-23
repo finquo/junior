@@ -1,15 +1,10 @@
 "use client";
 
-import { langFlag, langName } from "language-emoji";
 import { PenIcon, PlayIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { sileo as toast } from "sileo";
-import {
-	type CountryCodes,
-	getCountryCurrencySymbol,
-	getCountryName,
-} from "utils";
+import { formatLocaleLabel, formatMoney, getCurrencyName } from "utils";
 import { ProfileTable } from "@/components/custom/profile-table";
 import { CERTIFICATE_IMAGE_SRC } from "@/components/pdf/blocks/certificate/certificate";
 import {
@@ -58,8 +53,8 @@ type CourseRecord = API_Returns["core"]["course"]["get"];
 type ModuleRecord = API_Returns["core"]["module"]["list"][number];
 type VideoRecord = API_Returns["core"]["video"]["list"][number];
 
-function formatPrice(code: CountryCodes, amount: number) {
-	return `${getCountryCurrencySymbol(code)}${amount.toLocaleString()}`;
+function formatPrice(code: string, amount: number) {
+	return formatMoney(amount, code);
 }
 
 function CourseDeleteButton({
@@ -134,19 +129,19 @@ export function CourseProfile({
 	const certificateLabel = data.certificateUrl ? "Custom" : "Default";
 	const priceRows = Object.fromEntries(
 		Object.entries(data.price ?? {}).map(([code, amount]) => [
-			`${getCountryName(code)}_price`,
-			formatPrice(code as CountryCodes, amount),
+			`${getCurrencyName(code)}_price`,
+			formatPrice(code, amount ?? 0),
 		]),
 	);
 	const anchorPriceRows = Object.fromEntries(
 		Object.entries(data.anchorPrice ?? {}).map(([code, amount]) => [
-			`${getCountryName(code)}_anchor_price`,
-			formatPrice(code as CountryCodes, amount),
+			`${getCurrencyName(code)}_anchor_price`,
+			formatPrice(code, amount ?? 0),
 		]),
 	);
 	const overviewData = {
 		course_id: data.id,
-		language: `${langFlag(data.language)} ${langName(data.language)}`,
+		language: formatLocaleLabel(data.language),
 		modules: data.moduleCount,
 		videos: data.videoCount,
 		quiz_questions: (data.quiz ?? []).length,

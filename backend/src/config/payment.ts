@@ -1,4 +1,11 @@
+import type { CurrencyCode } from "utils";
 import { z } from "zod";
+
+export const AllowedCurrencies = [
+	"INR",
+] as const satisfies readonly CurrencyCode[];
+
+export const AllowedCurrencyZod = z.enum(AllowedCurrencies);
 
 export const PaymentMethodLabels = {
 	cash: "Cash",

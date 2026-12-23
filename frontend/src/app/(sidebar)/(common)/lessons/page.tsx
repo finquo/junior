@@ -14,10 +14,10 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import {
+	formatLocaleLabel,
 	getDurationFromInterval,
-	getLanguageName,
 	getRelateTime,
-	Languages,
+	locales,
 } from "utils";
 import { CopyButton } from "@/components/copy";
 import { BadgeGroup } from "@/components/custom/badge-group";
@@ -72,9 +72,9 @@ import { DeleteLessonDialog } from "./_components/delete-dialog";
 
 type LessonRecord = API_Returns["core"]["lesson"]["list"][number];
 
-const languageOptions = Object.entries(Languages).map(([value, label]) => ({
-	label,
-	value,
+const languageOptions = locales.map((l) => ({
+	label: `${l.country.flag} ${l.name}`,
+	value: l.code,
 }));
 
 function LessonActions({ lesson }: { lesson: LessonRecord }) {
@@ -132,7 +132,7 @@ function LessonActions({ lesson }: { lesson: LessonRecord }) {
 								<TableCell className="font-medium">Language</TableCell>
 								<TableCell>
 									<Badge variant="secondary">
-										{getLanguageName(lesson.language)}
+										{formatLocaleLabel(lesson.language)}
 									</Badge>
 								</TableCell>
 							</TableRow>
@@ -158,9 +158,7 @@ function LessonActions({ lesson }: { lesson: LessonRecord }) {
 }
 
 function LessonFileBadges({ lessonId }: { lessonId: string }) {
-	const { data, isPending } = useQuery(
-		api.core.lesson.fileList.queryOptions(),
-	);
+	const { data, isPending } = useQuery(api.core.lesson.fileList.queryOptions());
 
 	if (isPending) return <Skeleton className="h-4 w-32" />;
 
@@ -277,7 +275,7 @@ const columns: ColumnDef<DataTableFeatures, LessonRecord>[] =
 			cell: ({ getValue }) => {
 				const code = getValue();
 				if (!code) return null;
-				return <ColorBadge>{getLanguageName(code)}</ColorBadge>;
+				return <ColorBadge>{formatLocaleLabel(code)}</ColorBadge>;
 			},
 		}),
 		columnHelper.accessor("period", {

@@ -4,6 +4,7 @@ import { useForm } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
 import { type Address, addressZod } from "backend/config";
 import { SelectStudentSchema } from "backend/db";
+import { CountryCombobox } from "design/custom/code-combobox";
 import { Button } from "design/ui/button";
 import {
 	Card,
@@ -15,17 +16,9 @@ import {
 } from "design/ui/card";
 import { Field, FieldGroup, FieldLabel } from "design/ui/field";
 import { Input } from "design/ui/input";
-import {
-	Select,
-	SelectContent,
-	SelectGroup,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "design/ui/select";
 import { Spinner } from "design/ui/spinner";
 import { toast } from "design/ui/toast";
-import { Countries, type CountryCodes } from "utils";
+import type { CountryCode } from "utils";
 import type { z } from "zod";
 import { api, refetchAPIs } from "@/hooks/api";
 import type { API_Returns } from "@/lib/api";
@@ -69,11 +62,6 @@ function toServerAddress(address: AddressValues): Address | null | undefined {
 		country,
 	};
 }
-
-const countryOptions = Object.entries(Countries).map(([code, name]) => ({
-	value: code,
-	label: name,
-}));
 
 const addressFields: {
 	key: AddressKey;
@@ -158,27 +146,15 @@ export function HomeForm({ student }: { student: StudentData }) {
 									<FieldLabel htmlFor={field.name}>
 										Country you live in
 									</FieldLabel>
-									<Select
-										items={countryOptions}
+									<CountryCombobox
+										id={field.name}
 										value={field.state.value ?? null}
-										disabled={isPending}
-										onValueChange={(val) =>
-											field.handleChange((val as CountryCodes) || null)
+										onValueChange={(val: CountryCode) =>
+											field.handleChange(val)
 										}
-									>
-										<SelectTrigger id={field.name} className="w-full">
-											<SelectValue placeholder="Pick your country" />
-										</SelectTrigger>
-										<SelectContent>
-											<SelectGroup>
-												{countryOptions.map((option) => (
-													<SelectItem key={option.value} value={option.value}>
-														{option.label}
-													</SelectItem>
-												))}
-											</SelectGroup>
-										</SelectContent>
-									</Select>
+										disabled={isPending}
+										placeholder="Pick your country"
+									/>
 								</Field>
 							)}
 						/>

@@ -9,7 +9,7 @@ import {
 	text,
 	uniqueIndex,
 } from "drizzle-orm/pg-core";
-import type { CountryCodes, CurrencyCodes } from "utils";
+import type { CountryCode, CurrencyCode } from "utils";
 import { OrderStatuses, OrderTypes, PaymentMethods } from "@/config/payment";
 import { WebhookTypes } from "@/config/webhook";
 import { createdAt, generateId, getTime, updatedAt } from "../utils";
@@ -32,7 +32,7 @@ export const programPayment = pgTable(
 		amount: integer().notNull(),
 		paidAt: getTime(),
 		currency: char({ length: 3 })
-			.$type<CurrencyCodes>()
+			.$type<CurrencyCode>()
 			.notNull()
 			.$default(() => "INR"),
 		paymentMethod: text({ enum: PaymentMethods }).notNull(),
@@ -52,8 +52,8 @@ export const purchaseOrder = pgTable(
 		name: text().notNull(),
 		email: text().notNull(),
 		phoneNumber: text().notNull(),
-		country: char({ length: 2 }).$type<CountryCodes>().notNull(),
-		currency: char({ length: 3 }).$type<CurrencyCodes>().notNull(),
+		country: char({ length: 2 }).$type<CountryCode>().notNull(),
+		currency: char({ length: 3 }).$type<CurrencyCode>().notNull(),
 
 		items: jsonb()
 			.$type<{ courseId: string; amount: number; complimentary?: boolean }[]>()

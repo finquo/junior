@@ -22,7 +22,6 @@ import {
 	ItemTitle,
 } from "design/ui/item";
 import { Skeleton } from "design/ui/skeleton";
-import { langFlag, langName } from "language-emoji";
 import {
 	CalendarIcon,
 	GraduationCapIcon,
@@ -34,7 +33,7 @@ import {
 	UserRoundIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { getWhatsappLink } from "utils";
+import { formatLocaleLabel, getWhatsappLink } from "utils";
 import { api } from "@/hooks/api";
 import { useAuth } from "@/hooks/auth";
 import type { API_Returns } from "@/lib/api";
@@ -45,11 +44,11 @@ import { FeedbackDialog } from "../../_components/feedback-dialog";
 import { LoadQuery } from "../../_components/load-query";
 import { Loader } from "../../_components/loader";
 import { PhoneNumberBadge } from "../../_components/phone-badge";
-import { MentorDetailsDialog } from "../program/_components/mentor";
 import {
 	StudentErrorCard,
 	StudentStateCard,
 } from "../../_components/state-card";
+import { MentorDetailsDialog } from "../program/_components/mentor";
 import { SettingsCard } from "./_components/settings";
 
 type StudentProfile = NonNullable<API_Returns["core"]["self"]["student"]>;
@@ -221,7 +220,7 @@ function ProfileView({
 										<BadgeGroup>
 											{languages.map((language) => (
 												<Badge key={language} variant="violet">
-													{langFlag(language)} {langName(language)}
+													{formatLocaleLabel(language)}
 												</Badge>
 											))}
 										</BadgeGroup>

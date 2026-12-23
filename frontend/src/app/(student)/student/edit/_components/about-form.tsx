@@ -2,6 +2,7 @@
 
 import { useForm } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
+import { PhoneInput } from "design/reui/phone-input";
 import { Button } from "design/ui/button";
 import {
 	Card,
@@ -173,16 +174,14 @@ export function AboutForm() {
 								return (
 									<Field data-invalid={isInvalid}>
 										<FieldLabel htmlFor={field.name}>Phone Number</FieldLabel>
-										<Input
+										<PhoneInput
 											id={field.name}
 											name={field.name}
-											type="tel"
-											placeholder="+919876543210"
+											defaultCountry="IN"
+											placeholder="Enter phone number"
 											value={field.state.value ?? ""}
 											onBlur={field.handleBlur}
-											onChange={(e) =>
-												field.handleChange(e.target.value || undefined)
-											}
+											onChange={(val) => field.handleChange(val || undefined)}
 											aria-invalid={isInvalid}
 											disabled={isPending}
 										/>

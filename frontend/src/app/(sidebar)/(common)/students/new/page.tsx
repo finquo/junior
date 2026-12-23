@@ -14,16 +14,20 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { sileo as toast } from "sileo";
 import {
-	Countries,
-	type CountryCodes,
+	type CountryCode,
 	CountryZod,
-	type CurrencyCodes,
+	type CurrencyCode,
 	CurrencyZod,
-	type LanguageCodes,
-	Languages,
+	getCountryCurrency,
+	type LocaleCode,
 	PhoneNumberZod,
 } from "utils";
 import { z } from "zod";
+import {
+	CountryCombobox,
+	LocaleMultiCombobox,
+} from "@/components/custom/code-combobox";
+import { PhoneInput } from "@/components/custom/phone-input";
 import {
 	Frame,
 	FrameDescription,
@@ -146,11 +150,11 @@ export default function Page() {
 					schooling: value.schooling ?? undefined,
 					age: value.age,
 					grade: value.grade,
-					country: (value.country ?? "IN") as CountryCodes,
-					currency: (value.currency ?? "INR") as CurrencyCodes,
+					country: (value.country ?? "IN") as CountryCode,
+					currency: (value.currency ?? "INR") as CurrencyCode,
 					amount: value.amount,
 					remaining: value.remaining,
-					languages: value.languages as LanguageCodes[],
+					languages: value.languages as LocaleCode[],
 					address: (value.address ?? null) as Address | null,
 				},
 				password: value.password?.trim() || undefined,
@@ -333,16 +337,13 @@ export default function Page() {
 								return (
 									<Field data-invalid={isInvalid}>
 										<FieldLabel htmlFor={field.name}>Phone Number</FieldLabel>
-										<Input
+										<PhoneInput
 											id={field.name}
 											name={field.name}
-											type="tel"
-											placeholder="+919876543210"
+											placeholder="Enter phone number"
 											value={field.state.value ?? ""}
 											onBlur={field.handleBlur}
-											onChange={(e) =>
-												field.handleChange(e.target.value || undefined)
-											}
+											onChange={(val) => field.handleChange(val || undefined)}
 											aria-invalid={isInvalid}
 											disabled={isPending}
 										/>
@@ -425,8 +426,13 @@ export default function Page() {
 									value={field.state.value}
 									onValueChange={(val) => field.handleChange(val || undefined)}
 									onSelect={(program) => {
-										const country = form.state.values.country ?? "IN";
-										const price = program.price?.[country as CountryCodes];
+										const currency =
+											form.state.values.currency ??
+											(form.state.values.country
+												? getCountryCurrency(form.state.values.country)
+												: undefined) ??
+											"INR";
+										const price = program.price?.[currency];
 										if (price !== undefined) {
 											form.setFieldValue("amount", price);
 											form.setFieldValue("remaining", price);
@@ -568,26 +574,12 @@ export default function Page() {
 								children={(field) => (
 									<Field>
 										<FieldLabel htmlFor={field.name}>Country</FieldLabel>
-										<Select
-											value={field.state.value ?? ""}
-											onValueChange={(val) =>
-												field.handleChange(val as CountryCodes)
-											}
+										<CountryCombobox
+											id={field.name}
+											value={field.state.value}
+											onValueChange={(val) => field.handleChange(val)}
 											disabled={isPending}
-										>
-											<SelectTrigger id={field.name}>
-												<SelectValue placeholder="Select country" />
-											</SelectTrigger>
-											<SelectContent>
-												<SelectGroup>
-													{Object.entries(Countries).map(([code, name]) => (
-														<SelectItem key={code} value={code}>
-															{name}
-														</SelectItem>
-													))}
-												</SelectGroup>
-											</SelectContent>
-										</Select>
+										/>
 									</Field>
 								)}
 							/>
@@ -629,47 +621,20 @@ export default function Page() {
 							/>
 						)}
 
-						<FieldSet>
-							<FieldLegend>Languages</FieldLegend>
-							<FieldGroup data-slot="checkbox-group">
-								{Object.entries(Languages).map(([code, label]) => (
-									<form.Field
-										key={code}
-										name="languages"
-										children={(field) => {
-											const checked = (field.state.value ?? []).includes(
-												code as LanguageCodes,
-											);
-											return (
-												<Field orientation="horizontal">
-													<Checkbox
-														id={`lang-${code}`}
-														checked={checked}
-														onCheckedChange={(isChecked) => {
-															const current = field.state.value ?? [];
-															if (isChecked) {
-																field.handleChange([
-																	...current,
-																	code as LanguageCodes,
-																]);
-															} else {
-																field.handleChange(
-																	current.filter((c: string) => c !== code),
-																);
-															}
-														}}
-														disabled={isPending}
-													/>
-													<FieldLabel htmlFor={`lang-${code}`}>
-														{label}
-													</FieldLabel>
-												</Field>
-											);
-										}}
+						<form.Field
+							name="languages"
+							children={(field) => (
+								<Field>
+									<FieldLabel htmlFor={field.name}>Languages</FieldLabel>
+									<LocaleMultiCombobox
+										id={field.name}
+										value={(field.state.value ?? []) as LocaleCode[]}
+										onValueChange={(next) => field.handleChange(next)}
+										disabled={isPending}
 									/>
-								))}
-							</FieldGroup>
-						</FieldSet>
+								</Field>
+							)}
+						/>
 
 						<FieldSet>
 							<FieldLegend>Address</FieldLegend>

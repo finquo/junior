@@ -83,8 +83,7 @@ export function MonitoringMetrics({ data }: { data: MetricsData }) {
 						<ItemTitle>
 							Lambda ({environment}) —{" "}
 							{(
-								summary.lambda.nextInvocations +
-								summary.lambda.eventInvocations
+								summary.lambda.nextInvocations + summary.lambda.eventInvocations
 							).toLocaleString()}{" "}
 							invocations
 						</ItemTitle>
@@ -114,7 +113,9 @@ export function MonitoringMetrics({ data }: { data: MetricsData }) {
 						</ItemDescription>
 					</ItemContent>
 					<Badge
-						variant={summary.db.avgCpuPercent > 80 ? "destructive" : "secondary"}
+						variant={
+							summary.db.avgCpuPercent > 80 ? "destructive" : "secondary"
+						}
 					>
 						{summary.db.avgConnections} conn
 					</Badge>

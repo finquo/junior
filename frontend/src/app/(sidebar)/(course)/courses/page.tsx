@@ -2,7 +2,6 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { type ColumnDef, createColumnHelper } from "@tanstack/react-table";
-import { langFlag, langName } from "language-emoji";
 import {
 	ArrowUpRightIcon,
 	MoreHorizontalIcon,
@@ -11,13 +10,9 @@ import {
 	ScanEyeIcon,
 } from "lucide-react";
 import Link from "next/link";
-import {
-	Countries,
-	type CountryCodes,
-	getCountryCurrencySymbol,
-	getCountryName,
-} from "utils";
+import { formatLocaleLabel, formatMoney, getCurrencyName } from "utils";
 import { CopyButton } from "@/components/copy";
+import { PriceBadges } from "@/components/custom/price-fields";
 import { DataTable } from "@/components/data-table/data-table";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar";
@@ -66,8 +61,8 @@ import type { DataTableFeatures } from "@/lib/data-table-features";
 
 type CourseRecord = API_Returns["core"]["course"]["list"][number];
 
-function formatPrice(code: CountryCodes, amount: number) {
-	return `${getCountryCurrencySymbol(code)}${amount.toLocaleString()}`;
+function formatPrice(code: string, amount: number) {
+	return formatMoney(amount, code);
 }
 
 function CourseDrawer({ course }: { course: CourseRecord }) {
@@ -86,9 +81,7 @@ function CourseDrawer({ course }: { course: CourseRecord }) {
 						</TableRow>
 						<TableRow>
 							<TableCell className="font-medium">Language</TableCell>
-							<TableCell>
-								{langFlag(course.language)} {langName(course.language)}
-							</TableCell>
+							<TableCell>{formatLocaleLabel(course.language)}</TableCell>
 						</TableRow>
 						<TableRow>
 							<TableCell className="font-medium">Modules</TableCell>
@@ -101,11 +94,9 @@ function CourseDrawer({ course }: { course: CourseRecord }) {
 						{Object.entries(course.price ?? {}).map(([code, amount]) => (
 							<TableRow key={code}>
 								<TableCell className="font-medium">
-									{getCountryName(code)}
+									{getCurrencyName(code)}
 								</TableCell>
-								<TableCell>
-									{formatPrice(code as CountryCodes, amount)}
-								</TableCell>
+								<TableCell>{formatPrice(code, amount ?? 0)}</TableCell>
 							</TableRow>
 						))}
 					</TableBody>
@@ -169,17 +160,6 @@ function CourseActions({ course }: { course: CourseRecord }) {
 
 const columnHelper = createColumnHelper<DataTableFeatures, CourseRecord>();
 
-const priceColumns = (Object.keys(Countries) as CountryCodes[]).map((code) =>
-	columnHelper.accessor((row) => row.price[code], {
-		id: `price-${code}`,
-		header: ({ column }) => (
-			<DataTableColumnHeader column={column} label={`Price (${code})`} />
-		),
-		enableSorting: true,
-		cell: ({ getValue }) => formatPrice(code, getValue() ?? 0),
-	}),
-);
-
 const columns: ColumnDef<DataTableFeatures, CourseRecord>[] =
 	columnHelper.columns([
 		columnHelper.accessor("name", {
@@ -235,11 +215,7 @@ const columns: ColumnDef<DataTableFeatures, CourseRecord>[] =
 			cell: ({ getValue }) => {
 				const language = getValue();
 				if (!language) return null;
-				return (
-					<Badge variant="outline">
-						{langFlag(language)} {langName(language)}
-					</Badge>
-				);
+				return <Badge variant="outline">{formatLocaleLabel(language)}</Badge>;
 			},
 		}),
 		columnHelper.accessor("moduleCount", {
@@ -260,7 +236,11 @@ const columns: ColumnDef<DataTableFeatures, CourseRecord>[] =
 			meta: { label: "Videos", variant: "number", unit: "videos" },
 			cell: ({ getValue }) => <Badge>{getValue()}</Badge>,
 		}),
-		...priceColumns,
+		columnHelper.display({
+			id: "prices",
+			header: "Prices",
+			cell: ({ row }) => <PriceBadges price={row.original.price} />,
+		}),
 		columnHelper.display({
 			id: "actions",
 			header: "Actions",

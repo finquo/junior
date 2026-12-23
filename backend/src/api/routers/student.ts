@@ -10,6 +10,7 @@ import {
 	isNull,
 	sql,
 } from "drizzle-orm";
+import { getCountryCurrency } from "utils";
 import z from "zod";
 import { getUtcDay, pointActions } from "@/config/gamification";
 import { projectLessonSchedule } from "@/config/program";
@@ -520,13 +521,17 @@ export const studentRouter = {
 		]);
 
 		const owned = new Set(enrollments.map((e) => e.courseId));
-		const country = context.data?.country;
+		const currency =
+			context.data?.currency ??
+			(context.data?.country
+				? getCountryCurrency(context.data.country)
+				: undefined);
 
 		return allCourses
 			.filter((row) => !owned.has(row.id))
 			.filter((row) =>
-				country
-					? (row.price[country] ?? 0) > 0
+				currency
+					? (row.price[currency] ?? 0) > 0
 					: Object.values(row.price).some((p) => (p ?? 0) > 0),
 			)
 			.map((row) => ({

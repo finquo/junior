@@ -1,7 +1,6 @@
 "use client";
 
 import { type Availability, dayKeys } from "backend/config";
-import { langFlag, langName } from "language-emoji";
 import {
 	ArrowUpRightIcon,
 	BriefcaseIcon,
@@ -16,7 +15,7 @@ import {
 	VideoIcon,
 } from "lucide-react";
 import Link from "next/link";
-import type { LanguageCodes } from "utils";
+import { formatLocaleLabel, type LocaleCode } from "utils";
 import { BadgeGroup } from "@/components/custom/badge-group";
 import { ProfileTable } from "@/components/custom/profile-table";
 import { PhoneNumberBadge } from "@/components/phone-badge";
@@ -251,9 +250,9 @@ export function TeacherProfile({ data }: { data: TeacherData }) {
 										<ItemActions>
 											{languages.length > 0 ? (
 												<BadgeGroup>
-													{languages.map((code: LanguageCodes) => (
+													{languages.map((code: LocaleCode) => (
 														<Badge key={code} variant="secondary">
-															{langFlag(code)} {langName(code)}
+															{formatLocaleLabel(code)}
 														</Badge>
 													))}
 												</BadgeGroup>

@@ -6,9 +6,10 @@ import { experienceZod } from "backend/config";
 import { PlusIcon, Trash2Icon } from "lucide-react";
 import { useEffect } from "react";
 import { sileo as toast } from "sileo";
-import { type LanguageCodes, LanguageCodeZod, Languages } from "utils";
+import { LocaleZod } from "utils";
 import { z } from "zod";
 import EditProfile from "@/app/(center)/user/edit/page";
+import { LocaleMultiCombobox } from "@/components/custom/code-combobox";
 import { Button } from "@/components/ui/button";
 import {
 	Card,
@@ -44,7 +45,7 @@ import { useAuth } from "@/hooks/auth";
 import { getUserData } from "@/hooks/user";
 
 const teacherFormSchema = z.object({
-	languages: LanguageCodeZod.array(),
+	languages: LocaleZod.array(),
 	experiences: experienceZod.array(),
 });
 
@@ -284,53 +285,20 @@ export default function () {
 								children={(field) => {
 									const isInvalid =
 										field.state.meta.isTouched && !field.state.meta.isValid;
-									const selectedLanguages = field.state.value ?? [];
-
-									const toggleLanguage = (
-										code: LanguageCodes,
-										checked: boolean,
-									) => {
-										if (checked) {
-											if (!selectedLanguages.includes(code)) {
-												field.handleChange([...selectedLanguages, code]);
-											}
-										} else {
-											field.handleChange(
-												selectedLanguages.filter((lang) => lang !== code),
-											);
-										}
-									};
-
 									return (
-										<FieldSet data-invalid={isInvalid}>
-											<FieldLegend>Languages Spoken</FieldLegend>
+										<Field data-invalid={isInvalid}>
+											<FieldLabel htmlFor={field.name}>
+												Languages Spoken
+											</FieldLabel>
+											<LocaleMultiCombobox
+												id={field.name}
+												value={field.state.value ?? []}
+												onValueChange={(next) => field.handleChange(next)}
+												disabled={isPending}
+											/>
 											<FieldDescription>
 												Select the languages you are comfortable teaching in.
 											</FieldDescription>
-
-											<FieldGroup data-slot="checkbox-group">
-												{(
-													Object.entries(Languages) as [LanguageCodes, string][]
-												).map(([code, label]) => {
-													const isChecked = selectedLanguages.includes(code);
-													return (
-														<Field key={code} orientation="horizontal">
-															<Checkbox
-																id={`lang-${code}`}
-																checked={isChecked}
-																onCheckedChange={(checked) =>
-																	toggleLanguage(code, !!checked)
-																}
-																disabled={isPending}
-															/>
-															<FieldLabel htmlFor={`lang-${code}`}>
-																{label}
-															</FieldLabel>
-														</Field>
-													);
-												})}
-											</FieldGroup>
-
 											{isInvalid && (
 												<FieldError
 													errors={field.state.meta.errors.map((err) =>
@@ -338,7 +306,7 @@ export default function () {
 													)}
 												/>
 											)}
-										</FieldSet>
+										</Field>
 									);
 								}}
 							/>

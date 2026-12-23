@@ -1,7 +1,6 @@
 "use client";
 
 import { format } from "date-fns";
-import { langFlag, langName } from "language-emoji";
 import {
 	ArrowUpRightIcon,
 	BookOpenIcon,
@@ -10,7 +9,7 @@ import {
 	VideoIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { formatTimeString } from "utils";
+import { formatLocaleLabel, formatTimeString } from "utils";
 import { CopyButton } from "@/components/copy";
 import { BadgeGroup } from "@/components/custom/badge-group";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -86,7 +85,7 @@ export function SlotDetails({
 				<BadgeGroup>
 					{slot.lesson?.language && (
 						<Badge variant="secondary" className="text-xs">
-							{langFlag(slot.lesson.language)} {langName(slot.lesson.language)}
+							{formatLocaleLabel(slot.lesson.language)}
 						</Badge>
 					)}
 					{slot.lesson?.period && (

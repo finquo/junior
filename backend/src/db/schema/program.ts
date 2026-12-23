@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { index, jsonb, pgTable, text } from "drizzle-orm/pg-core";
-import type { CountryCodes } from "utils";
+import type { CurrencyCode } from "utils";
 import type { ProgramMaterial } from "@/config/program";
 import { createdAt, getId, updatedAt } from "../utils";
 
@@ -12,7 +12,7 @@ export const program = pgTable(
 		name: text().notNull(),
 		description: text(),
 		price: jsonb()
-			.$type<Partial<Record<CountryCodes, number>>>()
+			.$type<Partial<Record<CurrencyCode, number>>>()
 			.default({})
 			.notNull(),
 

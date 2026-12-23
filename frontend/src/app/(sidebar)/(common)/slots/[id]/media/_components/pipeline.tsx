@@ -676,10 +676,7 @@ export function MediaPipeline({
 	);
 	const transcribeFailedApi = useMutation(
 		api.media.transcribeAudioChunks.mutationOptions({
-			onSuccess: handleSuccess(
-				"transcribeChunks",
-				"Failed chunks transcribed",
-			),
+			onSuccess: handleSuccess("transcribeChunks", "Failed chunks transcribed"),
 			onError: handleError("transcribeChunks"),
 		}),
 	);
@@ -963,7 +960,9 @@ export function MediaPipeline({
 												? `${transcribedChunks.length} of ${media.chunks.length} transcribed.`
 												: "Waiting for the chunks."
 										}
-										error={errors.transcribeChunks || errors.transcribeChunksLambda}
+										error={
+											errors.transcribeChunks || errors.transcribeChunksLambda
+										}
 										children={
 											transcriptPaths.length > 0 && (
 												<FileScroll count={transcriptPaths.length}>
@@ -1094,7 +1093,9 @@ export function MediaPipeline({
 												? "summary/chunks.json is ready."
 												: "No summary from the chunk transcriptions."
 										}
-										error={errors.summarizeChunks || errors.summarizeChunksLambda}
+										error={
+											errors.summarizeChunks || errors.summarizeChunksLambda
+										}
 										actions={
 											<>
 												{media.chunkSummary && (
@@ -1110,9 +1111,11 @@ export function MediaPipeline({
 													</Button>
 												)}
 												<RetryAction
-													api={api.media.lambda.summarizeChunks.mutationOptions({
-														onError: handleError("summarizeChunksLambda"),
-													})}
+													api={api.media.lambda.summarizeChunks.mutationOptions(
+														{
+															onError: handleError("summarizeChunksLambda"),
+														},
+													)}
 													input={{ id, index }}
 													disabled={!chunksTranscribed}
 													label={

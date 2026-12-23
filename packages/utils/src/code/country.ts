@@ -1,66 +1,45 @@
+export {
+	countries,
+	countryCodes,
+	getCountry,
+	isCountryCode,
+	searchCountries,
+} from "world-codes/countries";
+export type { Country, CountryCode } from "world-codes/type";
+
+import { countries, countryCodes, getCountry } from "world-codes/countries";
+import type { CountryCode } from "world-codes/type";
 import z from "zod";
-import { type CurrencyCodes, getCurrencySymbol } from "./currency";
 
-/** ISO 3166-1 Alpha-2 */
-export const Countries = {
-	IN: "India",
-	// US: "United States of America",
-};
+export const CountryZod: z.ZodType<CountryCode, CountryCode> = z.lazy(() =>
+	z.enum(countryCodes as [CountryCode, ...CountryCode[]]),
+);
 
-export const CountryZod = z.enum(Object.keys(Countries));
+/** Human-readable country name for an ISO 3166-1 code. */
+export const getCountryName = (code: string) => getCountry(code)?.name ?? code;
 
-export type CountryCodes = keyof typeof Countries;
+/** Flag emoji for an ISO 3166-1 code. */
+export const getCountryFlag = (code: string) => getCountry(code)?.flag ?? "";
 
-/** ISO 4217 currency used in each country. */
-export const CountryCurrencies: Record<CountryCodes, CurrencyCodes> = {
-	IN: "INR",
-	// US: "USD",
-};
-
-/** Human-readable country name for a country code. */
-export const getCountryName = (code: string) =>
-	(Countries as Record<string, string | undefined>)[code] ?? code;
-
-/** ISO 4217 currency code used in a country. */
+/** Primary ISO 4217 currency code used in a country. */
 export const getCountryCurrency = (code: string) =>
-	(CountryCurrencies as Record<string, CurrencyCodes | undefined>)[code];
-
-/** Currency symbol used in a country. */
-export const getCountryCurrencySymbol = (code: string) => {
-	const currency = getCountryCurrency(code);
-	return currency ? getCurrencySymbol(currency) : code;
-};
+	getCountry(code)?.currencies[0];
 
 /**
- * Resolve a free-text country (e.g. `student.address.country`) to a
- * `CountryCodes` key by matching either the code or the country name.
+ * Resolve a free-text country (alpha-2, alpha-3, numeric, or English name)
+ * to a `CountryCode`.
  */
 export const resolveCountryCode = (
 	country?: string | null,
-): CountryCodes | undefined => {
+): CountryCode | undefined => {
 	if (!country) return undefined;
 
-	const value = country.trim().toLowerCase();
-	const match = (Object.entries(Countries) as [CountryCodes, string][]).find(
-		([code, name]) =>
-			code.toLowerCase() === value || name.toLowerCase() === value,
-	);
+	const value = country.trim();
+	if (!value) return undefined;
 
-	return match?.[0];
-};
+	const direct = getCountry(value);
+	if (direct) return direct.code;
 
-/**
- * Default fee for a program, taken from the price of the given country.
- * Falls back to the first available price when the country cannot be resolved.
- */
-export const resolveDefaultAmount = (
-	price: Partial<Record<CountryCodes, number>>,
-	country?: string | null,
-) => {
-	const code = resolveCountryCode(country);
-
-	if (code && price[code] !== undefined) return price[code];
-
-	const [first] = Object.values(price);
-	return first ?? 0;
+	const lower = value.toLowerCase();
+	return countries.find((c) => c.name.toLowerCase() === lower)?.code;
 };

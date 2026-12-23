@@ -2,7 +2,7 @@
 
 import { useMutation } from "@tanstack/react-query";
 import { sileo as toast } from "sileo";
-import type { CurrencyCodes } from "utils";
+import type { CurrencyCode } from "utils";
 import { api, refetchAPIs } from "@/hooks/api";
 import { LoadQuery } from "@/hooks/load";
 import { AssignedCourses } from "./assigned-courses";
@@ -15,7 +15,7 @@ export function StudentCourses({
 }: {
 	studentId: string;
 	studentCountry?: string | null;
-	studentCurrency?: CurrencyCodes | null;
+	studentCurrency?: CurrencyCode | null;
 }) {
 	const remove = useMutation(
 		api.core.student.removeCourse.mutationOptions({

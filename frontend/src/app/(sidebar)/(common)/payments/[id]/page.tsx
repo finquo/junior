@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { PaymentMethodLabels } from "backend/config";
 import { format } from "date-fns";
 import {
 	ArrowLeftIcon,
@@ -14,7 +15,6 @@ import {
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { sileo as toast } from "sileo";
-import { PaymentMethodLabels } from "backend/config";
 import { getCurrencySymbol, getRelateTime } from "utils";
 import { CopyButton } from "@/components/copy";
 import Loader from "@/components/loader";

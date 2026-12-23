@@ -4,7 +4,11 @@ import { useForm } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
 import { GraduationCapIcon, Trash2Icon } from "lucide-react";
 import { sileo as toast } from "sileo";
-import { type CountryCodes, CountryCurrencies, formatDateTime } from "utils";
+import {
+	formatDateTime,
+	getCountryCurrency,
+	resolveDefaultAmount,
+} from "utils";
 import { z } from "zod";
 import { ProgramLink } from "@/components/program";
 import {
@@ -218,22 +222,15 @@ export function StudentProgram({ student }: { student: StudentData }) {
 										value={field.state.value}
 										onValueChange={field.handleChange}
 										onSelect={(program) => {
-											const currencyCountry = (
-												Object.entries(CountryCurrencies) as [
-													CountryCodes,
-													typeof student.currency,
-												][]
-											).find(
-												([, currency]) => currency === student.currency,
-											)?.[0];
-											const currencyPrice = currencyCountry
-												? program.price?.[currencyCountry]
-												: undefined;
-											const countryPrice = student.country
-												? program.price?.[student.country]
-												: undefined;
-											const price =
-												currencyPrice ?? countryPrice ?? program.price?.IN;
+											const studentCurrency =
+												student.currency ??
+												(student.country
+													? getCountryCurrency(student.country)
+													: undefined);
+											const price = resolveDefaultAmount(
+												program.price,
+												studentCurrency,
+											);
 											if (price !== undefined) {
 												form.setFieldValue("amount", price);
 												form.setFieldValue("remaining", price);

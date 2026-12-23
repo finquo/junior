@@ -70,8 +70,7 @@ export function AssignedCourses({
 										<ItemTitle>{course.name}</ItemTitle>
 										<ItemDescription>
 											{symbol}
-											{course.remaining.toLocaleString()} remaining of{" "}
-											{symbol}
+											{course.remaining.toLocaleString()} remaining of {symbol}
 											{course.amount.toLocaleString()} ·{" "}
 											{course.expiresAt
 												? formatDate(course.expiresAt, {

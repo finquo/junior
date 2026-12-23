@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { Countries, Currencies, Languages, PhoneNumberZod } from "utils";
+import { PhoneNumberZod } from "utils";
 import z from "zod";
 import { schema } from "@/db";
 import { createProfileImageUploadURL, hasProfileImage } from "@/profile/bucket";
@@ -143,7 +143,4 @@ export const commonRouter = {
 
 		return { image };
 	}),
-	getLanguages: publicProcedure.handler(() => Languages),
-	getCountries: publicProcedure.handler(() => Countries),
-	getCurrencies: publicProcedure.handler(() => Currencies),
 };

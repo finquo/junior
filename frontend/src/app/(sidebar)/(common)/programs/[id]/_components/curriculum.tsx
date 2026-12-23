@@ -1,11 +1,10 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
-import { langFlag, langName } from "language-emoji";
 import { BookOpenIcon, GripIcon } from "lucide-react";
 import { useState } from "react";
 import { sileo as toast } from "sileo";
-import { formatTimeString } from "utils";
+import { formatLocaleLabel, formatTimeString } from "utils";
 import {
 	Sortable,
 	SortableItem,
@@ -101,7 +100,7 @@ export function ProgramCurriculum({
 									</ItemContent>
 									<ItemContent>
 										<Badge variant="secondary">
-											{langFlag(lesson.language)} {langName(lesson.language)}
+											{formatLocaleLabel(lesson.language)}
 										</Badge>
 									</ItemContent>
 									<ItemActions>

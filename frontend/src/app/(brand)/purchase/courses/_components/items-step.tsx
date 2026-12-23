@@ -1,7 +1,10 @@
 "use client";
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { DEFAULT_PURCHASE_EXPIRY_LABEL } from "backend/config";
+import {
+	AllowedCurrencies,
+	DEFAULT_PURCHASE_EXPIRY_LABEL,
+} from "backend/config";
 import {
 	Alert,
 	AlertAction,
@@ -26,15 +29,9 @@ import {
 	ItemGroup,
 	ItemTitle,
 } from "design/brand/ui/item";
-import { langFlag } from "language-emoji";
 import { AlertTriangleIcon, GiftIcon, PlusIcon } from "lucide-react";
 import { parseAsString, useQueryState } from "nuqs";
-import {
-	Countries,
-	formatMoney,
-	getLanguageName,
-	resolveCountryCode,
-} from "utils";
+import { formatLocaleLabel, formatMoney } from "utils";
 import { api } from "@/hooks/api";
 import type { API_Returns } from "@/lib/api";
 import { LoadQuery } from "../../../_components/load-query";
@@ -104,20 +101,22 @@ function Cart({ quote }: { quote: Quote }) {
 }
 
 function MoreCourses() {
-	const [countryParam] = useQueryState(
-		"country",
+	const [currencyParam] = useQueryState(
+		"currency",
 		parseAsString.withDefault(""),
 	);
 	const [ids, setIds] = useQueryState("ids", idsParser);
-	const country = resolveCountryCode(countryParam);
+	const currency = AllowedCurrencies.find(
+		(code) => code === currencyParam.toUpperCase(),
+	);
 	const { data: quote } = useQuery({
 		...api.course.quote.queryOptions({
-			input: { ids, country: country ?? "IN" },
+			input: { ids, currency: currency ?? AllowedCurrencies[0] },
 		}),
-		enabled: !!country && ids.length > 0,
+		enabled: !!currency && ids.length > 0,
 	});
 
-	if (!country) return null;
+	if (!currency) return null;
 
 	const quoteIds =
 		ids.length > 0 ? (quote?.items.map((item) => item.courseId) ?? []) : [];
@@ -126,7 +125,7 @@ function MoreCourses() {
 	return (
 		<LoadQuery
 			label="Courses"
-			api={api.course.list.queryOptions({ input: { country } })}
+			api={api.course.list.queryOptions({ input: { currency } })}
 			skeleton={{ className: "h-16 w-full", count: 2 }}
 			empty={() => (
 				<ItemDescription>No other courses available.</ItemDescription>
@@ -163,7 +162,7 @@ function MoreCourses() {
 								<ItemDescription>{course.description}</ItemDescription>
 							)}
 							<ItemDescription>
-								{langFlag(course.language)} {getLanguageName(course.language)}
+								{formatLocaleLabel(course.language)}
 							</ItemDescription>
 						</ItemContent>
 						<ItemActions>
@@ -184,18 +183,20 @@ function MoreCourses() {
 }
 
 export function ItemsStep() {
-	const [countryParam] = useQueryState(
-		"country",
+	const [currencyParam] = useQueryState(
+		"currency",
 		parseAsString.withDefault(""),
 	);
 	const [ids] = useQueryState("ids", idsParser);
 	const [, setStep] = useQueryState("step", stepParser);
-	const country = resolveCountryCode(countryParam);
+	const currency = AllowedCurrencies.find(
+		(code) => code === currencyParam.toUpperCase(),
+	);
 
-	if (!country) return null;
+	if (!currency) return null;
 
 	const hasIds = ids.length > 0;
-	const hasMultipleCurrencies = Object.keys(Countries).length > 1;
+	const hasMultipleCurrencies = AllowedCurrencies.length > 1;
 
 	return (
 		<div className="space-y-4">
@@ -203,7 +204,7 @@ export function ItemsStep() {
 				<LoadQuery
 					label="Offers"
 					api={{
-						...api.course.quote.queryOptions({ input: { ids, country } }),
+						...api.course.quote.queryOptions({ input: { ids, currency } }),
 						placeholderData: keepPreviousData,
 					}}
 					pending={null}
@@ -258,7 +259,7 @@ export function ItemsStep() {
 						<LoadQuery
 							label="Cart"
 							api={{
-								...api.course.quote.queryOptions({ input: { ids, country } }),
+								...api.course.quote.queryOptions({ input: { ids, currency } }),
 								placeholderData: keepPreviousData,
 							}}
 							skeleton={{ className: "h-20 w-full", count: ids.length }}
@@ -306,7 +307,7 @@ export function ItemsStep() {
 				<LoadQuery
 					label="Complimentary notice"
 					api={{
-						...api.course.quote.queryOptions({ input: { ids, country } }),
+						...api.course.quote.queryOptions({ input: { ids, currency } }),
 						placeholderData: keepPreviousData,
 					}}
 					pending={null}

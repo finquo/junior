@@ -14,11 +14,7 @@ import {
 	UserRoundIcon,
 } from "lucide-react";
 import Link from "next/link";
-import {
-	type CountryCodes,
-	getCountryCurrencySymbol,
-	getCountryName,
-} from "utils";
+import { formatMoney, getCurrencyName } from "utils";
 import { CopyButton } from "@/components/copy";
 import { BadgeGroup } from "@/components/custom/badge-group";
 import {
@@ -72,8 +68,8 @@ type ProgramData = NonNullable<API_Returns["core"]["program"]["get"]>;
 type ProgramStudent = API_Returns["core"]["program"]["students"][number];
 type ProgramLesson = API_Returns["core"]["program"]["lessons"][number];
 
-function formatPrice(code: CountryCodes, amount: number) {
-	return `${getCountryCurrencySymbol(code)}${amount.toLocaleString()}`;
+function formatPrice(code: string, amount: number) {
+	return formatMoney(amount, code);
 }
 
 function StudentItem({ student }: { student: ProgramStudent }) {
@@ -283,9 +279,9 @@ export function ProgramProfile({
 												<CircleDollarSignIcon />
 											</ItemMedia>
 											<ItemContent>
-												<ItemTitle>{getCountryName(code)}</ItemTitle>
+												<ItemTitle>{getCurrencyName(code)}</ItemTitle>
 												<ItemDescription>
-													{formatPrice(code as CountryCodes, amount)}
+													{formatPrice(code, amount ?? 0)}
 												</ItemDescription>
 											</ItemContent>
 											<ItemActions>

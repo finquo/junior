@@ -1,5 +1,5 @@
 import { and, desc, eq, sql } from "drizzle-orm";
-import { CurrencyZod, resolveDefaultAmount } from "utils";
+import { CurrencyZod, getCountryCurrency, resolveDefaultAmount } from "utils";
 import z from "zod";
 import { getAPI, getError, getRolesProcedure, tryAPI } from "@/api/procedure";
 import { generateDefaultPassword } from "@/auth/config";
@@ -437,7 +437,8 @@ export const studentRouter = {
 					where: { id: input.id },
 					columns: {
 						id: true,
-						address: true,
+						currency: true,
+						country: true,
 					},
 				}),
 			);
@@ -453,9 +454,11 @@ export const studentRouter = {
 
 			if (!program) throw getError("NOT_FOUND", "Program not found");
 
+			const studentCurrency =
+				student.currency ??
+				(student.country ? getCountryCurrency(student.country) : undefined);
 			const amount =
-				input.amount ??
-				resolveDefaultAmount(program.price, student.address?.country);
+				input.amount ?? resolveDefaultAmount(program.price, studentCurrency);
 			const remaining = input.remaining ?? amount;
 
 			return await tryAPI(

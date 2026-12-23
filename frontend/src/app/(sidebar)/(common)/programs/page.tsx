@@ -11,13 +11,9 @@ import {
 	ScanEyeIcon,
 } from "lucide-react";
 import Link from "next/link";
-import {
-	Countries,
-	type CountryCodes,
-	getCountryCurrencySymbol,
-	getCountryName,
-} from "utils";
+import { formatMoney, getCurrencyName } from "utils";
 import { CopyButton } from "@/components/copy";
+import { PriceBadges } from "@/components/custom/price-fields";
 import { DataTable } from "@/components/data-table/data-table";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar";
@@ -65,8 +61,8 @@ import type { DataTableFeatures } from "@/lib/data-table-features";
 
 type ProgramRecord = API_Returns["core"]["program"]["list"][number];
 
-function formatPrice(code: CountryCodes, amount: number) {
-	return `${getCountryCurrencySymbol(code)}${amount.toLocaleString()}`;
+function formatPrice(code: string, amount: number) {
+	return formatMoney(amount, code);
 }
 
 function ProgramDrawer({ program }: { program: ProgramRecord }) {
@@ -90,11 +86,9 @@ function ProgramDrawer({ program }: { program: ProgramRecord }) {
 						{Object.entries(program.price).map(([code, amount]) => (
 							<TableRow key={code}>
 								<TableCell className="font-medium">
-									{getCountryName(code)}
+									{getCurrencyName(code)}
 								</TableCell>
-								<TableCell>
-									{formatPrice(code as CountryCodes, amount)}
-								</TableCell>
+								<TableCell>{formatPrice(code, amount ?? 0)}</TableCell>
 							</TableRow>
 						))}
 					</TableBody>
@@ -165,17 +159,6 @@ function ProgramActions({ program }: { program: ProgramRecord }) {
 
 const columnHelper = createColumnHelper<DataTableFeatures, ProgramRecord>();
 
-const priceColumns = (Object.keys(Countries) as CountryCodes[]).map((code) =>
-	columnHelper.accessor((row) => row.price[code], {
-		id: `price-${code}`,
-		header: ({ column }) => (
-			<DataTableColumnHeader column={column} label={`Price (${code})`} />
-		),
-		enableSorting: true,
-		cell: ({ getValue }) => formatPrice(code, getValue() ?? 0),
-	}),
-);
-
 const columns: ColumnDef<DataTableFeatures, ProgramRecord>[] =
 	columnHelper.columns([
 		columnHelper.accessor("name", {
@@ -244,7 +227,11 @@ const columns: ColumnDef<DataTableFeatures, ProgramRecord>[] =
 				cell: ({ getValue }) => getValue(),
 			},
 		),
-		...priceColumns,
+		columnHelper.display({
+			id: "prices",
+			header: "Prices",
+			cell: ({ row }) => <PriceBadges price={row.original.price} />,
+		}),
 		columnHelper.display({
 			id: "actions",
 			header: "Actions",

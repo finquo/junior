@@ -1,10 +1,5 @@
 import { createSchemaFactory } from "drizzle-orm/zod";
-import {
-	CountryZod,
-	CurrencyZod,
-	LanguageCodeZod,
-	PhoneNumberZod,
-} from "utils";
+import { CountryZod, CurrencyZod, LocaleZod, PhoneNumberZod } from "utils";
 import z, { type ZodObject, type ZodRawShape, type ZodString } from "zod";
 import { roleEnumZod } from "@/auth/permissions";
 import {
@@ -44,21 +39,21 @@ export const UpdateUserSchema = createUpdateSchema(schema.user).safeExtend({
 export const InsertTeacherSchema = createInsertSchema(
 	schema.teacher,
 ).safeExtend({
-	languages: LanguageCodeZod.array().optional(),
+	languages: LocaleZod.array().optional(),
 	availability: availabilityZod.nullable().optional(),
 	experiences: experienceZod.array().optional(),
 });
 export const SelectTeacherSchema = createSelectSchema(
 	schema.teacher,
 ).safeExtend({
-	languages: LanguageCodeZod.array(),
+	languages: LocaleZod.array(),
 	availability: availabilityZod.nullable(),
 	experiences: experienceZod.array(),
 });
 export const UpdateTeacherSchema = createUpdateSchema(
 	schema.teacher,
 ).safeExtend({
-	languages: LanguageCodeZod.array().optional(),
+	languages: LocaleZod.array().optional(),
 	availability: availabilityZod.optional(),
 	experiences: experienceZod.array().optional(),
 });
@@ -68,7 +63,7 @@ export const InsertStudentSchema = createInsertSchema(
 	schema.student,
 ).safeExtend({
 	schooling: schoolingZod.optional(),
-	languages: LanguageCodeZod.array().optional(),
+	languages: LocaleZod.array().optional(),
 	program: z.string().nullable().optional(),
 	notes: noteZod.array().optional(),
 	address: addressZod.nullable().optional(),
@@ -81,7 +76,7 @@ export const SelectStudentSchema = createSelectSchema(
 	schema.student,
 ).safeExtend({
 	schooling: schoolingZod.nullable(),
-	languages: LanguageCodeZod.array(),
+	languages: LocaleZod.array(),
 	program: z.string().nullable(),
 	notes: noteZod.array(),
 	address: addressZod.nullable(),
@@ -94,7 +89,7 @@ export const UpdateStudentSchema = createUpdateSchema(
 	schema.student,
 ).safeExtend({
 	schooling: schoolingZod.nullable().optional(),
-	languages: LanguageCodeZod.array().optional(),
+	languages: LocaleZod.array().optional(),
 	program: z.string().nullable().optional(),
 	notes: noteZod.array().optional(),
 	address: addressZod.nullable().optional(),
@@ -105,7 +100,7 @@ export const UpdateStudentSchema = createUpdateSchema(
 });
 
 // Program
-const priceZod = z.record(z.string(), z.number());
+const priceZod = z.partialRecord(CurrencyZod, z.number());
 export const SelectProgramSchema = createSelectSchema(
 	schema.program,
 ).safeExtend({
@@ -123,9 +118,9 @@ export const UpdateProgramSchema = createUpdateSchema(
 });
 
 // Course
-const complimentaryZod = z.partialRecord(LanguageCodeZod, z.string());
+const complimentaryZod = z.partialRecord(LocaleZod, z.string());
 export const SelectCourseSchema = createSelectSchema(schema.course).safeExtend({
-	language: LanguageCodeZod,
+	language: LocaleZod,
 	price: priceZod,
 	anchorPrice: priceZod,
 	complimentary: complimentaryZod,
@@ -133,7 +128,7 @@ export const SelectCourseSchema = createSelectSchema(schema.course).safeExtend({
 	modules: z.string().array(),
 });
 export const InsertCourseSchema = createInsertSchema(schema.course).safeExtend({
-	language: LanguageCodeZod,
+	language: LocaleZod,
 	price: priceZod,
 	anchorPrice: priceZod.optional(),
 	complimentary: complimentaryZod.optional(),
@@ -141,7 +136,7 @@ export const InsertCourseSchema = createInsertSchema(schema.course).safeExtend({
 	modules: z.string().array().optional(),
 });
 export const UpdateCourseSchema = createUpdateSchema(schema.course).safeExtend({
-	language: LanguageCodeZod.optional(),
+	language: LocaleZod.optional(),
 	price: priceZod.optional(),
 	anchorPrice: priceZod.optional(),
 	complimentary: complimentaryZod.optional(),
@@ -201,7 +196,7 @@ export const UpdateSlotSchema = createUpdateSchema(schema.slot).omit({
 export const SelectLessonSchema = createSelectSchema(schema.lesson)
 	.omit({ period: true })
 	.safeExtend({
-		language: LanguageCodeZod,
+		language: LocaleZod,
 		quiz: quizZod.array(),
 		report: lessonReportSchema.nullable(),
 		period: intervalHourZod,
@@ -209,7 +204,7 @@ export const SelectLessonSchema = createSelectSchema(schema.lesson)
 export const InsertLessonSchema = createInsertSchema(schema.lesson)
 	.omit({ period: true })
 	.safeExtend({
-		language: LanguageCodeZod,
+		language: LocaleZod,
 		quiz: quizZod.array().optional(),
 		report: lessonReportSchema.nullable().optional(),
 		period: intervalHourZod.optional(),
@@ -217,7 +212,7 @@ export const InsertLessonSchema = createInsertSchema(schema.lesson)
 export const UpdateLessonSchema = createUpdateSchema(schema.lesson)
 	.omit({ period: true })
 	.safeExtend({
-		language: LanguageCodeZod.optional(),
+		language: LocaleZod.optional(),
 		quiz: quizZod.array().optional(),
 		report: lessonReportSchema.nullable().optional(),
 		period: intervalHourZod.optional(),

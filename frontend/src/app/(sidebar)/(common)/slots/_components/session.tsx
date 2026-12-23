@@ -1,6 +1,5 @@
 "use client";
 
-import { langFlag, langName } from "language-emoji";
 import {
 	ArrowUpRightIcon,
 	AudioLinesIcon,
@@ -19,7 +18,7 @@ import {
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { sileo as toast } from "sileo";
-import { getDurationFromInterval } from "utils";
+import { formatLocaleLabel, getDurationFromInterval } from "utils";
 import { BadgeGroup } from "@/components/custom/badge-group";
 import {
 	Timeline,
@@ -468,7 +467,7 @@ export function SessionProfile({ data }: { data: SlotData }) {
 											</ItemDescription>
 										</ItemContent>
 										<Badge variant="secondary">
-											{langFlag(lesson.language)} {langName(lesson.language)}
+											{formatLocaleLabel(lesson.language)}
 										</Badge>
 									</Item>
 									<DetailRow

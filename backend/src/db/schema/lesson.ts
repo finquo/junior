@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { index, interval, jsonb, pgTable, text } from "drizzle-orm/pg-core";
-import type { LanguageCodes } from "utils";
+import type { LocaleCode } from "utils";
 import type { Anwser, Quiz } from "@/config/quiz";
 import type { LessonReport } from "@/config/summary";
 import { createdAt, generateId, getId, updatedAt } from "../utils";
@@ -15,7 +15,7 @@ export const lesson = pgTable(
 
 		name: text().notNull(),
 		description: text(),
-		language: text().$type<LanguageCodes>().notNull(),
+		language: text().$type<LocaleCode>().notNull(),
 		program: getId().references(() => program.id, { onDelete: "cascade" }),
 
 		quiz: jsonb().$type<Quiz[]>(),

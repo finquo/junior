@@ -7,8 +7,9 @@ import Link from "next/link";
 import { useQueryState } from "nuqs";
 import { useEffect } from "react";
 import { sileo as toast } from "sileo";
-import { type LanguageCodes, LanguageCodeZod, Languages } from "utils";
+import { type LocaleCode, LocaleZod } from "utils";
 import { z } from "zod";
+import { LocaleCombobox } from "@/components/custom/code-combobox";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import {
@@ -32,13 +33,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { api, queryClient } from "@/hooks/api";
 import type { GetFormZod } from "@/lib/utils";
 
-const languageOptions = Object.entries(Languages);
 const period = [30, 60, 120, 180];
 
 const createLessonSchema = z.object({
 	name: z.string().trim().min(1, "Lesson name is required"),
 	description: z.string().optional(),
-	language: LanguageCodeZod,
+	language: LocaleZod,
 	program: z.string().min(1, "Program is required"),
 	period: z.number(),
 });
@@ -66,7 +66,7 @@ export function CreateLessonForm() {
 		defaultValues: {
 			name: "",
 			description: "",
-			language: "en-IN" as LanguageCodes,
+			language: "en-IN" as LocaleCode,
 			program: "",
 			period: 60,
 		} as z.infer<typeof createLessonSchema>,
@@ -99,7 +99,7 @@ export function CreateLessonForm() {
 		form.reset({
 			name: "",
 			description: "",
-			language: "en-IN" as LanguageCodes,
+			language: "en-IN" as LocaleCode,
 			program: defaultProgram?.id ?? "",
 			period: 60,
 		});
@@ -185,30 +185,12 @@ export function CreateLessonForm() {
 						return (
 							<Field data-invalid={isInvalid}>
 								<FieldLabel htmlFor={field.name}>Language</FieldLabel>
-								<Select
-									items={Languages}
+								<LocaleCombobox
+									id={field.name}
 									value={field.state.value}
 									disabled={isPending}
-									onValueChange={(val) => {
-										if (val) field.handleChange(val as LanguageCodes);
-									}}
-								>
-									<SelectTrigger
-										id={field.name}
-										className="w-full min-w-[200px]"
-									>
-										<SelectValue placeholder="Select language" />
-									</SelectTrigger>
-									<SelectContent>
-										<SelectGroup>
-											{languageOptions.map(([value, label]) => (
-												<SelectItem key={value} value={value}>
-													{label}
-												</SelectItem>
-											))}
-										</SelectGroup>
-									</SelectContent>
-								</Select>
+									onValueChange={(val) => field.handleChange(val)}
+								/>
 								<FieldDescription>
 									Teaching language used for this lesson.
 								</FieldDescription>

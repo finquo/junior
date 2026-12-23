@@ -2,11 +2,10 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
-import { langFlag, langName } from "language-emoji";
 import { InfoIcon, PlusIcon } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { formatTimeString } from "utils";
+import { formatLocaleLabel, formatTimeString } from "utils";
 import { BadgeGroup } from "@/components/custom/badge-group";
 import { EventCalendar } from "@/components/reui/event-calendar/event-calendar";
 import { EventCalendarContent } from "@/components/reui/event-calendar/event-calendar-content";
@@ -147,8 +146,7 @@ export default function CalendarPage() {
 											<BadgeGroup>
 												{slot.lesson?.language && (
 													<Badge variant="secondary" className="text-xs">
-														{langFlag(slot.lesson.language)}{" "}
-														{langName(slot.lesson.language)}
+														{formatLocaleLabel(slot.lesson.language)}
 													</Badge>
 												)}
 												{slot.lesson?.period && (

@@ -10,7 +10,7 @@ import {
 	text,
 	timestamp,
 } from "drizzle-orm/pg-core";
-import type { CountryCodes, CurrencyCodes, LanguageCodes } from "utils";
+import type { CountryCode, CurrencyCode, LocaleCode } from "utils";
 import type { Address, Note, Schooling } from "@/config/profile";
 import type { StudentLessonReschedule } from "@/config/program";
 import {
@@ -44,10 +44,10 @@ export const student = pgTable(
 		grade: smallint(),
 		schooling: text().$type<Schooling>(),
 		country: char({ length: 2 })
-			.$type<CountryCodes>()
+			.$type<CountryCode>()
 			.$default(() => "IN"),
 		languages: text()
-			.$type<LanguageCodes>()
+			.$type<LocaleCode>()
 			.array()
 			.$default(() => []),
 
@@ -60,7 +60,7 @@ export const student = pgTable(
 			.notNull(),
 
 		currency: char({ length: 3 })
-			.$type<CurrencyCodes>()
+			.$type<CurrencyCode>()
 			.$default(() => "INR"),
 		onboarded: boolean().notNull().default(false),
 		paid: boolean().notNull(),

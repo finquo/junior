@@ -11,9 +11,9 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import {
-	Countries,
 	formatDateTime,
-	getLanguageName,
+	formatLocaleLabel,
+	getCountryName,
 	getRelateTime,
 } from "utils";
 import { DataTable } from "@/components/data-table/data-table";
@@ -257,7 +257,7 @@ const columns: ColumnDef<DataTableFeatures, StudentRecord>[] =
 			enableSorting: true,
 			cell: ({ getValue }) => {
 				const country = getValue();
-				return country ? Countries[country] : null;
+				return country ? getCountryName(country) : null;
 			},
 		}),
 		columnHelper.accessor("currency", {
@@ -274,7 +274,7 @@ const columns: ColumnDef<DataTableFeatures, StudentRecord>[] =
 			cell: ({ row }) => {
 				const langs = row.original.languages;
 				if (!langs?.length) return null;
-				return langs?.map((code) => getLanguageName(code)).join(", ");
+				return langs?.map((code) => formatLocaleLabel(code)).join(", ");
 			},
 		}),
 		columnHelper.display({

@@ -7,13 +7,8 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { sileo as toast } from "sileo";
-import {
-	Countries,
-	type CountryCodes,
-	getCountryCurrencySymbol,
-	getCountryName,
-} from "utils";
 import { z } from "zod";
+import { PriceFields } from "@/components/custom/price-fields";
 import Loader from "@/components/loader";
 import {
 	Frame,
@@ -32,16 +27,12 @@ import {
 	FieldError,
 	FieldGroup,
 	FieldLabel,
-	FieldLegend,
-	FieldSet,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { api, refetchAPIs } from "@/hooks/api";
 import type { GetFormZod } from "@/lib/utils";
-
-const countryCodes = Object.keys(Countries) as CountryCodes[];
 
 const editProgramSchema = z.object({
 	name: z.string().trim().min(1, "Program name is required"),
@@ -50,7 +41,7 @@ const editProgramSchema = z.object({
 		.record(z.string(), z.string())
 		.refine(
 			(price) => Object.values(price).some((amount) => amount.trim() !== ""),
-			{ message: "Enter a price for at least one country" },
+			{ message: "Enter a price for at least one currency" },
 		),
 });
 
@@ -84,7 +75,10 @@ function EditProgram({ programId }: { programId: string }) {
 			name: program?.name ?? "",
 			description: program?.description ?? "",
 			price: Object.fromEntries(
-				countryCodes.map((code) => [code, String(program?.price[code] ?? "")]),
+				Object.entries(program?.price ?? {}).map(([code, amount]) => [
+					code,
+					String(amount),
+				]),
 			),
 		} as z.infer<typeof editProgramSchema>,
 		validators: {
@@ -112,7 +106,10 @@ function EditProgram({ programId }: { programId: string }) {
 			name: program.name,
 			description: program.description ?? "",
 			price: Object.fromEntries(
-				countryCodes.map((code) => [code, String(program.price[code] ?? "")]),
+				Object.entries(program.price).map(([code, amount]) => [
+					code,
+					String(amount),
+				]),
 			),
 		} as z.infer<typeof editProgramSchema>);
 	}, [form, program]);
@@ -137,7 +134,7 @@ function EditProgram({ programId }: { programId: string }) {
 			<FrameHeader>
 				<FrameTitle>Edit Program</FrameTitle>
 				<FrameDescription>
-					Update the program details and regional pricing
+					Update the program details and currency pricing
 				</FrameDescription>
 				<FrameActions>
 					<Button asChild variant="outline">
@@ -213,46 +210,22 @@ function EditProgram({ programId }: { programId: string }) {
 							children={(field) => {
 								const isInvalid =
 									field.state.meta.isTouched && !field.state.meta.isValid;
-								const price = field.state.value;
 								return (
-									<FieldSet data-invalid={isInvalid}>
-										<FieldLegend>Regional Pricing</FieldLegend>
-										<FieldDescription>
-											Set the program price for at least one country.
-										</FieldDescription>
-										<FieldGroup>
-											{countryCodes.map((code) => (
-												<Field key={code}>
-													<FieldLabel htmlFor={`price-${code}`}>
-														{`${getCountryName(code)} (${getCountryCurrencySymbol(code)})`}
-													</FieldLabel>
-													<Input
-														id={`price-${code}`}
-														name={`price.${code}`}
-														type="number"
-														min={0}
-														placeholder="0"
-														value={price[code] ?? ""}
-														onBlur={field.handleBlur}
-														onChange={(e) =>
-															field.handleChange({
-																...price,
-																[code]: e.target.value,
-															})
-														}
-														disabled={isSaving}
-													/>
-												</Field>
-											))}
-										</FieldGroup>
-										{isInvalid && (
-											<FieldError
-												errors={field.state.meta.errors.map((err) =>
-													typeof err === "string" ? { message: err } : err,
-												)}
-											/>
-										)}
-									</FieldSet>
+									<PriceFields
+										legend="Pricing"
+										description="Select currencies and set the program price for at least one."
+										value={field.state.value}
+										onChange={field.handleChange}
+										onBlur={field.handleBlur}
+										disabled={isSaving}
+										errors={
+											isInvalid
+												? field.state.meta.errors.map((err) =>
+														typeof err === "string" ? { message: err } : err,
+													)
+												: undefined
+										}
+									/>
 								);
 							}}
 						/>

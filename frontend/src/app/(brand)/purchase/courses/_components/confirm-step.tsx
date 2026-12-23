@@ -2,7 +2,10 @@
 
 import { load } from "@cashfreepayments/cashfree-js";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { DEFAULT_PURCHASE_EXPIRY_LABEL } from "backend/config";
+import {
+	AllowedCurrencies,
+	DEFAULT_PURCHASE_EXPIRY_LABEL,
+} from "backend/config";
 import { Alert, AlertDescription, AlertTitle } from "design/brand/ui/alert";
 import { Button } from "design/brand/ui/button";
 import {
@@ -23,7 +26,7 @@ import {
 } from "design/brand/ui/item";
 import { Loader2Icon } from "lucide-react";
 import { parseAsString, useQueryState } from "nuqs";
-import { formatMoney, resolveCountryCode } from "utils";
+import { formatMoney } from "utils";
 import { api } from "@/hooks/api";
 import { trackMetaEvent } from "@/lib/meta";
 import { CartItems } from "./cart-items";
@@ -67,8 +70,8 @@ export function ConfirmStep({
 	check: Check;
 	onError: (message: string) => void;
 }) {
-	const [countryParam] = useQueryState(
-		"country",
+	const [currencyParam] = useQueryState(
+		"currency",
 		parseAsString.withDefault(""),
 	);
 	const [ids] = useQueryState("ids", idsParser);
@@ -76,13 +79,15 @@ export function ConfirmStep({
 	const [name] = useQueryState("name", parseAsString.withDefault(""));
 	const [email] = useQueryState("email", parseAsString.withDefault(""));
 	const [phoneNumber] = useQueryState("phone", parseAsString.withDefault(""));
-	const country = resolveCountryCode(countryParam);
+	const currency = AllowedCurrencies.find(
+		(code) => code === currencyParam.toUpperCase(),
+	);
 
 	const { data: quote } = useQuery({
 		...api.course.quote.queryOptions({
-			input: { ids, country: country ?? "IN" },
+			input: { ids, currency: currency ?? AllowedCurrencies[0] },
 		}),
-		enabled: !!country,
+		enabled: !!currency,
 	});
 
 	const { mutate, isPending } = useMutation(
@@ -114,7 +119,7 @@ export function ConfirmStep({
 		}),
 	);
 
-	if (!country) return null;
+	if (!currency) return null;
 
 	const warning = getWarning(check);
 	const total = quote ? formatMoney(quote.amount, quote.currency) : undefined;
@@ -171,7 +176,7 @@ export function ConfirmStep({
 					onClick={() =>
 						mutate({
 							ids,
-							country,
+							currency,
 							name,
 							email,
 							phoneNumber,
