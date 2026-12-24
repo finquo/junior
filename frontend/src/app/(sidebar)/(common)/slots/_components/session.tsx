@@ -7,7 +7,9 @@ import {
 	ClockIcon,
 	GraduationCapIcon,
 	LanguagesIcon,
+	LinkIcon,
 	ListChecksIcon,
+	PenIcon,
 	PhoneOffIcon,
 	RefreshCwIcon,
 	ScrollTextIcon,
@@ -42,7 +44,10 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@/components/ui/card";
-import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
+import {
+	DropdownMenuActionItem,
+	DropdownMenuItem,
+} from "@/components/ui/dropdown-menu";
 import {
 	Item,
 	ItemActions,
@@ -63,6 +68,7 @@ import { FetchUser } from "@/hooks/user";
 import type { API_Returns } from "@/lib/api";
 import { getInitials, snakeToTitleCase } from "@/lib/utils";
 import { SlotActions } from "./actions";
+import { EditMeetingLinkDialog } from "./edit-link";
 import { EndMeetingDialog } from "./end-meeting";
 
 type SlotData = NonNullable<API_Returns["core"]["slot"]["get"]>;
@@ -254,6 +260,15 @@ export function SessionProfile({ data }: { data: SlotData }) {
 								</DropdownMenuItem>
 							</RenderWhenRole>
 							<RenderWhenRole role={["admin", "scheduler"]}>
+								<EditMeetingLinkDialog
+									slotId={data.id}
+									meetingLink={data.meetingLink}
+								>
+									<DropdownMenuActionItem>
+										<LinkIcon />
+										Edit meeting link
+									</DropdownMenuActionItem>
+								</EditMeetingLinkDialog>
 								<EndMeetingDialog slotId={data.id}>
 									<DropdownMenuItem variant="destructive">
 										<PhoneOffIcon />
@@ -497,6 +512,19 @@ export function SessionProfile({ data }: { data: SlotData }) {
 							<CardDescription>
 								Share this link with participants to join the session.
 							</CardDescription>
+							<RenderWhenRole role={["admin", "scheduler"]}>
+								<CardAction>
+									<EditMeetingLinkDialog
+										slotId={data.id}
+										meetingLink={data.meetingLink}
+									>
+										<Button variant="outline" size="sm">
+											<PenIcon />
+											Edit
+										</Button>
+									</EditMeetingLinkDialog>
+								</CardAction>
+							</RenderWhenRole>
 						</CardHeader>
 						<CardContent>
 							<Separator />

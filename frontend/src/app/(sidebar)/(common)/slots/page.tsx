@@ -5,6 +5,7 @@ import { type ColumnDef, createColumnHelper } from "@tanstack/react-table";
 import {
 	ArrowUpRightIcon,
 	AudioLinesIcon,
+	LinkIcon,
 	MoreHorizontalIcon,
 	PlusIcon,
 	StarIcon,
@@ -30,6 +31,7 @@ import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import {
 	DropdownMenu,
+	DropdownMenuActionItem,
 	DropdownMenuContent,
 	DropdownMenuItem,
 	DropdownMenuTrigger,
@@ -55,6 +57,8 @@ import { FetchUser } from "@/hooks/user";
 import type { API_Returns } from "@/lib/api";
 import type { DataTableFeatures } from "@/lib/data-table-features";
 import { snakeToTitleCase } from "@/lib/utils";
+
+import { EditMeetingLinkDialog } from "./_components/edit-link";
 
 type SlotRecord = API_Returns["core"]["slot"]["list"][number];
 
@@ -109,6 +113,17 @@ function SlotActions({ slot }: { slot: SlotRecord }) {
 						Open Call
 					</a>
 				</DropdownMenuItem>
+				<RenderWhenRole role={["admin", "scheduler"]}>
+					<EditMeetingLinkDialog
+						slotId={slot.id}
+						meetingLink={slot.meetingLink}
+					>
+						<DropdownMenuActionItem>
+							<LinkIcon />
+							Edit meeting link
+						</DropdownMenuActionItem>
+					</EditMeetingLinkDialog>
+				</RenderWhenRole>
 				{slot.studentId && (
 					<DropdownMenuItem asChild>
 						<Link href={`/students/${slot.studentId}` as "/"}>

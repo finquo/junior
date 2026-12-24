@@ -183,14 +183,18 @@ export const SelectSlotSchema = createSelectSchema(schema.slot).safeExtend({
 	participants: slotParticipantZod.array(),
 	summary: meetingSummarySchema.nullable(),
 });
-export const InsertSlotSchema = createInsertSchema(schema.slot).omit({
-	participants: true,
-	summary: true,
-});
-export const UpdateSlotSchema = createUpdateSchema(schema.slot).omit({
-	participants: true,
-	summary: true,
-});
+export const InsertSlotSchema = createInsertSchema(schema.slot)
+	.omit({
+		participants: true,
+		summary: true,
+	})
+	.extend({ meetingLink: z.url().nullish() });
+export const UpdateSlotSchema = createUpdateSchema(schema.slot)
+	.omit({
+		participants: true,
+		summary: true,
+	})
+	.extend({ meetingLink: z.url().nullish() });
 
 // Lesson
 export const SelectLessonSchema = createSelectSchema(schema.lesson)
