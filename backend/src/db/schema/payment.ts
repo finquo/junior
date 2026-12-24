@@ -10,9 +10,15 @@ import {
 	uniqueIndex,
 } from "drizzle-orm/pg-core";
 import type { CountryCode, CurrencyCode } from "utils";
-import { OrderStatuses, OrderTypes, PaymentMethods } from "@/config/payment";
+import {
+	type OrderItemTypes,
+	OrderStatuses,
+	OrderTypes,
+	PaymentMethods,
+} from "@/config/payment";
 import { WebhookTypes } from "@/config/webhook";
 import { createdAt, generateId, getTime, updatedAt } from "../utils";
+import { user } from "./auth";
 import { program } from "./program";
 import { student } from "./student";
 
@@ -49,14 +55,23 @@ export const purchaseOrder = pgTable(
 		type: text({ enum: OrderTypes }).notNull(),
 		status: text({ enum: OrderStatuses }).notNull().default("pending"),
 
-		name: text().notNull(),
-		email: text().notNull(),
-		phoneNumber: text().notNull(),
-		country: char({ length: 2 }).$type<CountryCode>().notNull(),
+		createdBy: text().references(() => user.id, { onDelete: "set null" }),
+
+		name: text(),
+		email: text(),
+		phoneNumber: text(),
+		country: char({ length: 2 }).$type<CountryCode>(),
 		currency: char({ length: 3 }).$type<CurrencyCode>().notNull(),
 
 		items: jsonb()
-			.$type<{ courseId: string; amount: number; complimentary?: boolean }[]>()
+			.$type<
+				{
+					id: string;
+					type: (typeof OrderItemTypes)[number];
+					amount: number;
+					complimentary?: boolean;
+				}[]
+			>()
 			.notNull(),
 		subtotal: integer().notNull(),
 		discount: integer().notNull().default(0),
@@ -67,6 +82,7 @@ export const purchaseOrder = pgTable(
 		paymentGroup: text(),
 		bankReference: text(),
 
+		expiresAt: getTime(),
 		paidAt: getTime(),
 		fulfilledAt: getTime(),
 

@@ -4,11 +4,11 @@ import { adminRouter as admin } from "./admin";
 import { chatRouter as chat } from "./chat";
 import { commonRouter as common } from "./common";
 import { courseRouter as courseCore } from "./core/course";
-import { purchaseOrderRouter as purchaseOrderCore } from "./core/purchase-order";
 import { lessonRouter as lessonCore } from "./core/lesson";
 import { moduleRouter as moduleCore } from "./core/module";
 import { paymentRouter as paymentCore } from "./core/payment";
 import { programRouter as programCore } from "./core/program";
+import { purchaseOrderRouter as purchaseOrderCore } from "./core/purchase-order";
 import { quizRouter as quizCore } from "./core/quiz";
 import { schedulerRouter as schedulerCore } from "./core/scheduler";
 import { selfRouter as selfCore } from "./core/self";
@@ -18,6 +18,7 @@ import { teacherRouter as teacherCore } from "./core/teacher";
 import { userRouter as userCore } from "./core/user";
 import { videoRouter as videoCore } from "./core/video";
 import { courseRouter as course } from "./course";
+import { customPaymentRouter as customPayment } from "./custom-payment";
 import { feedbackRouter as feedback } from "./feedback";
 import { materialRouter as materialCore } from "./material";
 import { mediaRouter as media } from "./media";
@@ -46,6 +47,7 @@ export const appRouter = {
 	stream,
 	feedback,
 	course,
+	customPayment,
 	monitoring,
 	core: {
 		course: courseCore,

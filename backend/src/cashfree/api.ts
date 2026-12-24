@@ -53,3 +53,23 @@ export const createCashfreeOrder = async (input: CreateOrderInput) => {
 		paymentSessionId: data.payment_session_id,
 	};
 };
+
+/** An unpaid order keeps its session, so a payer who closed the checkout can reopen it. */
+export const getCashfreeOrderSession = async (orderId: string) => {
+	const response = await fetch(`${baseURL()}/orders/${orderId}`, {
+		headers: {
+			"x-client-id": process.env.CASHFREE_APP_ID,
+			"x-client-secret": process.env.CASHFREE_SECRET_KEY,
+			"x-api-version": "2026-01-01",
+		},
+	});
+
+	if (!response.ok)
+		throw new Error(
+			`Cashfree get order failed (${response.status}): ${await response.text()}`,
+		);
+
+	const data = (await response.json()) as { payment_session_id: string };
+
+	return data.payment_session_id;
+};

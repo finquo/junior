@@ -7,8 +7,10 @@ import { auth, db } from "@/services";
 import { findBuyer } from "./buyer";
 
 /**
- * Turns a paid order into a student account (or reuses the existing one),
- * enrols them in every item and records one payment per course.
+ * Marks a paid order as fulfilled. When it holds a course or program, it also
+ * turns the buyer into a student account (or reuses the existing one), enrols
+ * them in every course and records one payment per course. Workshop and custom
+ * items need no account, so those orders are only marked fulfilled.
  * Runs once: it does nothing when `fulfilledAt` is already set.
  */
 export const fulfilOrder = async (orderId: string) => {
@@ -19,10 +21,32 @@ export const fulfilOrder = async (orderId: string) => {
 
 	if (!order || order.status !== "paid" || order.fulfilledAt) return null;
 
-	const { user: existing, nonStudent } = await findBuyer(
-		order.email,
-		order.phoneNumber,
+	const { name, email, phoneNumber } = order;
+
+	if (!name || !email || !phoneNumber) {
+		console.error("Cashfree order has no buyer details", orderId);
+		return null;
+	}
+
+	const needsAccount = order.items.some(
+		(item) => item.type === "course" || item.type === "program",
 	);
+
+	if (!needsAccount) {
+		const marked = await tryAPI(
+			"cashfree-fulfil-mark-fulfilled",
+			db
+				.update(schema.purchaseOrder)
+				.set({ fulfilledAt: new Date() })
+				.where(eq(schema.purchaseOrder.id, order.id)),
+		);
+
+		if (!marked) return null;
+
+		return { studentId: null, isNew: false, order, password: undefined };
+	}
+
+	const { user: existing, nonStudent } = await findBuyer(email, phoneNumber);
 
 	if (nonStudent) {
 		console.error("Cashfree order belongs to a non-student", orderId);
@@ -34,20 +58,20 @@ export const fulfilOrder = async (orderId: string) => {
 
 	if (!studentId) {
 		password = generateDefaultPassword({
-			name: order.name,
-			email: order.email,
-			number: order.phoneNumber,
+			name,
+			email,
+			number: phoneNumber,
 		});
 		const created = await tryAPI(
 			"cashfree-fulfil-create-student-account",
 			auth.api.createUser({
 				body: {
-					name: order.name,
-					email: order.email,
+					name,
+					email,
 					password,
 					role: "student",
 					data: {
-						phoneNumber: order.phoneNumber,
+						phoneNumber,
 						phoneNumberVerified: false,
 					},
 				},
@@ -71,7 +95,7 @@ export const fulfilOrder = async (orderId: string) => {
 					paid: true,
 					amount: 0,
 					remaining: 0,
-					country: order.country,
+					country: order.country ?? "IN",
 					currency: order.currency,
 				})
 				.onConflictDoNothing();
@@ -79,9 +103,11 @@ export const fulfilOrder = async (orderId: string) => {
 			const expiresAt = getCourseExpiryDate(DEFAULT_PURCHASE_EXPIRY);
 
 			for (const item of order.items) {
+				if (item.type !== "course") continue;
+
 				const insertEnrollment = tx.insert(schema.studentCourse).values({
 					studentId: id,
-					courseId: item.courseId,
+					courseId: item.id,
 					orderId: order.id,
 					expiresAt,
 					amount: item.amount,

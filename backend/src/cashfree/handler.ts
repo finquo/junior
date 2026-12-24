@@ -50,31 +50,57 @@ const paymentSuccess = async (
 
 	const { order: bought, password } = fulfilled;
 
-	const courses = await tryAPI(
-		"cashfree-payment-success-find-courses",
-		db.query.course.findMany({
-			where: { id: { in: bought.items.map((item) => item.courseId) } },
-			columns: { name: true },
-		}),
-		[],
-	);
+	const courseIds = bought.items
+		.filter((item) => item.type === "course")
+		.map((item) => item.id);
+	const programIds = bought.items
+		.filter((item) => item.type === "program")
+		.map((item) => item.id);
 
-	const courseNames = (courses ?? []).map((course) => course.name);
+	const [courses, programs] = await Promise.all([
+		tryAPI(
+			"cashfree-payment-success-find-courses",
+			db.query.course.findMany({
+				where: { id: { in: courseIds } },
+				columns: { name: true },
+			}),
+			[],
+		),
+		tryAPI(
+			"cashfree-payment-success-find-programs",
+			db.query.program.findMany({
+				where: { id: { in: programIds } },
+				columns: { name: true },
+			}),
+			[],
+		),
+	]);
+
+	// Workshop and custom items have no table, so their id is the label.
+	const itemNames = [
+		...(courses ?? []).map((course) => course.name),
+		...(programs ?? []).map((program) => program.name),
+		...bought.items
+			.filter((item) => item.type === "workshop" || item.type === "custom")
+			.map((item) => item.id),
+	];
 	const amount = formatMoney(bought.amount, bought.currency);
-	const credentials = password ? { email: bought.email, password } : undefined;
+	const credentials = password
+		? { email: bought.email ?? "", password }
+		: undefined;
 
 	await Promise.allSettled([
 		notifyPurchase({
-			name: bought.name,
-			phoneNumber: bought.phoneNumber,
-			courses: courseNames,
+			name: bought.name ?? "",
+			phoneNumber: bought.phoneNumber ?? "",
+			courses: itemNames,
 			amount,
 			credentials,
 		}),
 		sendPurchaseEmail({
-			name: bought.name,
-			email: bought.email,
-			courses: courseNames,
+			name: bought.name ?? "",
+			email: bought.email ?? "",
+			courses: itemNames,
 			amount,
 			credentials,
 		}),

@@ -2,22 +2,26 @@ import { tryAPI } from "@/api/procedure";
 import { db } from "@/services";
 
 /** The phone number is the unique thing; the email is the fallback. */
-export const findBuyer = async (email: string, phoneNumber: string) => {
-	const byPhone = await tryAPI(
-		"cashfree-find-user-by-phone",
-		db.query.user.findFirst({
-			where: { phoneNumber },
-			columns: { id: true, role: true, createdAt: true },
-		}),
-	);
+export const findBuyer = async (email?: string, phoneNumber?: string) => {
+	const byPhone = phoneNumber
+		? await tryAPI(
+				"cashfree-find-user-by-phone",
+				db.query.user.findFirst({
+					where: { phoneNumber },
+					columns: { id: true, role: true, createdAt: true },
+				}),
+			)
+		: undefined;
 
-	const byEmail = await tryAPI(
-		"cashfree-find-user-by-email",
-		db.query.user.findFirst({
-			where: { email },
-			columns: { id: true, role: true, createdAt: true },
-		}),
-	);
+	const byEmail = email
+		? await tryAPI(
+				"cashfree-find-user-by-email",
+				db.query.user.findFirst({
+					where: { email },
+					columns: { id: true, role: true, createdAt: true },
+				}),
+			)
+		: undefined;
 
 	const user = byPhone ?? byEmail;
 	const phoneStaff = !!byPhone && byPhone.role !== "student";

@@ -70,6 +70,7 @@ Everything an agent needs to work in `frontend/`: architecture, API/data pattern
   </LoadQuery>
   ```
 - Prefer `useQueryState` from `nuqs` over `useState` for shareable/tabbed UI and auth/form fields (such as `email`, `phoneNumber`, `password`, active `tab`) so values persist in the URL, work with pre-filled links, and stay in sync across tabs.
+- Never put a `variant="link"` button inside a `<ButtonGroup>`: the other buttons render visibly floating with unfinished borders. Render them separately.
 - Keep `_components/` filenames short and contextual—never repeat the parent route path in the filename (e.g. `form.tsx` or `new.tsx` inside `courses/payments/student/_components/`, not `student-course-payment-form.tsx`).
 
 ## Routes and layouts
@@ -309,7 +310,7 @@ const columns: ColumnDef<DataTableFeatures, LessonRecord>[] =
 
 - Layout: use `<Frame>` / `<FrameHeader>` / `<FrameTitle>` / `<FrameDescription>` / `<FrameActions>` / `<FramePanel>` from `@/components/reui/frame`. Do not inject custom classNames into `<FrameHeader>`.
 - Drawers: use `<DrawerInner>` instead of arbitrary flex `div`s, and trigger declaratively with `<DrawerTrigger asChild>`.
-- Links: all links use `<Button variant="link" asChild>` with a `Link`/anchor nested inside. Copy actions use `<CopyButton text={() => id} label="..." />` from `@/components/copy` - never reimplement clipboard logic. Pair link and copy in a `<ButtonGroup>` for entity ID cells.
+- Links: all links use `<Button variant="link" asChild>` with a `Link`/anchor nested inside. Copy actions use `<CopyButton text={() => id} label="..." />` from `@/components/copy` - never reimplement clipboard logic. In entity ID cells, render the link button and the copy button side by side as separate elements; never put a link button inside a `<ButtonGroup>`.
 - Empty cells: return `null` for missing/nullable values; never render dummy dashes (`"-"`/`"—"`).
 - Foreign keys (`supervisorId`, `mentorId`, `teacherId`): render `<Badge variant="outline">Not Assigned</Badge>` when null; otherwise wrap `<FetchUser>` in a link button with a `<HoverCard>` preview.
 - Every table needs an `"actions"` column on the far right with `enableSorting: false` and `enableHiding: false`, providing a navigation link, a drawer edit/quick-view trigger, and a copy action.

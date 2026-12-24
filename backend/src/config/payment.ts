@@ -25,8 +25,14 @@ export const PaymentMethods = Object.keys(PaymentMethodLabels) as [
 
 export const PaymentMethodZod = z.enum(PaymentMethods);
 
-export const OrderTypes = ["course"] as const;
+export const OrderTypes = ["course", "custom"] as const;
 export const OrderStatuses = ["pending", "paid", "failed", "expired"] as const;
+export const OrderItemTypes = [
+	"course",
+	"program",
+	"workshop",
+	"custom",
+] as const;
 
 export type OrderType = (typeof OrderTypes)[number];
 export type OrderStatus = (typeof OrderStatuses)[number];

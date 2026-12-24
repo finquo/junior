@@ -241,7 +241,7 @@ const columns: ColumnDef<DataTableFeatures, PurchaseOrderRecord>[] =
 
 export default function Page() {
 	const { data = [], isPending } = useQuery(
-		api.core.purchaseOrder.list.queryOptions({ input: {} }),
+		api.core.purchaseOrder.list.queryOptions({ input: { type: "course" } }),
 	);
 
 	const { table } = useDataTable({

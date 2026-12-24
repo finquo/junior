@@ -179,7 +179,7 @@ export function PurchaseOrderDetail({ order }: { order: PurchaseOrder }) {
 							<ItemTitle>{order.name}</ItemTitle>
 							<ItemDescription>
 								{order.email} · {order.phoneNumber} ·{" "}
-								{getCountryName(order.country)}
+								{order.country && getCountryName(order.country)}
 							</ItemDescription>
 						</ItemContent>
 					</Item>
@@ -223,13 +223,17 @@ export function PurchaseOrderDetail({ order }: { order: PurchaseOrder }) {
 								</Item>
 							))
 						: order.items.map((item) => (
-								<Item key={item.courseId} variant="outline">
+								<Item key={`${item.type}:${item.id}`} variant="outline">
 									<ItemMedia variant="icon">
 										<BookOpenIcon />
 									</ItemMedia>
 									<ItemContent>
 										<ItemTitle>
-											<CourseLink id={item.courseId} />
+											{item.type === "course" ? (
+												<CourseLink id={item.id} />
+											) : (
+												item.id
+											)}
 										</ItemTitle>
 									</ItemContent>
 									<ItemActions>

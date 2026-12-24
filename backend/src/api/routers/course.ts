@@ -109,7 +109,8 @@ export const courseRouter = {
 						country: quote.country,
 						currency: quote.currency,
 						items: quote.items.map((item) => ({
-							courseId: item.courseId,
+							id: item.courseId,
+							type: "course" as const,
 							amount: item.amount,
 							...(item.complimentary ? { complimentary: true } : {}),
 						})),
@@ -189,8 +190,8 @@ export const courseRouter = {
 			if (!order) throw getError("NOT_FOUND", "Order not found");
 
 			const { user, matchedBy } = await findBuyer(
-				order.email,
-				order.phoneNumber,
+				order.email ?? "",
+				order.phoneNumber ?? "",
 			);
 			const fulfilled = !!order.fulfilledAt;
 			const isNew = Boolean(
@@ -203,12 +204,14 @@ export const courseRouter = {
 				role: user?.role ?? null,
 				matchedBy,
 				isNew,
-				name: order.name,
-				email: order.email,
-				phoneNumber: order.phoneNumber,
+				name: order.name ?? "",
+				email: order.email ?? "",
+				phoneNumber: order.phoneNumber ?? "",
 				amount: order.amount,
 				currency: order.currency,
-				courseIds: order.items.map((item) => item.courseId),
+				courseIds: order.items
+					.filter((item) => item.type === "course")
+					.map((item) => item.id),
 			};
 		}),
 	data: publicProcedure
