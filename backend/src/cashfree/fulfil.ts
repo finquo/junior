@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { tryAPI } from "utils";
 import { generateDefaultPassword } from "@/auth/config";
 import { DEFAULT_PURCHASE_EXPIRY, getCourseExpiryDate } from "@/config/course";
@@ -125,6 +125,13 @@ export const fulfilOrder = async (orderId: string) => {
 							set: { orderId: order.id, expiresAt },
 						}));
 			}
+
+			// Counted here so it runs once per paid order, never for abandoned checkouts.
+			if (order.couponId)
+				await tx
+					.update(schema.coupon)
+					.set({ usedCount: sql`${schema.coupon.usedCount} + 1` })
+					.where(eq(schema.coupon.id, order.couponId));
 
 			await tx
 				.update(schema.purchaseOrder)

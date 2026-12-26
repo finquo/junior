@@ -1,4 +1,5 @@
 import { tryAPI } from "utils";
+import { CouponFileTemplate } from "./template/coupon";
 import { NotificationTemplate } from "./template/notification";
 import { PurchaseTemplate } from "./template/purchase";
 
@@ -165,4 +166,29 @@ export const notifySlotUpdated = async ({
 			message: `${lessonName}: ${studentName} with ${teacherName} on ${when} (IST). Join: ${joinLink}`,
 		},
 	]);
+};
+
+/** One WhatsApp message per coupon file, each carrying the file itself. */
+export const notifyCouponAssets = async ({
+	name,
+	phoneNumber,
+	code,
+	assets,
+}: {
+	name: string;
+	phoneNumber: string;
+	code: string;
+	assets: { link: string; fileName: string; title: string }[];
+}) => {
+	const number = phoneNumber.replace(/\D/g, "");
+	if (!number) return;
+
+	await Promise.allSettled(
+		assets.map((asset) =>
+			tryAPI(
+				"notify-coupon-asset",
+				CouponFileTemplate(number, { name, code }, asset),
+			),
+		),
+	);
 };

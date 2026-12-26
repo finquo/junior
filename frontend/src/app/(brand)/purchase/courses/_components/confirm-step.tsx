@@ -29,9 +29,10 @@ import { parseAsString, useQueryState } from "nuqs";
 import { formatMoney } from "utils";
 import { api } from "@/hooks/api";
 import { trackMetaEvent } from "@/lib/meta";
+import { AppliedCoupon } from "./applied-coupon";
 import { CartItems } from "./cart-items";
 import type { Check } from "./details-step";
-import { idsParser, stepParser } from "./query";
+import { couponParser, idsParser, stepParser } from "./query";
 
 /** What the server found for this phone and email, in plain words. */
 function getWarning(check: Check) {
@@ -75,6 +76,7 @@ export function ConfirmStep({
 		parseAsString.withDefault(""),
 	);
 	const [ids] = useQueryState("ids", idsParser);
+	const [coupon] = useQueryState("coupon", couponParser);
 	const [, setStep] = useQueryState("step", stepParser);
 	const [name] = useQueryState("name", parseAsString.withDefault(""));
 	const [email] = useQueryState("email", parseAsString.withDefault(""));
@@ -85,7 +87,11 @@ export function ConfirmStep({
 
 	const { data: quote } = useQuery({
 		...api.course.quote.queryOptions({
-			input: { ids, currency: currency ?? AllowedCurrencies[0] },
+			input: {
+				ids,
+				currency: currency ?? AllowedCurrencies[0],
+				coupon: coupon || undefined,
+			},
 		}),
 		enabled: !!currency,
 	});
@@ -149,6 +155,7 @@ export function ConfirmStep({
 						</ItemContent>
 					</Item>
 					{quote && <CartItems quote={quote} />}
+					{quote?.coupon && <AppliedCoupon coupon={quote.coupon} />}
 					<Item variant="primarySoft">
 						<ItemContent>
 							<ItemTitle>Total</ItemTitle>
@@ -177,6 +184,7 @@ export function ConfirmStep({
 						mutate({
 							ids,
 							currency,
+							coupon: coupon || undefined,
 							name,
 							email,
 							phoneNumber,

@@ -39,6 +39,9 @@ export const courseVideoThumbnailKey = (videoId: string) =>
 export const courseCertificateKey = (courseId: string) =>
 	`certificates/${courseId}` as const;
 
+/** A file a coupon gives its buyers. `id` is a random uuid made when the admin picks the file. */
+export const couponAssetKey = (id: string) => `coupons/${id}` as const;
+
 export const courseVideoHlsFileKey = (videoId: string, file: string) =>
 	courseVideoKey(videoId, `hls/${file}`);
 

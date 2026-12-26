@@ -2,8 +2,10 @@ import { eq } from "drizzle-orm";
 import z from "zod";
 import { cashfreeMode, createCashfreeOrder } from "@/cashfree/api";
 import { findBuyer, findOwnedCourses } from "@/cashfree/buyer";
+import { findUsableCoupon } from "@/cashfree/coupon";
 import { priceCourses } from "@/cashfree/price";
 import { AllowedCurrencyZod, buyerZod, offer, purchaseIdsZod } from "@/config";
+import { getCouponAssetFileName } from "@/config/coupon";
 import { schema } from "@/db";
 import { db } from "@/services";
 import { appOrigin } from "@/utils/app-url";
@@ -48,11 +50,37 @@ export const courseRouter = {
 				}));
 		}),
 	quote: publicProcedure
-		.input(z.object({ ids: idsZod, currency: currencyZod }))
+		.input(
+			z.object({
+				ids: idsZod,
+				currency: currencyZod,
+				coupon: z.string().optional(),
+			}),
+		)
 		.handler(async ({ input }) => {
-			const quote = await priceCourses(input.ids, input.currency);
+			const coupon = input.coupon
+				? await findUsableCoupon(input.coupon)
+				: undefined;
+			const quote = await priceCourses(input.ids, input.currency, coupon);
 
-			return { ...quote, discounts: offer.discounts };
+			return {
+				...quote,
+				discounts: offer.discounts,
+				/** What the applied code gives, for the checkout to show. Never the storage keys. */
+				coupon: coupon
+					? {
+							code: coupon.code,
+							percentage: coupon.percentage,
+							title: coupon.title,
+							description: coupon.description,
+							assets: coupon.assets.map((asset) => ({
+								title: asset.title,
+								description: asset.description ?? null,
+								fileName: getCouponAssetFileName(asset),
+							})),
+						}
+					: null,
+			};
 		}),
 	check: publicProcedure
 		.input(z.object({ ids: idsZod, email: emailZod, phoneNumber: phoneZod }))
@@ -71,7 +99,13 @@ export const courseRouter = {
 			};
 		}),
 	createOrder: publicProcedure
-		.input(buyerZod.extend({ ids: idsZod, currency: currencyZod }))
+		.input(
+			buyerZod.extend({
+				ids: idsZod,
+				currency: currencyZod,
+				coupon: z.string().optional(),
+			}),
+		)
 		.handler(async ({ input, context }) => {
 			const buyer = await findBuyer(input.email, input.phoneNumber);
 
@@ -86,7 +120,13 @@ export const courseRouter = {
 				throw getError("BAD_REQUEST", `This ${field} to a staff account`);
 			}
 
-			const quote = await priceCourses(input.ids, input.currency);
+			const coupon = input.coupon
+				? await findUsableCoupon(input.coupon, {
+						email: input.email,
+						phoneNumber: input.phoneNumber,
+					})
+				: undefined;
+			const quote = await priceCourses(input.ids, input.currency, coupon);
 
 			if (buyer.user) {
 				const paidIds = quote.items
@@ -103,6 +143,7 @@ export const courseRouter = {
 					.insert(schema.purchaseOrder)
 					.values({
 						type: "course",
+						couponId: coupon?.id,
 						name: input.name,
 						email: input.email,
 						phoneNumber: input.phoneNumber,
@@ -226,6 +267,7 @@ export const courseRouter = {
 						name: true,
 						price: true,
 						anchorPrice: true,
+						language: true,
 						complimentary: true,
 						modules: true,
 						quiz: true,
@@ -264,6 +306,7 @@ export const courseRouter = {
 							id,
 							{
 								name: row.name,
+								language: row.language,
 								amount: row.price,
 								originalAmount: row.anchorPrice,
 								complimentary: row.complimentary,

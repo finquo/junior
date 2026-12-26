@@ -21,6 +21,7 @@ import {
 	CardHeader,
 	CardTitle,
 } from "design/brand/ui/card";
+import { Input } from "design/brand/ui/input";
 import {
 	Item,
 	ItemActions,
@@ -29,22 +30,89 @@ import {
 	ItemGroup,
 	ItemTitle,
 } from "design/brand/ui/item";
-import { AlertTriangleIcon, GiftIcon, PlusIcon } from "lucide-react";
+import {
+	AlertTriangleIcon,
+	GiftIcon,
+	PlusIcon,
+	TicketPercentIcon,
+} from "lucide-react";
 import { parseAsString, useQueryState } from "nuqs";
+import { useState } from "react";
+import { sileo as toast } from "sileo";
 import { formatLocaleLabel, formatMoney } from "utils";
+import {
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { api } from "@/hooks/api";
 import type { API_Returns } from "@/lib/api";
+import { orpc } from "@/lib/api";
 import { LoadQuery } from "../../../_components/load-query";
+import { AppliedCoupon } from "./applied-coupon";
 import { CartItems } from "./cart-items";
-import { idsParser, stepParser } from "./query";
+import { couponParser, idsParser, stepParser } from "./query";
 
 type Quote = API_Returns["course"]["quote"];
 
+function CouponBox({ quote }: { quote: Quote }) {
+	const [ids] = useQueryState("ids", idsParser);
+	const [coupon, setCoupon] = useQueryState("coupon", couponParser);
+	const [code, setCode] = useState("");
+	const [checking, setChecking] = useState(false);
+
+	if (coupon && quote.coupon)
+		return (
+			<AppliedCoupon
+				coupon={quote.coupon}
+				onRemove={() => void setCoupon("")}
+			/>
+		);
+
+	return (
+		<div className="flex gap-2">
+			<Input
+				value={code}
+				placeholder="Coupon code"
+				disabled={checking}
+				onChange={(event) => setCode(event.target.value.toUpperCase())}
+			/>
+			<Button
+				type="button"
+				variant="outline"
+				disabled={checking || !code.trim()}
+				onClick={async () => {
+					const currency = AllowedCurrencies.find(
+						(item) => item === quote.currency,
+					);
+					if (!currency) return;
+
+					setChecking(true);
+					try {
+						const checked = await orpc.course.quote({
+							ids,
+							currency,
+							coupon: code,
+						});
+						await setCoupon(checked.couponCode ?? "");
+						setCode("");
+					} catch (error) {
+						toast.error({
+							title:
+								error instanceof Error ? error.message : "Invalid coupon code",
+						});
+					}
+					setChecking(false);
+				}}
+			>
+				Apply
+			</Button>
+		</div>
+	);
+}
+
 function Cart({ quote }: { quote: Quote }) {
 	const [ids, setIds] = useQueryState("ids", idsParser);
-	const discountText = quote.discount
-		? `-${formatMoney(quote.discount, quote.currency)}`
-		: undefined;
 
 	return (
 		<>
@@ -56,6 +124,7 @@ function Cart({ quote }: { quote: Quote }) {
 					}
 				/>
 			</ItemGroup>
+			<CouponBox quote={quote} />
 			<Card variant="primarySoft" size="sm">
 				<CardContent className="space-y-3">
 					<div className="flex items-center justify-between">
@@ -67,15 +136,63 @@ function Cart({ quote }: { quote: Quote }) {
 						</ItemActions>
 					</div>
 
-					{discountText && (
+					{quote.couponPercentage > 0 && (
 						<div className="flex justify-between">
 							<ItemContent>
 								<ItemTitle className="flex items-center gap-2">
-									Offer Applied
-									<Badge variant="amber">{quote.percentage}% off</Badge>
+									Coupon {quote.couponCode}
+									<Badge variant="amber">{quote.couponPercentage}% off</Badge>
+									{!quote.couponApplied && (
+										<Tooltip>
+											<TooltipTrigger asChild>
+												<Badge variant="outline">Not applied</Badge>
+											</TooltipTrigger>
+											<TooltipContent>
+												Only one offer applies at a time.
+											</TooltipContent>
+										</Tooltip>
+									)}
 								</ItemTitle>
 							</ItemContent>
-							<ItemActions>{discountText}</ItemActions>
+							<ItemActions
+								className={
+									quote.couponApplied
+										? undefined
+										: "text-muted-foreground line-through"
+								}
+							>
+								-{formatMoney(quote.couponDiscount, quote.currency)}
+							</ItemActions>
+						</div>
+					)}
+
+					{quote.bundlePercentage > 0 && (
+						<div className="flex justify-between">
+							<ItemContent>
+								<ItemTitle className="flex items-center gap-2">
+									{quote.bundleCount} course offer
+									<Badge variant="amber">{quote.bundlePercentage}% off</Badge>
+									{!quote.bundleApplied && (
+										<Tooltip>
+											<TooltipTrigger asChild>
+												<Badge variant="outline">Not applied</Badge>
+											</TooltipTrigger>
+											<TooltipContent>
+												Only one offer applies at a time.
+											</TooltipContent>
+										</Tooltip>
+									)}
+								</ItemTitle>
+							</ItemContent>
+							<ItemActions
+								className={
+									quote.bundleApplied
+										? undefined
+										: "text-muted-foreground line-through"
+								}
+							>
+								-{formatMoney(quote.bundleDiscount, quote.currency)}
+							</ItemActions>
 						</div>
 					)}
 
@@ -106,12 +223,17 @@ function MoreCourses() {
 		parseAsString.withDefault(""),
 	);
 	const [ids, setIds] = useQueryState("ids", idsParser);
+	const [coupon] = useQueryState("coupon", couponParser);
 	const currency = AllowedCurrencies.find(
 		(code) => code === currencyParam.toUpperCase(),
 	);
 	const { data: quote } = useQuery({
 		...api.course.quote.queryOptions({
-			input: { ids, currency: currency ?? AllowedCurrencies[0] },
+			input: {
+				ids,
+				currency: currency ?? AllowedCurrencies[0],
+				coupon: coupon || undefined,
+			},
 		}),
 		enabled: !!currency && ids.length > 0,
 	});
@@ -143,8 +265,8 @@ function MoreCourses() {
 		>
 			{(courses) => {
 				const others = courses.filter(
-						(course) => !course.hidden && !excludedIds.has(course.id),
-					);
+					(course) => !course.hidden && !excludedIds.has(course.id),
+				);
 
 				if (others.length === 0)
 					return (
@@ -190,6 +312,7 @@ export function ItemsStep() {
 		parseAsString.withDefault(""),
 	);
 	const [ids] = useQueryState("ids", idsParser);
+	const [coupon] = useQueryState("coupon", couponParser);
 	const [, setStep] = useQueryState("step", stepParser);
 	const currency = AllowedCurrencies.find(
 		(code) => code === currencyParam.toUpperCase(),
@@ -206,7 +329,9 @@ export function ItemsStep() {
 				<LoadQuery
 					label="Offers"
 					api={{
-						...api.course.quote.queryOptions({ input: { ids, currency } }),
+						...api.course.quote.queryOptions({
+							input: { ids, currency, coupon: coupon || undefined },
+						}),
 						placeholderData: keepPreviousData,
 					}}
 					pending={null}
@@ -261,7 +386,9 @@ export function ItemsStep() {
 						<LoadQuery
 							label="Cart"
 							api={{
-								...api.course.quote.queryOptions({ input: { ids, currency } }),
+								...api.course.quote.queryOptions({
+									input: { ids, currency, coupon: coupon || undefined },
+								}),
 								placeholderData: keepPreviousData,
 							}}
 							skeleton={{ className: "h-20 w-full", count: ids.length }}
@@ -309,7 +436,9 @@ export function ItemsStep() {
 				<LoadQuery
 					label="Complimentary notice"
 					api={{
-						...api.course.quote.queryOptions({ input: { ids, currency } }),
+						...api.course.quote.queryOptions({
+							input: { ids, currency, coupon: coupon || undefined },
+						}),
 						placeholderData: keepPreviousData,
 					}}
 					pending={null}

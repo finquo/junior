@@ -2,6 +2,7 @@ export * from "@/auth/config";
 export * from "@/media/lesson/config";
 export * from "@/profile/config";
 export * from "@/stream/config";
+export * from "./coupon";
 export * from "./course";
 export * from "./gamification";
 export * from "./monitoring";

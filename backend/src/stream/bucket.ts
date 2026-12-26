@@ -16,6 +16,7 @@ import {
 	COURSE_VIDEO_SOURCE_FILENAME,
 	COURSE_VIDEO_SOURCE_KEY,
 	COURSE_VIDEO_SOURCE_PATH,
+	couponAssetKey,
 	courseCertificateKey,
 	courseVideoHlsKey,
 	courseVideoKey,
@@ -338,4 +339,46 @@ export function getCourseCertificateDownloadURL(
 
 export function deleteCourseCertificate(courseId: string) {
 	return deleteCourseVideoFile(courseCertificateKey(courseId));
+}
+
+/** Presigned PUT so the admin browser uploads straight to `coupons/<id>`. */
+export function createCouponAssetUploadURL({
+	id,
+	contentType,
+	expiresIn = 600,
+}: {
+	id: string;
+	contentType: string;
+	expiresIn?: number;
+}) {
+	return getSignedUrl(
+		bucket,
+		new PutObjectCommand({
+			Bucket: MEDIA_BUCKET,
+			Key: couponAssetKey(id),
+			ContentType: contentType,
+		}),
+		{ expiresIn },
+	);
+}
+
+/** Forces a download with the original file name. */
+export function getCouponAssetDownloadURL(
+	key: string,
+	name: string,
+	expiresIn = 600,
+) {
+	return getSignedUrl(
+		bucket,
+		new GetObjectCommand({
+			Bucket: MEDIA_BUCKET,
+			Key: key,
+			ResponseContentDisposition: `attachment; filename="${name.replace(/"/g, "")}"`,
+		}),
+		{ expiresIn },
+	);
+}
+
+export function deleteCouponAsset(key: string) {
+	return deleteCourseVideoFile(key);
 }

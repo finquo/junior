@@ -3,6 +3,7 @@ import { protectedProcedure, publicProcedure } from "../procedure";
 import { adminRouter as admin } from "./admin";
 import { chatRouter as chat } from "./chat";
 import { commonRouter as common } from "./common";
+import { couponRouter as couponCore } from "./core/coupon";
 import { courseRouter as courseCore } from "./core/course";
 import { lessonRouter as lessonCore } from "./core/lesson";
 import { moduleRouter as moduleCore } from "./core/module";
@@ -52,6 +53,7 @@ export const appRouter = {
 	core: {
 		course: courseCore,
 		purchaseOrder: purchaseOrderCore,
+		coupon: couponCore,
 		lesson: lessonCore,
 		material: materialCore,
 		module: moduleCore,

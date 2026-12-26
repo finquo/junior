@@ -9,7 +9,12 @@ import { db } from "@/services";
  * `amount` per line is that course's share of the final total, so the lines
  * add up to the amount Cashfree charges.
  */
-export const priceCourses = async (ids: string[], currency: CurrencyCode) => {
+export const priceCourses = async (
+	ids: string[],
+	currency: CurrencyCode,
+	/** A coupon already checked by `findUsableCoupon`. It never adds to the bundle discount: the bigger of the two applies. */
+	coupon?: { code: string; percentage: number },
+) => {
 	if (!AllowedCurrencies.some((code) => code === currency)) {
 		throw getError("BAD_REQUEST", "Currency is not supported");
 	}
@@ -110,10 +115,24 @@ export const priceCourses = async (ids: string[], currency: CurrencyCode) => {
 	]);
 
 	const subtotal = lines.reduce((sum, line) => sum + line.price, 0);
-	const percentage = offer.discounts
+	const bundle = offer.discounts
 		.filter((rule) => lines.length >= rule.count)
-		.reduce((best, rule) => Math.max(best, rule.percentage), 0);
-	const discount = Math.round((subtotal * percentage) / 100);
+		.reduce((best, rule) => (rule.percentage > best.percentage ? rule : best), {
+			count: 0,
+			percentage: 0,
+		});
+	const couponPercentage = coupon?.percentage ?? 0;
+	/** Both offers are shown, but only the bigger one applies. A tie goes to the bundle offer. */
+	const couponApplied = couponPercentage > bundle.percentage;
+	const bundleApplied = bundle.percentage > 0 && !couponApplied;
+	const percentage = Math.max(couponPercentage, bundle.percentage);
+	const bundleDiscount = Math.round((subtotal * bundle.percentage) / 100);
+	const couponDiscount = Math.round((subtotal * couponPercentage) / 100);
+	const discount = couponApplied
+		? couponDiscount
+		: bundleApplied
+			? bundleDiscount
+			: 0;
 
 	const shares = lines.map((line) =>
 		Math.floor((discount * line.price) / subtotal),
@@ -153,6 +172,14 @@ export const priceCourses = async (ids: string[], currency: CurrencyCode) => {
 		items: [...paidItems, ...complimentaryItems],
 		subtotal,
 		percentage,
+		bundleCount: bundle.count,
+		bundlePercentage: bundle.percentage,
+		bundleDiscount,
+		bundleApplied,
+		couponCode: coupon?.code ?? null,
+		couponPercentage,
+		couponDiscount,
+		couponApplied,
 		discount,
 		amount: subtotal - discount,
 	};

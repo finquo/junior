@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+	boolean,
 	char,
 	check,
 	index,
@@ -10,6 +11,8 @@ import {
 	uniqueIndex,
 } from "drizzle-orm/pg-core";
 import type { CountryCode, CurrencyCode } from "utils";
+import type { z } from "zod";
+import type { couponAssetZod } from "@/config/coupon";
 import {
 	type OrderItemTypes,
 	OrderStatuses,
@@ -48,6 +51,40 @@ export const programPayment = pgTable(
 	(table) => [check("amount_positive", sql`${table.amount} > 0`)],
 );
 
+export const coupon = pgTable(
+	"coupon",
+	{
+		id: generateId().primaryKey(),
+		code: text().notNull(),
+		percentage: integer().notNull(),
+		active: boolean().notNull().default(true),
+		expiresAt: getTime(),
+
+		/** Total paid uses across everyone. Null is unlimited. */
+		maxUses: integer(),
+		maxUsesPerUser: integer(),
+		usedCount: integer().notNull().default(0),
+
+		title: text(),
+		description: text(),
+		assets: jsonb()
+			.$type<z.infer<typeof couponAssetZod>[]>()
+			.notNull()
+			.default([]),
+
+		createdBy: text().references(() => user.id, { onDelete: "set null" }),
+		createdAt: createdAt(),
+		updatedAt: updatedAt(),
+	},
+	(table) => [
+		uniqueIndex("coupon_code_idx").on(table.code),
+		check(
+			"coupon_percentage_range",
+			sql`${table.percentage} BETWEEN 0 AND 100`,
+		),
+	],
+);
+
 export const purchaseOrder = pgTable(
 	"purchase_order",
 	{
@@ -56,6 +93,7 @@ export const purchaseOrder = pgTable(
 		status: text({ enum: OrderStatuses }).notNull().default("pending"),
 
 		createdBy: text().references(() => user.id, { onDelete: "set null" }),
+		couponId: text().references(() => coupon.id, { onDelete: "set null" }),
 
 		name: text(),
 		email: text(),

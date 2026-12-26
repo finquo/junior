@@ -8,4 +8,7 @@ export const stepParser = parseAsStringLiteral([
 	"error",
 ] as const);
 
+/** A coupon code the buyer applied. Only set after the server accepted it. */
+export const couponParser = parseAsString.withDefault("");
+
 export const idsParser = parseAsArrayOf(parseAsString).withDefault([]);

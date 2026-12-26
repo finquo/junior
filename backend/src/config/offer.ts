@@ -1,4 +1,4 @@
 ﻿export const offer = {
-	allowCoupons: false,
+	allowCoupons: true,
 	discounts: [{ count: 2, percentage: 10 }],
 } as const;

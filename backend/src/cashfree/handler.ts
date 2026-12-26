@@ -2,9 +2,11 @@ import { eq } from "drizzle-orm";
 import type { Context } from "hono";
 import { formatMoney, tryAPI } from "utils";
 import { sendPurchaseEmail } from "@/chat/email";
-import { notifyPurchase } from "@/chat/notify";
+import { notifyCouponAssets, notifyPurchase } from "@/chat/notify";
+import { getCouponAssetFileName } from "@/config/coupon";
 import { schema } from "@/db";
 import { db } from "@/services";
+import { getCouponAssetDownloadURL } from "@/stream/bucket";
 import type { CashfreeEvents } from "./event";
 import { fulfilOrder } from "./fulfil";
 import { type CashfreeWebhookEnv, cashfreeEvents } from "./webhook";
@@ -105,6 +107,35 @@ const paymentSuccess = async (
 			credentials,
 		}),
 	]);
+
+	if (!bought.couponId) return;
+
+	const coupon = await tryAPI(
+		"cashfree-payment-success-find-coupon",
+		db.query.coupon.findFirst({ where: { id: bought.couponId } }),
+	);
+
+	if (!coupon?.assets.length) return;
+
+	// Links last an hour, long enough for WhatsApp to fetch each file.
+	const assets = await Promise.all(
+		coupon.assets.map(async (asset) => ({
+			title: asset.title,
+			fileName: getCouponAssetFileName(asset),
+			link: await getCouponAssetDownloadURL(
+				asset.key,
+				getCouponAssetFileName(asset),
+				3600,
+			),
+		})),
+	);
+
+	await notifyCouponAssets({
+		name: bought.name ?? "",
+		phoneNumber: bought.phoneNumber ?? "",
+		code: coupon.code,
+		assets,
+	});
 };
 
 const paymentFailed = async (
