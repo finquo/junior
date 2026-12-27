@@ -262,6 +262,53 @@ export const analyticsRouter = {
 				})),
 			};
 		}),
+	lessonReport: publicNextProcedure
+		.input(z.object({ id: z.string().min(1) }))
+		.handler(async ({ input }) => {
+			const lesson = await tryAPI(
+				"db-analytics-lesson-report-lesson",
+				db.query.lesson.findFirst({
+					where: { id: input.id },
+					columns: { id: true, name: true, program: true, report: true },
+				}),
+			);
+
+			if (!lesson) throw getError("NOT_FOUND", "Lesson not found");
+
+			if (!lesson.report) throw getError("NOT_FOUND", "Report not available");
+
+			const program = lesson.program
+				? await getAPI(
+						"db-analytics-lesson-report-program",
+						db.query.program.findFirst({
+							where: { id: lesson.program },
+							columns: { name: true, lessons: true },
+						}),
+						null,
+					)
+				: null;
+
+			const lessonIds = program?.lessons ?? [];
+			const currentIndex = lessonIds.indexOf(lesson.id);
+			const nextLessonId =
+				currentIndex >= 0 ? lessonIds[currentIndex + 1] : undefined;
+			const nextLesson = nextLessonId
+				? await getAPI(
+						"db-analytics-lesson-report-next-lesson",
+						db.query.lesson.findFirst({
+							where: { id: nextLessonId },
+							columns: { name: true },
+						}),
+						null,
+					)
+				: null;
+
+			return {
+				lesson: { name: lesson.name, report: lesson.report },
+				nextLesson,
+				program: program ? { name: program.name } : null,
+			};
+		}),
 	demo: publicNextProcedure.handler(
 		() =>
 			({

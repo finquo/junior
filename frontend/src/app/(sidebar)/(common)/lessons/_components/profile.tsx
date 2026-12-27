@@ -5,6 +5,7 @@ import {
 	BookOpenIcon,
 	CalendarIcon,
 	ClockIcon,
+	EyeIcon,
 	FileTextIcon,
 	GraduationCapIcon,
 	LanguagesIcon,
@@ -216,12 +217,26 @@ export function LessonProfile({ data }: { data: LessonData }) {
 										session PDF.
 									</CardDescription>
 									<CardAction>
-										<EditLessonReportDialog lesson={data}>
-											<Button variant="outline" size="sm">
-												<PenIcon />
-												Edit Report
-											</Button>
-										</EditLessonReportDialog>
+										<ButtonGroup>
+											{data.report && (
+												<Button asChild variant="outline" size="sm">
+													<a
+														href={`/analytics/lessons/${data.id}` as "/"}
+														target="_blank"
+														rel="noreferrer"
+													>
+														<EyeIcon />
+														View PDF
+													</a>
+												</Button>
+											)}
+											<EditLessonReportDialog lesson={data}>
+												<Button variant="outline" size="sm">
+													<PenIcon />
+													Edit Report
+												</Button>
+											</EditLessonReportDialog>
+										</ButtonGroup>
 									</CardAction>
 								</CardHeader>
 								<CardContent>

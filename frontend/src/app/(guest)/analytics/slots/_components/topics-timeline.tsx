@@ -6,16 +6,13 @@ const TRACK_WIDTH = 410;
 const LANE_HEIGHT = 46;
 const DOT = 6;
 
-const Pill = ({ color, text }: { color: string; text: string }) => (
+const Pill = ({ text }: { text: string }) => (
 	<View
 		style={{
-			alignItems: "center",
 			backgroundColor: THEME.white,
 			borderColor: THEME.line,
 			borderRadius: 8,
 			borderWidth: 0.75,
-			flexDirection: "row",
-			gap: 4,
 			paddingBottom: 4,
 			paddingLeft: 6,
 			paddingRight: 6,
@@ -23,8 +20,7 @@ const Pill = ({ color, text }: { color: string; text: string }) => (
 			width: 76,
 		}}
 	>
-		<Dot color={color} size={4} />
-		<Text style={{ color: THEME.ink, flex: 1, fontSize: 6.5, lineHeight: 1.3 }}>
+		<Text style={{ color: THEME.ink, fontSize: 6.5, lineHeight: 1.3 }}>
 			{text}
 		</Text>
 	</View>
@@ -111,7 +107,7 @@ export const TopicsTimeline = ({
 									justifyContent: "flex-end",
 								}}
 							>
-								{above ? <Pill color={color} text={topic} /> : null}
+								{above ? <Pill text={topic} /> : null}
 								{above ? <Stem /> : null}
 							</View>
 							<View
@@ -126,7 +122,7 @@ export const TopicsTimeline = ({
 							</View>
 							<View style={{ alignItems: "center", height: LANE_HEIGHT }}>
 								{above ? null : <Stem />}
-								{above ? null : <Pill color={color} text={topic} />}
+								{above ? null : <Pill text={topic} />}
 							</View>
 						</View>
 					);

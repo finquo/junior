@@ -1,5 +1,4 @@
-import type { InferRouterOutputs } from "@orpc/server";
-import type { analyticsRouter } from "backend/api";
+import type { MeetingSummary } from "backend/config";
 import { Page, Text, View } from "@/lib/pdf-primitives";
 import {
 	ACCENTS,
@@ -16,9 +15,10 @@ import {
 	THEME,
 } from "./theme";
 
-type Summary = InferRouterOutputs<
-	typeof analyticsRouter
->["slotReport"]["summary"];
+type Summary = Pick<
+	MeetingSummary,
+	"buzzwords" | "learningOutcomes" | "activitiesDone" | "homework"
+>;
 
 const CLOUD_COLORS = [
 	THEME.ink,
@@ -127,9 +127,11 @@ const ActivityCard = ({
 );
 
 export const SlotSummaryPageTwo = ({
+	footer = "Auto-generated from session recording · reviewed by mentor before sending",
 	nextLessonName,
 	summary,
 }: {
+	footer?: string;
 	nextLessonName: string;
 	summary: Summary;
 }) => (
@@ -231,7 +233,7 @@ export const SlotSummaryPageTwo = ({
 		</View>
 
 		<PageFooter
-			left="Auto-generated from session recording · reviewed by mentor before sending"
+			left={footer}
 			page="Page 2 / 2"
 		/>
 	</Page>
