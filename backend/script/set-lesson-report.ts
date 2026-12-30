@@ -1,24 +1,18 @@
+import { readFile } from "node:fs/promises";
 import { eq } from "drizzle-orm";
-import { type LessonReport, lessonReportSchema } from "@/config/summary";
+import { lessonReportSchema } from "@/config/summary";
 import { schema } from "@/db";
 import { db } from "@/services";
 
 const lessonId = "";
-
-const defaultReport: LessonReport = {
-	topicsCovered: [],
-	highlights: [],
-	buzzwords: [],
-	learningOutcomes: [],
-	activitiesDone: [],
-	homework: [],
-};
 
 if (!lessonId) {
 	console.error("Set `lessonId` to the lesson you want to update.");
 	process.exit(1);
 }
 
+const reportPath = `script/reports/${lessonId}.json`;
+const defaultReport = JSON.parse(await readFile(reportPath, "utf8"));
 const report = lessonReportSchema.parse(defaultReport);
 
 const lesson = await db.query.lesson.findFirst({
