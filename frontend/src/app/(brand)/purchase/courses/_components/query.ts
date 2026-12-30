@@ -1,4 +1,10 @@
-import { parseAsArrayOf, parseAsString, parseAsStringLiteral } from "nuqs";
+import {
+	createParser,
+	parseAsArrayOf,
+	parseAsString,
+	parseAsStringLiteral,
+} from "nuqs";
+import z from "zod";
 
 export const stepParser = parseAsStringLiteral([
 	"currency",
@@ -8,7 +14,12 @@ export const stepParser = parseAsStringLiteral([
 	"error",
 ] as const);
 
-/** A coupon code the buyer applied. Only set after the server accepted it. */
-export const couponParser = parseAsString.withDefault("");
+const couponValueZod = z.string().trim().toUpperCase();
+
+/** A coupon code the buyer applied. Normalized to uppercase via Zod. */
+export const couponParser = createParser({
+	parse: (value) => couponValueZod.parse(value),
+	serialize: (value) => couponValueZod.parse(value),
+}).withDefault("");
 
 export const idsParser = parseAsArrayOf(parseAsString).withDefault([]);

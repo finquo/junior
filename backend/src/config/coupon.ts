@@ -19,11 +19,12 @@ const COUPON_ASSET_EXTENSIONS: Record<
 	"image/webp": "webp",
 };
 
-/** The file name a buyer gets: the title plus the extension of its type. */
+/** The file name a buyer gets: lowercased title with underscores instead of whitespace, plus its extension. */
 export const getCouponAssetFileName = (asset: {
 	title: string;
 	contentType: z.infer<typeof CouponAssetContentTypeZod>;
-}) => `${asset.title}.${COUPON_ASSET_EXTENSIONS[asset.contentType]}`;
+}) =>
+	`${asset.title.trim().toLowerCase().replace(/\s+/g, "_")}.${COUPON_ASSET_EXTENSIONS[asset.contentType]}`;
 
 /** Total size limit across all files on a coupon so they fit in one email (Resend caps total email size at 40 MB Base64-encoded). */
 export const COUPON_ASSET_MAX_SIZE = 25 * 1024 * 1024;

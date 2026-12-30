@@ -36,6 +36,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { api } from "@/hooks/api";
 import { formatBytes } from "@/hooks/use-file-upload";
+import { OrdersChart } from "../_components/orders-chart";
 import { OrdersTable } from "../_components/orders-table";
 import { StudentsTable } from "../_components/students-table";
 
@@ -157,7 +158,10 @@ export default function Page() {
 						{usagePending ? (
 							<Spinner />
 						) : (
-							<OrdersTable orders={usage?.orders ?? []} />
+							<>
+								<OrdersChart orders={usage?.orders ?? []} />
+								<OrdersTable orders={usage?.orders ?? []} />
+							</>
 						)}
 					</TabsContent>
 

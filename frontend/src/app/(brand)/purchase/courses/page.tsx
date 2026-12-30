@@ -26,7 +26,7 @@ import { CurrencyStep } from "./_components/currency-step";
 import { type Check, DetailsStep } from "./_components/details-step";
 import { ErrorStep } from "./_components/error-step";
 import { ItemsStep } from "./_components/items-step";
-import { idsParser, stepParser } from "./_components/query";
+import { couponParser, idsParser, stepParser } from "./_components/query";
 
 type Step = "currency" | "items" | "details" | "confirm" | "error";
 
@@ -47,8 +47,16 @@ export default function Page() {
 		parseAsString.withDefault(""),
 	);
 	const [step, setStep] = useQueryState("step", stepParser);
+	const [coupon, setCoupon] = useQueryState("coupon", couponParser);
+	const [upperCoupon, setUpperCoupon] = useQueryState("COUPON", couponParser);
 	const [check, setCheck] = useState<Check>();
 	const [message, setMessage] = useState<string>();
+
+	useEffect(() => {
+		if (!upperCoupon) return;
+		void setUpperCoupon("");
+		if (!coupon) void setCoupon(upperCoupon);
+	}, [coupon, upperCoupon, setCoupon, setUpperCoupon]);
 
 	useEffect(() => {
 		captureMetaAttribution(searchParams);

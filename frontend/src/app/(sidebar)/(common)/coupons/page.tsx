@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { type ColumnDef, createColumnHelper } from "@tanstack/react-table";
 import {
+	ExternalLinkIcon,
 	EyeIcon,
 	MoreHorizontalIcon,
 	PenIcon,
@@ -25,6 +26,7 @@ import {
 } from "@/components/reui/frame";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ButtonGroup } from "@/components/ui/button-group";
 import {
 	DropdownMenu,
 	DropdownMenuActionItem,
@@ -51,12 +53,28 @@ const columns: ColumnDef<DataTableFeatures, CouponRecord>[] =
 			),
 			cell: ({ row }) => (
 				<div className="flex items-center gap-2">
-					<CopyButton
-						text={() => row.original.code}
-						label="coupon code"
-						variant="outline"
-						size="icon-sm"
-					/>
+					<ButtonGroup>
+						<CopyButton
+							text={() => row.original.code}
+							label="coupon code"
+							variant="outline"
+							size="icon-sm"
+						/>
+						<Button variant="outline" size="icon-sm" asChild>
+							<Link
+								href={
+									`/purchase/courses?coupon=${encodeURIComponent(row.original.code)}` as "/"
+								}
+								target="_blank"
+								rel="noreferrer"
+							>
+								<ExternalLinkIcon />
+								<span className="sr-only">
+									Open purchase page with {row.original.code}
+								</span>
+							</Link>
+						</Button>
+					</ButtonGroup>
 					<Button variant="link" className="h-auto p-0 font-mono" asChild>
 						<Link href={`/coupons/${row.original.id}` as "/"}>
 							{row.original.code}

@@ -1,3 +1,4 @@
+import { ORPCError } from "@orpc/server";
 import { eq } from "drizzle-orm";
 import z from "zod";
 import { cashfreeMode, createCashfreeOrder } from "@/cashfree/api";
@@ -49,12 +50,47 @@ export const courseRouter = {
 					anchorPrice: row.anchorPrice[input.currency] ?? null,
 				}));
 		}),
+	coupon: publicProcedure
+		.input(z.object({ code: z.string().trim().toUpperCase() }))
+		.handler(async ({ input }) => {
+			try {
+				const coupon = await findUsableCoupon(input.code);
+				return {
+					code: coupon.code,
+					percentage: coupon.percentage,
+					title: coupon.title,
+					description: coupon.description,
+					assets: coupon.assets.map((asset) => ({
+						title: asset.title,
+						description: asset.description ?? null,
+						fileName: getCouponAssetFileName(asset),
+					})),
+					error: null as string | null,
+				};
+			} catch (error) {
+				if (error instanceof ORPCError && error.code === "BAD_REQUEST") {
+					return {
+						code: input.code,
+						percentage: 0,
+						title: null as string | null,
+						description: null as string | null,
+						assets: [] as {
+							title: string;
+							description: string | null;
+							fileName: string;
+						}[],
+						error: error.message as string | null,
+					};
+				}
+				throw error;
+			}
+		}),
 	quote: publicProcedure
 		.input(
 			z.object({
 				ids: idsZod,
 				currency: currencyZod,
-				coupon: z.string().optional(),
+				coupon: z.string().trim().toUpperCase().optional(),
 			}),
 		)
 		.handler(async ({ input }) => {
@@ -103,7 +139,7 @@ export const courseRouter = {
 			buyerZod.extend({
 				ids: idsZod,
 				currency: currencyZod,
-				coupon: z.string().optional(),
+				coupon: z.string().trim().toUpperCase().optional(),
 			}),
 		)
 		.handler(async ({ input, context }) => {

@@ -77,6 +77,8 @@ export function ConfirmStep({
 	);
 	const [ids] = useQueryState("ids", idsParser);
 	const [coupon] = useQueryState("coupon", couponParser);
+	const [upperCoupon] = useQueryState("COUPON", couponParser);
+	const activeCoupon = coupon || upperCoupon;
 	const [, setStep] = useQueryState("step", stepParser);
 	const [name] = useQueryState("name", parseAsString.withDefault(""));
 	const [email] = useQueryState("email", parseAsString.withDefault(""));
@@ -85,15 +87,23 @@ export function ConfirmStep({
 		(code) => code === currencyParam.toUpperCase(),
 	);
 
+	const { data: couponData } = useQuery({
+		...api.course.coupon.queryOptions({ input: { code: activeCoupon } }),
+		enabled: !!activeCoupon,
+	});
+	const validCoupon =
+		activeCoupon && couponData && !couponData.error
+			? couponData.code
+			: undefined;
 	const { data: quote } = useQuery({
 		...api.course.quote.queryOptions({
 			input: {
 				ids,
 				currency: currency ?? AllowedCurrencies[0],
-				coupon: coupon || undefined,
+				coupon: validCoupon,
 			},
 		}),
-		enabled: !!currency,
+		enabled: !!currency && (!activeCoupon || !!couponData),
 	});
 
 	const { mutate, isPending } = useMutation(
@@ -184,7 +194,7 @@ export function ConfirmStep({
 						mutate({
 							ids,
 							currency,
-							coupon: coupon || undefined,
+							coupon: quote?.coupon?.code,
 							name,
 							email,
 							phoneNumber,

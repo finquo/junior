@@ -30,12 +30,7 @@ import {
 	ItemGroup,
 	ItemTitle,
 } from "design/brand/ui/item";
-import {
-	AlertTriangleIcon,
-	GiftIcon,
-	PlusIcon,
-	TicketPercentIcon,
-} from "lucide-react";
+import { AlertTriangleIcon, GiftIcon, PlusIcon } from "lucide-react";
 import { parseAsString, useQueryState } from "nuqs";
 import { useState } from "react";
 import { sileo as toast } from "sileo";
@@ -55,22 +50,64 @@ import { couponParser, idsParser, stepParser } from "./query";
 
 type Quote = API_Returns["course"]["quote"];
 
-function CouponBox({ quote }: { quote: Quote }) {
-	const [ids] = useQueryState("ids", idsParser);
+function CouponBox() {
 	const [coupon, setCoupon] = useQueryState("coupon", couponParser);
+	const [upperCoupon, setUpperCoupon] = useQueryState("COUPON", couponParser);
 	const [code, setCode] = useState("");
 	const [checking, setChecking] = useState(false);
+	const activeCoupon = coupon || upperCoupon;
 
-	if (coupon && quote.coupon)
+	if (activeCoupon)
 		return (
-			<AppliedCoupon
-				coupon={quote.coupon}
-				onRemove={() => void setCoupon("")}
-			/>
+			<LoadQuery
+				label="Coupon"
+				api={api.course.coupon.queryOptions({
+					input: { code: activeCoupon },
+				})}
+				skeleton={{ className: "h-20 w-full", count: 1 }}
+			>
+				{(checked) => (
+					<AppliedCoupon
+						coupon={checked}
+						onRemove={() => {
+							void setCoupon("");
+							void setUpperCoupon("");
+						}}
+					/>
+				)}
+			</LoadQuery>
 		);
 
+	const apply = async () => {
+		if (checking || !code.trim()) return;
+
+		setChecking(true);
+		try {
+			const checked = await orpc.course.coupon({ code });
+			if (checked.error) {
+				toast.error({ title: checked.error });
+				setChecking(false);
+				return;
+			}
+			await setUpperCoupon("");
+			await setCoupon(checked.code);
+			setCode("");
+		} catch (error) {
+			toast.error({
+				title: error instanceof Error ? error.message : "Invalid coupon code",
+			});
+		}
+		setChecking(false);
+	};
+
 	return (
-		<div className="flex gap-2">
+		<form
+			className="flex gap-2"
+			onSubmit={(event) => {
+				event.preventDefault();
+				void apply();
+			}}
+		>
 			<Input
 				value={code}
 				placeholder="Coupon code"
@@ -78,36 +115,13 @@ function CouponBox({ quote }: { quote: Quote }) {
 				onChange={(event) => setCode(event.target.value.toUpperCase())}
 			/>
 			<Button
-				type="button"
+				type="submit"
 				variant="outline"
 				disabled={checking || !code.trim()}
-				onClick={async () => {
-					const currency = AllowedCurrencies.find(
-						(item) => item === quote.currency,
-					);
-					if (!currency) return;
-
-					setChecking(true);
-					try {
-						const checked = await orpc.course.quote({
-							ids,
-							currency,
-							coupon: code,
-						});
-						await setCoupon(checked.couponCode ?? "");
-						setCode("");
-					} catch (error) {
-						toast.error({
-							title:
-								error instanceof Error ? error.message : "Invalid coupon code",
-						});
-					}
-					setChecking(false);
-				}}
 			>
 				Apply
 			</Button>
-		</div>
+		</form>
 	);
 }
 
@@ -124,7 +138,7 @@ function Cart({ quote }: { quote: Quote }) {
 					}
 				/>
 			</ItemGroup>
-			<CouponBox quote={quote} />
+			<CouponBox />
 			<Card variant="primarySoft" size="sm">
 				<CardContent className="space-y-3">
 					<div className="flex items-center justify-between">
@@ -224,18 +238,28 @@ function MoreCourses() {
 	);
 	const [ids, setIds] = useQueryState("ids", idsParser);
 	const [coupon] = useQueryState("coupon", couponParser);
+	const [upperCoupon] = useQueryState("COUPON", couponParser);
+	const activeCoupon = coupon || upperCoupon;
 	const currency = AllowedCurrencies.find(
 		(code) => code === currencyParam.toUpperCase(),
 	);
+	const { data: couponData } = useQuery({
+		...api.course.coupon.queryOptions({ input: { code: activeCoupon } }),
+		enabled: !!activeCoupon,
+	});
+	const validCoupon =
+		activeCoupon && couponData && !couponData.error
+			? couponData.code
+			: undefined;
 	const { data: quote } = useQuery({
 		...api.course.quote.queryOptions({
 			input: {
 				ids,
 				currency: currency ?? AllowedCurrencies[0],
-				coupon: coupon || undefined,
+				coupon: validCoupon,
 			},
 		}),
-		enabled: !!currency && ids.length > 0,
+		enabled: !!currency && ids.length > 0 && (!activeCoupon || !!couponData),
 	});
 
 	if (!currency) return null;
@@ -313,10 +337,21 @@ export function ItemsStep() {
 	);
 	const [ids] = useQueryState("ids", idsParser);
 	const [coupon] = useQueryState("coupon", couponParser);
+	const [upperCoupon] = useQueryState("COUPON", couponParser);
+	const activeCoupon = coupon || upperCoupon;
 	const [, setStep] = useQueryState("step", stepParser);
 	const currency = AllowedCurrencies.find(
 		(code) => code === currencyParam.toUpperCase(),
 	);
+	const { data: couponData } = useQuery({
+		...api.course.coupon.queryOptions({ input: { code: activeCoupon } }),
+		enabled: !!activeCoupon,
+	});
+	const validCoupon =
+		activeCoupon && couponData && !couponData.error
+			? couponData.code
+			: undefined;
+	const quoteReady = !activeCoupon || !!couponData;
 
 	if (!currency) return null;
 
@@ -325,12 +360,12 @@ export function ItemsStep() {
 
 	return (
 		<div className="space-y-4">
-			{hasIds && (
+			{hasIds && quoteReady && (
 				<LoadQuery
 					label="Offers"
 					api={{
 						...api.course.quote.queryOptions({
-							input: { ids, currency, coupon: coupon || undefined },
+							input: { ids, currency, coupon: validCoupon },
 						}),
 						placeholderData: keepPreviousData,
 					}}
@@ -382,12 +417,13 @@ export function ItemsStep() {
 					</CardDescription>
 				</CardHeader>
 				<CardContent className="space-y-4">
-					{hasIds ? (
+					{hasIds && !quoteReady && <CouponBox />}
+					{hasIds && quoteReady && (
 						<LoadQuery
 							label="Cart"
 							api={{
 								...api.course.quote.queryOptions({
-									input: { ids, currency, coupon: coupon || undefined },
+									input: { ids, currency, coupon: validCoupon },
 								}),
 								placeholderData: keepPreviousData,
 							}}
@@ -395,17 +431,21 @@ export function ItemsStep() {
 						>
 							{(quote) => <Cart quote={quote} />}
 						</LoadQuery>
-					) : (
-						<ItemGroup>
-							<Item variant="surface">
-								<ItemContent>
-									<ItemTitle>No courses selected</ItemTitle>
-									<ItemDescription>
-										Pick at least one course to continue.
-									</ItemDescription>
-								</ItemContent>
-							</Item>
-						</ItemGroup>
+					)}
+					{!hasIds && (
+						<>
+							<ItemGroup>
+								<Item variant="surface">
+									<ItemContent>
+										<ItemTitle>No courses selected</ItemTitle>
+										<ItemDescription>
+											Pick at least one course to continue.
+										</ItemDescription>
+									</ItemContent>
+								</Item>
+							</ItemGroup>
+							{activeCoupon && <CouponBox />}
+						</>
 					)}
 				</CardContent>
 				<CardFooter
@@ -432,12 +472,12 @@ export function ItemsStep() {
 				</CardFooter>
 			</Card>
 
-			{hasIds && (
+			{hasIds && quoteReady && (
 				<LoadQuery
 					label="Complimentary notice"
 					api={{
 						...api.course.quote.queryOptions({
-							input: { ids, currency, coupon: coupon || undefined },
+							input: { ids, currency, coupon: validCoupon },
 						}),
 						placeholderData: keepPreviousData,
 					}}
