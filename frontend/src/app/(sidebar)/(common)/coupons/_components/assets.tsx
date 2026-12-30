@@ -60,11 +60,18 @@ import { orpc } from "@/lib/api";
 
 type Asset = z.infer<typeof couponAssetZod>;
 
-function AddAssetDialog({ onAdd }: { onAdd: (asset: Asset) => void }) {
+function AddAssetDialog({
+	usedSize,
+	onAdd,
+}: {
+	usedSize: number;
+	onAdd: (asset: Asset) => void;
+}) {
 	const [open, setOpen] = useState(false);
 	const [title, setTitle] = useState("");
 	const [description, setDescription] = useState("");
 	const [uploading, setUploading] = useState(false);
+	const remainingSize = Math.max(0, COUPON_ASSET_MAX_SIZE - usedSize);
 
 	const upload = async (file: File | undefined) => {
 		if (!file) return;
@@ -74,9 +81,9 @@ function AddAssetDialog({ onAdd }: { onAdd: (asset: Asset) => void }) {
 			toast.error({ title: "Only PDF, JPEG, PNG or WebP files" });
 			return;
 		}
-		if (file.size > COUPON_ASSET_MAX_SIZE) {
+		if (file.size > remainingSize) {
 			toast.error({
-				title: `The file is over ${formatBytes(COUPON_ASSET_MAX_SIZE)}`,
+				title: `Total files cannot exceed ${formatBytes(COUPON_ASSET_MAX_SIZE)} (${formatBytes(remainingSize)} left)`,
 			});
 			return;
 		}
@@ -155,7 +162,7 @@ function AddAssetDialog({ onAdd }: { onAdd: (asset: Asset) => void }) {
 							type="button"
 							variant="outline"
 							className="w-fit"
-							disabled={!title.trim() || uploading}
+							disabled={!title.trim() || uploading || remainingSize === 0}
 							asChild
 						>
 							<label htmlFor="asset-file">
@@ -168,14 +175,15 @@ function AddAssetDialog({ onAdd }: { onAdd: (asset: Asset) => void }) {
 							type="file"
 							className="sr-only"
 							accept={COUPON_ASSET_CONTENT_TYPES.join(",")}
-							disabled={!title.trim() || uploading}
+							disabled={!title.trim() || uploading || remainingSize === 0}
 							onChange={(event) => {
 								upload(event.target.files?.[0]);
 								event.target.value = "";
 							}}
 						/>
 						<FieldDescription>
-							PDF, JPEG, PNG or WebP up to {formatBytes(COUPON_ASSET_MAX_SIZE)}.
+							PDF, JPEG, PNG or WebP · {formatBytes(remainingSize)} of{" "}
+							{formatBytes(COUPON_ASSET_MAX_SIZE)} left across all files.
 						</FieldDescription>
 					</Field>
 				</FieldGroup>
@@ -264,6 +272,7 @@ export function CouponAssets({
 }) {
 	const [editing, setEditing] = useState<number>();
 	const editingAsset = editing === undefined ? undefined : value[editing];
+	const usedSize = value.reduce((sum, asset) => sum + asset.size, 0);
 
 	return (
 		<div className="flex flex-col gap-3">
@@ -300,7 +309,10 @@ export function CouponAssets({
 					</AttachmentActions>
 				</Attachment>
 			))}
-			<AddAssetDialog onAdd={(asset) => onChange([...value, asset])} />
+			<AddAssetDialog
+				usedSize={usedSize}
+				onAdd={(asset) => onChange([...value, asset])}
+			/>
 			{editing !== undefined && editingAsset && (
 				<EditAssetDialog
 					asset={editingAsset}

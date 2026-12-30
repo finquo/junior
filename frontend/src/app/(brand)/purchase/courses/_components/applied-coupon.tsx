@@ -44,7 +44,8 @@ export function AppliedCoupon({
 							<li key={asset.fileName}>
 								{asset.title}
 								<span className="block text-brand-muted text-xs">
-									{asset.fileName} · sent to you on WhatsApp after payment
+									{asset.fileName} · sent to you by email and on WhatsApp after
+									payment
 								</span>
 							</li>
 						))}

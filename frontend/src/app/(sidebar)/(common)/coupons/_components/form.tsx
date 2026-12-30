@@ -2,7 +2,7 @@
 
 import { useForm } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
-import { couponZod } from "backend/config";
+import { COUPON_ASSET_MAX_SIZE, couponZod } from "backend/config";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { sileo as toast } from "sileo";
@@ -413,24 +413,31 @@ export function CouponForm({ coupon }: { coupon?: Coupon }) {
 				<CardHeader>
 					<CardTitle>Files for the buyer</CardTitle>
 					<CardDescription>
-						Optional. After a paid order with this code, each file is sent to
-						the buyer on WhatsApp.
+						Optional. After a paid order with this code, all files are attached
+						to the purchase email and sent on WhatsApp (up to{" "}
+						{formatBytes(COUPON_ASSET_MAX_SIZE)} total).
 					</CardDescription>
 				</CardHeader>
 				<CardContent>
 					<FieldGroup>
 						<form.Field
 							name="assets"
-							children={(field) => (
-								<Field>
-									<FieldLabel>Files</FieldLabel>
-									<CouponAssets
-										value={field.state.value}
-										onChange={field.handleChange}
-										disabled={isPending}
-									/>
-								</Field>
-							)}
+							children={(field) => {
+								const isInvalid = !field.state.meta.isValid;
+								return (
+									<Field data-invalid={isInvalid}>
+										<FieldLabel>Files</FieldLabel>
+										<CouponAssets
+											value={field.state.value}
+											onChange={field.handleChange}
+											disabled={isPending}
+										/>
+										{isInvalid && (
+											<FieldError errors={field.state.meta.errors} />
+										)}
+									</Field>
+								);
+							}}
 						/>
 					</FieldGroup>
 				</CardContent>

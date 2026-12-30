@@ -25,7 +25,8 @@ export const getCouponAssetFileName = (asset: {
 	contentType: z.infer<typeof CouponAssetContentTypeZod>;
 }) => `${asset.title}.${COUPON_ASSET_EXTENSIONS[asset.contentType]}`;
 
-export const COUPON_ASSET_MAX_SIZE = 30 * 1024 * 1024;
+/** Total size limit across all files on a coupon so they fit in one email (Resend caps total email size at 40 MB Base64-encoded). */
+export const COUPON_ASSET_MAX_SIZE = 25 * 1024 * 1024;
 
 export const couponCodeZod = z
 	.string()
@@ -40,7 +41,7 @@ export const couponAssetZod = z.object({
 	title: z.string().trim().min(1, "Enter a title"),
 	description: z.string().trim().nullish(),
 	contentType: CouponAssetContentTypeZod,
-	size: z.number().int().nonnegative(),
+	size: z.number().int().nonnegative().max(COUPON_ASSET_MAX_SIZE),
 });
 
 /** What an admin fills to create a coupon. */
@@ -54,5 +55,13 @@ export const couponZod = z.object({
 	maxUsesPerUser: z.number().int().positive().nullish(),
 	title: z.string().trim().nullish(),
 	description: z.string().trim().nullish(),
-	assets: couponAssetZod.array().default([]),
+	assets: couponAssetZod
+		.array()
+		.default([])
+		.refine(
+			(assets) =>
+				assets.reduce((sum, asset) => sum + asset.size, 0) <=
+				COUPON_ASSET_MAX_SIZE,
+			`Total size of all files must not exceed ${COUPON_ASSET_MAX_SIZE / (1024 * 1024)} MB`,
+		),
 });

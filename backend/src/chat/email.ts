@@ -29,20 +29,24 @@ const sendEmail = async ({
 	to,
 	subject,
 	html,
+	attachments,
 }: {
 	to: string;
 	subject: string;
 	html: string;
+	attachments?: { filename: string; path: string }[];
 }) => {
 	if (!to || to.trim().toLowerCase().endsWith("@finquo.ai")) return;
 
 	try {
-		await resend.emails.send({
+		const { error } = await resend.emails.send({
 			from: FROM_EMAIL,
 			to,
 			subject,
 			html,
+			attachments,
 		});
+		if (error) console.error("[email]", subject, error);
 	} catch (error) {
 		console.error("[email]", subject, error);
 	}
@@ -118,12 +122,24 @@ export const sendPurchaseEmail = async ({
 	courses,
 	amount,
 	credentials,
+	coupon,
 }: {
 	name: string;
 	email: string;
 	courses: string[];
 	amount: string;
 	credentials?: { email: string; password: string };
+	coupon?: {
+		code: string;
+		title?: string | null;
+		description?: string | null;
+		assets: {
+			title: string;
+			description?: string | null;
+			fileName: string;
+			link: string;
+		}[];
+	};
 }) => {
 	const safeLoginLink = escapeHtml(buildLoginLink(credentials));
 	const accountHtml = credentials
@@ -138,6 +154,37 @@ export const sendPurchaseEmail = async ({
 		`
 		: `<p>Start learning here: <a href="${safeLoginLink}">${safeLoginLink}</a></p>`;
 
+	const couponHtml = coupon
+		? `
+			<p>
+				Thank you for using coupon <strong>${escapeHtml(coupon.code)}</strong>${coupon.title ? ` (${escapeHtml(coupon.title)})` : ""}!
+				${coupon.description ? `<br />${escapeHtml(coupon.description)}` : ""}
+			</p>
+			${
+				coupon.assets.length
+					? `
+						<p>Included files (all attached to this email):</p>
+						<ul>
+							${coupon.assets
+								.map(
+									(asset) =>
+										`<li><strong>${escapeHtml(asset.title)}</strong> (${escapeHtml(asset.fileName)})${asset.description ? ` — ${escapeHtml(asset.description)}` : ""}</li>`,
+								)
+								.join("")}
+						</ul>
+					`
+					: ""
+			}
+		`
+		: "";
+
+	const attachments = coupon?.assets.length
+		? coupon.assets.map((asset) => ({
+				filename: asset.fileName,
+				path: asset.link,
+			}))
+		: undefined;
+
 	await sendEmail({
 		to: email,
 		subject: "Purchase confirmed — Finquo Junior",
@@ -145,6 +192,8 @@ export const sendPurchaseEmail = async ({
 			<p>Hi ${escapeHtml(name)},</p>
 			<p>We received your payment of <strong>${escapeHtml(amount)}</strong> for <strong>${escapeHtml(courses.join(", "))}</strong>.</p>
 			${accountHtml}
+			${couponHtml}
 		`,
+		attachments,
 	});
 };

@@ -91,6 +91,29 @@ const paymentSuccess = async (
 		? { email: bought.email ?? "", password }
 		: undefined;
 
+	const coupon = bought.couponId
+		? await tryAPI(
+				"cashfree-payment-success-find-coupon",
+				db.query.coupon.findFirst({ where: { id: bought.couponId } }),
+			)
+		: null;
+
+	// Links last an hour, long enough for Resend and WhatsApp to fetch each file.
+	const assets = coupon?.assets.length
+		? await Promise.all(
+				coupon.assets.map(async (asset) => ({
+					title: asset.title,
+					description: asset.description,
+					fileName: getCouponAssetFileName(asset),
+					link: await getCouponAssetDownloadURL(
+						asset.key,
+						getCouponAssetFileName(asset),
+						3600,
+					),
+				})),
+			)
+		: [];
+
 	await Promise.allSettled([
 		notifyPurchase({
 			name: bought.name ?? "",
@@ -105,30 +128,18 @@ const paymentSuccess = async (
 			courses: itemNames,
 			amount,
 			credentials,
+			coupon: coupon
+				? {
+						code: coupon.code,
+						title: coupon.title,
+						description: coupon.description,
+						assets,
+					}
+				: undefined,
 		}),
 	]);
 
-	if (!bought.couponId) return;
-
-	const coupon = await tryAPI(
-		"cashfree-payment-success-find-coupon",
-		db.query.coupon.findFirst({ where: { id: bought.couponId } }),
-	);
-
-	if (!coupon?.assets.length) return;
-
-	// Links last an hour, long enough for WhatsApp to fetch each file.
-	const assets = await Promise.all(
-		coupon.assets.map(async (asset) => ({
-			title: asset.title,
-			fileName: getCouponAssetFileName(asset),
-			link: await getCouponAssetDownloadURL(
-				asset.key,
-				getCouponAssetFileName(asset),
-				3600,
-			),
-		})),
-	);
+	if (!coupon || !assets.length) return;
 
 	await notifyCouponAssets({
 		name: bought.name ?? "",
