@@ -94,6 +94,37 @@ export const customPaymentRouter = {
 				})),
 			};
 		}),
+	orderStatus: publicProcedure
+		.input(z.object({ id: z.string() }))
+		.handler(async ({ input }) => {
+			const order = await findCustomOrder(input.id);
+			const needsAccount = order.items.some(
+				(item) => item.type === "course" || item.type === "program",
+			);
+			const buyer = needsAccount
+				? await findBuyer(order.email ?? "", order.phoneNumber ?? "")
+				: null;
+			const fulfilled = !!order.fulfilledAt;
+			const isNew = Boolean(
+				fulfilled && buyer?.user && buyer.user.createdAt >= order.createdAt,
+			);
+
+			return {
+				status: order.status,
+				fulfilled,
+				needsAccount,
+				matchedBy: buyer?.matchedBy ?? null,
+				isNew,
+				name: order.name ?? "",
+				email: order.email ?? "",
+				phoneNumber: order.phoneNumber ?? "",
+				amount: order.amount,
+				currency: order.currency,
+				courseIds: order.items
+					.filter((item) => item.type === "course")
+					.map((item) => item.id),
+			};
+		}),
 	check: publicProcedure
 		.input(z.object({ id: z.string() }).extend(buyerZod.partial().shape))
 		.handler(async ({ input }) => {
@@ -147,7 +178,7 @@ export const customPaymentRouter = {
 							currency: order.currency,
 							returnUrl: appOrigin(
 								context.req.url,
-								`/payment/custom/${order.id}?returned=1`,
+								"/payment/custom/status?order_id={order_id}",
 							),
 							customer: {
 								id: phoneNumber.replace(/\D/g, ""),

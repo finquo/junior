@@ -6,6 +6,7 @@ Finquo ("junior") monorepo: Bun workspaces driven by Vite+ (`vp`). Frontend is N
 
 - **Do not act oversmart.** The developer is a developer using you for speed. They know this codebase and write better code than you do. Defer to them. Do not make unilateral product, schema, architecture, or API-design decisions - and do not "helpfully" make a change self-contained, additive, or future-proof on your own initiative.
 - **Always ask instead of assuming.** If a requirement is ambiguous, or a change has more than one sensible design, stop and ask before implementing - not after. There is always room for iteration; never lock in a decision the developer has not approved.
+- **Question inconsistencies in requests.** If a requested route, name, or design contradicts existing conventions (for example putting custom payment status under `/purchase/custom/status` when the checkout lives at `/payment/custom/[id]`), call it out and confirm before implementing instead of blindly following a likely typo.
 - **If the user gives tips on how to write good code, append that tip to the relevant `AGENTS.md`** - this file for general tips, or the workspace guide (`frontend/AGENTS.md`, `backend/AGENTS.md`, `packages/AGENTS.md`, `infra/AGENTS.md`) for workspace-specific ones - so it applies to every future session.
 
 ## General code style tips (accumulated from developer feedback)

@@ -172,7 +172,7 @@ export const courseRouter = {
 					currency: quote.currency,
 					returnUrl: appOrigin(
 						context.req.url,
-						"/purchase/status?order_id={order_id}",
+						"/purchase/courses/status?order_id={order_id}",
 					),
 					customer: {
 						id: input.phoneNumber.replace(/\D/g, ""),

@@ -13,7 +13,7 @@ import {
 import { Tabs, TabsContent } from "design/ui/tabs";
 import { WalletIcon } from "lucide-react";
 import Link from "next/link";
-import { useParams, useSearchParams } from "next/navigation";
+import { useParams } from "next/navigation";
 import { parseAsString, useQueryState } from "nuqs";
 import { api } from "@/hooks/api";
 import type { API_Returns } from "@/lib/api";
@@ -89,7 +89,6 @@ function Steps({ payment }: { payment: API_Returns["customPayment"]["get"] }) {
 
 export default function Page() {
 	const id = useParams<{ id: string }>().id;
-	const returned = useSearchParams().get("returned") === "1";
 
 	return (
 		<Container className="mx-auto max-w-2xl space-y-6">
@@ -109,12 +108,7 @@ export default function Page() {
 
 			<LoadQuery
 				label="Payment"
-				api={{
-					...api.customPayment.get.queryOptions({ input: { id } }),
-					// Back from Cashfree: poll until the webhook marks it paid.
-					refetchInterval: (query) =>
-						returned && query.state.data?.status === "pending" ? 3000 : false,
-				}}
+				api={api.customPayment.get.queryOptions({ input: { id } })}
 			>
 				{(payment) => {
 					const done = payment.status === "paid";
