@@ -46,6 +46,7 @@ import type { API_Returns } from "@/lib/api";
 import { VideoDeleteButton } from "../../_components/content-actions";
 import { ModuleForm } from "../../_components/module-form";
 import { VideoUpdateForm } from "../../_components/video-update";
+import { CourseAnalytics } from "./analytics";
 import { CourseQuizTab } from "./course-quiz";
 import { ModuleOrderList } from "./module-order-list";
 import { CourseStudents } from "./students";
@@ -186,6 +187,7 @@ export function CourseProfile({
 						<TabsTrigger value="quiz">Quiz</TabsTrigger>
 						<TabsTrigger value="videos">Videos</TabsTrigger>
 						<TabsTrigger value="students">Students</TabsTrigger>
+						<TabsTrigger value="analytics">Analytics</TabsTrigger>
 					</TabsList>
 				</CardContent>
 			</Card>
@@ -380,6 +382,9 @@ export function CourseProfile({
 			</TabsContent>
 			<TabsContent value="students">
 				<CourseStudents courseId={data.id} />
+			</TabsContent>
+			<TabsContent value="analytics">
+				<CourseAnalytics courseId={data.id} />
 			</TabsContent>
 		</Tabs>
 	);

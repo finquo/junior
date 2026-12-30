@@ -258,17 +258,23 @@ export function SidebarConfig({
 									title: "New Payment Link",
 									url: "/payments/custom/new",
 								},
-								{
-									icon: <TicketPercentIcon />,
-									title: "Coupons",
-									url: "/coupons",
-								},
+							],
+						},
+						{
+							title: "Coupons",
+							url: "/coupons",
+							icon: <TicketPercentIcon />,
+							subItems: [
 								{
 									icon: <PlusIcon />,
-									title: "New Coupon",
+									title: "Create New",
 									url: "/coupons/new",
 								},
 							],
+							fetchItems: {
+								api: api.sidebar.coupons.queryOptions(),
+								getLink: (id) => `/coupons/${id}`,
+							},
 						},
 					]}
 				/>

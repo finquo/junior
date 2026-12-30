@@ -21,6 +21,11 @@ import {
 	SidebarMenuSubItem,
 	SidebarSeparator,
 } from "@/components/ui/sidebar";
+import {
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "@/components/ui/tooltip";
 import type { api } from "@/hooks/api";
 
 export type NavMainType = {
@@ -30,12 +35,14 @@ export type NavMainType = {
 		/** Omit to make the item only expand its sub items. */
 		url?: string;
 		icon?: React.ReactNode;
+		tooltip?: string;
 		isActive?: boolean;
 		fetchItems?: FetchItemsType;
 		subItems?: {
 			icon?: React.ReactNode;
 			title: string;
 			url: string;
+			tooltip?: string;
 		}[];
 	}[];
 };
@@ -74,7 +81,7 @@ export function NavMain({ title, items }: NavMainType) {
 					const button = item.url ? (
 						<SidebarMenuButton
 							asChild
-							tooltip={item.title}
+							tooltip={item.tooltip ?? item.title}
 							isActive={Boolean(item.isActive)}
 						>
 							<Link href={item.url as "/"}>{label}</Link>
@@ -82,7 +89,7 @@ export function NavMain({ title, items }: NavMainType) {
 					) : (
 						<CollapsibleTrigger asChild>
 							<SidebarMenuButton
-								tooltip={item.title}
+								tooltip={item.tooltip ?? item.title}
 								isActive={Boolean(item.isActive)}
 							>
 								{label}
@@ -119,14 +126,13 @@ export function NavMain({ title, items }: NavMainType) {
 								<CollapsibleContent>
 									<SidebarMenuSub>
 										{item.subItems?.map((subItem) => (
-											<SidebarMenuSubItem key={subItem.title}>
-												<SidebarMenuSubButton asChild>
-													<Link href={subItem.url as "/"}>
-														{subItem.icon}
-														<span>{subItem.title}</span>
-													</Link>
-												</SidebarMenuSubButton>
-											</SidebarMenuSubItem>
+											<SubItemLink
+												key={subItem.url}
+												title={subItem.title}
+												url={subItem.url}
+												icon={subItem.icon}
+												tooltip={subItem.tooltip}
+											/>
 										))}
 										{item.subItems?.length && item.fetchItems && (
 											<SidebarSeparator />
@@ -145,13 +151,64 @@ export function NavMain({ title, items }: NavMainType) {
 	);
 }
 
+function SubItemLink({
+	title,
+	url,
+	icon,
+	tooltip,
+}: {
+	title: string;
+	url: string;
+	icon?: React.ReactNode;
+	tooltip?: string;
+}) {
+	const button = (
+		<SidebarMenuSubButton asChild>
+			<Link href={url as "/"}>
+				{icon}
+				<span>{title}</span>
+			</Link>
+		</SidebarMenuSubButton>
+	);
+
+	return (
+		<SidebarMenuSubItem>
+			{tooltip ? (
+				<Tooltip>
+					<TooltipTrigger asChild>{button}</TooltipTrigger>
+					<TooltipContent side="right">{tooltip}</TooltipContent>
+				</Tooltip>
+			) : (
+				button
+			)}
+		</SidebarMenuSubItem>
+	);
+}
+
+type SidebarItem = {
+	id: string;
+	title: string;
+	tooltip?: string;
+};
+
 type FetchItemsType = {
-	api: ReturnType<typeof api.sidebar.example.queryOptions>;
+	api:
+		| ReturnType<typeof api.sidebar.example.queryOptions>
+		| ReturnType<typeof api.sidebar.schedulers.queryOptions>
+		| ReturnType<typeof api.sidebar.teachers.queryOptions>
+		| ReturnType<typeof api.sidebar.students.queryOptions>
+		| ReturnType<typeof api.sidebar.slots.queryOptions>
+		| ReturnType<typeof api.sidebar.programs.queryOptions>
+		| ReturnType<typeof api.sidebar.courses.queryOptions>
+		| ReturnType<typeof api.sidebar.modules.queryOptions>
+		| ReturnType<typeof api.sidebar.coupons.queryOptions>;
 	getLink: (id: string) => string;
 };
 
-const FetchSideBarItems = ({ api, getLink }: FetchItemsType) => {
-	const { data, isPending } = useQuery(api);
+const FetchSideBarItems = ({ api: queryApi, getLink }: FetchItemsType) => {
+	const { data, isPending } = useQuery(
+		queryApi as ReturnType<typeof api.sidebar.courses.queryOptions>,
+	);
 
 	if (isPending)
 		return (
@@ -163,17 +220,14 @@ const FetchSideBarItems = ({ api, getLink }: FetchItemsType) => {
 			</SidebarMenuSubItem>
 		);
 
-	const items = data as
-		| Awaited<ReturnType<FetchItemsType["api"]["queryFn"]>>
-		| undefined;
+	const items = data as SidebarItem[] | undefined;
 
 	return items?.map((subItem) => (
-		<SidebarMenuSubItem key={subItem.title}>
-			<SidebarMenuSubButton asChild>
-				<Link href={getLink(subItem.id) as "/"}>
-					<span>{subItem.title}</span>
-				</Link>
-			</SidebarMenuSubButton>
-		</SidebarMenuSubItem>
+		<SubItemLink
+			key={subItem.id}
+			title={subItem.title}
+			url={getLink(subItem.id)}
+			tooltip={subItem.tooltip}
+		/>
 	));
 };

@@ -1,3 +1,4 @@
+import { getLocaleName } from "utils";
 import { getAPI, getRolesProcedure, publicProcedure } from "@/api/procedure";
 import { db } from "@/services";
 import { MapRole } from "@/utils/role";
@@ -7,6 +8,7 @@ export const sidebarRouter = {
 		{
 			title: "Title",
 			id: "1234567890",
+			tooltip: undefined as string | undefined,
 		},
 	]),
 	schedulers: getRolesProcedure(["admin", "qa_auditor"]).handler(
@@ -161,6 +163,7 @@ export const sidebarRouter = {
 		return data.map((program) => ({
 			id: program.id,
 			title: program.name,
+			tooltip: program.name,
 		}));
 	}),
 	courses: getRolesProcedure([
@@ -182,6 +185,7 @@ export const sidebarRouter = {
 		return data.map((course) => ({
 			id: course.id,
 			title: course.name,
+			tooltip: `${course.name} (${getLocaleName(course.language)})`,
 		}));
 	}),
 	modules: getRolesProcedure([
@@ -207,6 +211,24 @@ export const sidebarRouter = {
 			title: module.courseInfo?.name
 				? `${module.name} (${module.courseInfo.name})`
 				: module.name,
+		}));
+	}),
+	coupons: getRolesProcedure(["admin"]).handler(async () => {
+		const data = await getAPI(
+			"db-sidebar-get-coupons-query",
+			db.query.coupon.findMany({
+				orderBy: { createdAt: "desc" },
+				limit: 5,
+			}),
+			[],
+		);
+
+		return data.map((coupon) => ({
+			id: coupon.id,
+			title: coupon.code,
+			tooltip: coupon.title
+				? `${coupon.code} (${coupon.percentage}% off) — ${coupon.title}`
+				: `${coupon.code} (${coupon.percentage}% off)`,
 		}));
 	}),
 };

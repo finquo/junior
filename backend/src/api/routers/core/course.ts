@@ -1,14 +1,7 @@
-import { and, count, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, sql } from "drizzle-orm";
 import z from "zod";
 import { getAPI, getError, getRolesProcedure, tryAPI } from "@/api/procedure";
 import { anwserZod, type Quiz, quizSubmitZod, quizZod } from "@/config/quiz";
-import {
-	createCourseCertificateUploadURL,
-	deleteCourseCertificate,
-	getCourseCertificateDownloadURL,
-	hasCourseCertificate,
-} from "@/stream/bucket";
-import { CourseCertificateContentTypeZod } from "@/stream/config";
 import { schema } from "@/db";
 import {
 	InsertCourseSchema,
@@ -16,6 +9,13 @@ import {
 	UpdateCourseSchema,
 } from "@/db/zod";
 import { db } from "@/services";
+import {
+	createCourseCertificateUploadURL,
+	deleteCourseCertificate,
+	getCourseCertificateDownloadURL,
+	hasCourseCertificate,
+} from "@/stream/bucket";
+import { CourseCertificateContentTypeZod } from "@/stream/config";
 import { MapRole } from "@/utils/role";
 import {
 	getCourseState,
@@ -24,7 +24,7 @@ import {
 	updateStudentCourseCompletion,
 } from "../student-course";
 import { awardPoints, recordQuizSubmit } from "../student-gamification";
-import { getAutoAnswerStatus } from "./module";
+import { getAutoAnswerStatus, orderModules } from "./module";
 
 const writeRoles = ["admin", "scheduler"] as const;
 
@@ -483,6 +483,379 @@ export const courseRouter = {
 				moduleCount: moduleTotal?.count ?? 0,
 				videoCount: videoTotal?.count ?? 0,
 				certificateUrl,
+			};
+		}),
+	analytics: getRolesProcedure([
+		"admin",
+		"scheduler",
+		"teacher",
+		"enrollment_advisor",
+		"qa_auditor",
+		"financier",
+	])
+		.input(z.object({ id: z.string() }))
+		.handler(async ({ input }) => {
+			const course = await tryAPI(
+				"db-core-course-analytics-course",
+				db.query.course.findFirst({
+					where: { id: input.id },
+					columns: { id: true, modules: true, quiz: true },
+				}),
+			);
+			if (!course) throw getError("NOT_FOUND", "Course not found");
+
+			const enrollDateExpr = sql<string>`to_char(${schema.studentCourse.enrolledAt}, 'YYYY-MM-DD')`;
+			const paidDateExpr = sql<string>`to_char(COALESCE(${schema.purchaseOrder.paidAt}, ${schema.purchaseOrder.createdAt}), 'YYYY-MM-DD')`;
+
+			const [
+				enrollmentRows,
+				summaryRows,
+				revenueRows,
+				orderRows,
+				rawModules,
+				rawVideos,
+				courseAnswerRows,
+			] = await Promise.all([
+				getAPI(
+					"db-core-course-analytics-enrollments",
+					db
+						.select({
+							date: enrollDateExpr,
+							count: count(),
+						})
+						.from(schema.studentCourse)
+						.where(eq(schema.studentCourse.courseId, input.id))
+						.groupBy(enrollDateExpr)
+						.orderBy(asc(enrollDateExpr)),
+					[],
+				),
+				getAPI(
+					"db-core-course-analytics-summary",
+					db
+						.select({
+							total: count(),
+							active: sql<number>`COUNT(*) FILTER (WHERE ${schema.studentCourse.expiresAt} IS NULL OR ${schema.studentCourse.expiresAt} > NOW())::int`,
+							expired: sql<number>`COUNT(*) FILTER (WHERE ${schema.studentCourse.expiresAt} IS NOT NULL AND ${schema.studentCourse.expiresAt} <= NOW())::int`,
+							completed: sql<number>`COUNT(*) FILTER (WHERE ${schema.studentCourse.completed})::int`,
+							checkout: sql<number>`COUNT(*) FILTER (WHERE ${schema.studentCourse.orderId} IS NOT NULL)::int`,
+							manual: sql<number>`COUNT(*) FILTER (WHERE ${schema.studentCourse.orderId} IS NULL)::int`,
+						})
+						.from(schema.studentCourse)
+						.where(eq(schema.studentCourse.courseId, input.id)),
+					[],
+				),
+				getAPI(
+					"db-core-course-analytics-revenue",
+					db
+						.select({
+							currency: schema.studentCourse.currency,
+							billed: sql<number>`COALESCE(SUM(${schema.studentCourse.amount}), 0)::int`,
+							remaining: sql<number>`COALESCE(SUM(${schema.studentCourse.remaining}), 0)::int`,
+							collected: sql<number>`COALESCE(SUM(GREATEST(${schema.studentCourse.amount} - ${schema.studentCourse.remaining}, 0)), 0)::int`,
+						})
+						.from(schema.studentCourse)
+						.where(eq(schema.studentCourse.courseId, input.id))
+						.groupBy(schema.studentCourse.currency),
+					[],
+				),
+				getAPI(
+					"db-core-course-analytics-orders",
+					db
+						.select({
+							status: schema.purchaseOrder.status,
+							currency: schema.purchaseOrder.currency,
+							discount: schema.purchaseOrder.discount,
+							couponId: schema.purchaseOrder.couponId,
+							items: schema.purchaseOrder.items,
+							paidDate: paidDateExpr,
+						})
+						.from(schema.purchaseOrder)
+						.where(
+							sql`${schema.purchaseOrder.items} @> ${JSON.stringify([{ id: input.id, type: "course" }])}::jsonb`,
+						),
+					[],
+				),
+				getAPI(
+					"db-core-course-analytics-modules",
+					db.query.module.findMany({
+						where: { course: input.id },
+						columns: { id: true, name: true, videos: true, quiz: true },
+					}),
+					[],
+				),
+				getAPI(
+					"db-core-course-analytics-videos",
+					db.query.video.findMany({
+						where: { course: input.id },
+						columns: { id: true, name: true, module: true, duration: true },
+					}),
+					[],
+				),
+				getAPI(
+					"db-core-course-analytics-course-answers",
+					db
+						.select({
+							status: schema.courseAnwser.status,
+							count: count(),
+						})
+						.from(schema.courseAnwser)
+						.where(eq(schema.courseAnwser.courseId, input.id))
+						.groupBy(schema.courseAnwser.status),
+					[],
+				),
+			]);
+
+			const orderedModules = orderModules(rawModules, course.modules ?? []);
+			const moduleIds = orderedModules.map((mod) => mod.id);
+			const videoIds = rawVideos.map((vid) => vid.id);
+			const watchDateExpr = sql<string>`to_char(${schema.studentVideoWatch.watchedAt}, 'YYYY-MM-DD')`;
+
+			const [
+				moduleProgressRows,
+				moduleAnswerRows,
+				videoWatchRows,
+				dailyWatchRows,
+			] = await Promise.all([
+				moduleIds.length === 0
+					? []
+					: getAPI(
+							"db-core-course-analytics-module-progress",
+							db
+								.select({
+									moduleId: schema.studentModuleProgress.moduleId,
+									count: count(),
+								})
+								.from(schema.studentModuleProgress)
+								.where(
+									inArray(schema.studentModuleProgress.moduleId, moduleIds),
+								)
+								.groupBy(schema.studentModuleProgress.moduleId),
+							[],
+						),
+				moduleIds.length === 0
+					? []
+					: getAPI(
+							"db-core-course-analytics-module-answers",
+							db
+								.select({
+									moduleId: schema.moduleAnwser.moduleId,
+									status: schema.moduleAnwser.status,
+									count: count(),
+								})
+								.from(schema.moduleAnwser)
+								.where(inArray(schema.moduleAnwser.moduleId, moduleIds))
+								.groupBy(
+									schema.moduleAnwser.moduleId,
+									schema.moduleAnwser.status,
+								),
+							[],
+						),
+				videoIds.length === 0
+					? []
+					: getAPI(
+							"db-core-course-analytics-video-watches",
+							db
+								.select({
+									videoId: schema.studentVideoWatch.videoId,
+									avgProgress: sql<number>`ROUND(AVG(${schema.studentVideoWatch.progress}))::int`,
+									completedCount: sql<number>`COUNT(*) FILTER (WHERE ${schema.studentVideoWatch.progress} >= 100)::int`,
+									watchers: count(),
+								})
+								.from(schema.studentVideoWatch)
+								.where(inArray(schema.studentVideoWatch.videoId, videoIds))
+								.groupBy(schema.studentVideoWatch.videoId),
+							[],
+						),
+				videoIds.length === 0
+					? []
+					: getAPI(
+							"db-core-course-analytics-daily-watches",
+							db
+								.select({
+									date: watchDateExpr,
+									count: count(),
+								})
+								.from(schema.studentVideoWatch)
+								.where(inArray(schema.studentVideoWatch.videoId, videoIds))
+								.groupBy(watchDateExpr)
+								.orderBy(asc(watchDateExpr)),
+							[],
+						),
+			]);
+
+			let runningTotal = 0;
+			const enrollments = enrollmentRows.map((row) => {
+				runningTotal += row.count;
+				return {
+					date: row.date,
+					count: row.count,
+					cumulative: runningTotal,
+				};
+			});
+
+			const summary = summaryRows[0] ?? {
+				total: 0,
+				active: 0,
+				expired: 0,
+				completed: 0,
+				checkout: 0,
+				manual: 0,
+			};
+
+			const orderStatusMap = new Map<string, number>();
+			const dailyPaidMap = new Map<
+				string,
+				{ orders: number; revenue: number }
+			>();
+			let couponOrders = 0;
+			let complimentaryOrders = 0;
+
+			for (const order of orderRows) {
+				orderStatusMap.set(
+					order.status,
+					(orderStatusMap.get(order.status) ?? 0) + 1,
+				);
+				if (order.status !== "paid") continue;
+
+				if (order.couponId) couponOrders += 1;
+				const item = order.items.find(
+					(entry) => entry.type === "course" && entry.id === input.id,
+				);
+				if (item?.complimentary) complimentaryOrders += 1;
+
+				const current = dailyPaidMap.get(order.paidDate) ?? {
+					orders: 0,
+					revenue: 0,
+				};
+				dailyPaidMap.set(order.paidDate, {
+					orders: current.orders + 1,
+					revenue: current.revenue + (item?.amount ?? 0),
+				});
+			}
+
+			const dailyPaidOrders = [...dailyPaidMap.entries()]
+				.sort(([a], [b]) => a.localeCompare(b))
+				.map(([date, stats]) => ({ date, ...stats }));
+
+			const moduleProgressMap = new Map(
+				moduleProgressRows.map((row) => [row.moduleId, row.count]),
+			);
+			const moduleFunnel = orderedModules.map((mod) => ({
+				id: mod.id,
+				name: mod.name,
+				completed: moduleProgressMap.get(mod.id) ?? 0,
+			}));
+
+			const moduleRank = new Map(
+				orderedModules.map((mod, index) => [mod.id, index]),
+			);
+			const videoRankByModule = new Map(
+				orderedModules.map((mod) => [
+					mod.id,
+					new Map((mod.videos ?? []).map((id, index) => [id, index])),
+				]),
+			);
+			const orderedVideos = [...rawVideos].sort((a, b) => {
+				const modA = a.module
+					? (moduleRank.get(a.module) ?? Number.MAX_SAFE_INTEGER)
+					: Number.MAX_SAFE_INTEGER;
+				const modB = b.module
+					? (moduleRank.get(b.module) ?? Number.MAX_SAFE_INTEGER)
+					: Number.MAX_SAFE_INTEGER;
+				if (modA !== modB) return modA - modB;
+				const vidRanks = a.module ? videoRankByModule.get(a.module) : undefined;
+				return (
+					(vidRanks?.get(a.id) ?? Number.MAX_SAFE_INTEGER) -
+					(vidRanks?.get(b.id) ?? Number.MAX_SAFE_INTEGER)
+				);
+			});
+
+			const moduleNameMap = new Map(
+				orderedModules.map((mod) => [mod.id, mod.name]),
+			);
+			const watchMap = new Map(videoWatchRows.map((row) => [row.videoId, row]));
+			const videoCountByModule = new Map<string, number>();
+			const videos = orderedVideos.map((vid) => {
+				const stats = watchMap.get(vid.id);
+				const modIndex = vid.module ? moduleRank.get(vid.module) : undefined;
+				let position: string | null = null;
+				if (vid.module && modIndex !== undefined) {
+					const videoIndex = (videoCountByModule.get(vid.module) ?? 0) + 1;
+					videoCountByModule.set(vid.module, videoIndex);
+					position = `${modIndex + 1}.${videoIndex}`;
+				}
+
+				return {
+					id: vid.id,
+					position,
+					name: vid.name,
+					moduleName: vid.module
+						? (moduleNameMap.get(vid.module) ?? null)
+						: null,
+					duration: vid.duration,
+					watchers: stats?.watchers ?? 0,
+					completedCount: stats?.completedCount ?? 0,
+					avgProgress: stats?.avgProgress ?? 0,
+				};
+			});
+
+			const moduleAnswerTotalsMap = new Map<string, number>();
+			const moduleQuizByModMap = new Map<string, Record<string, number>>();
+			for (const row of moduleAnswerRows) {
+				moduleAnswerTotalsMap.set(
+					row.status,
+					(moduleAnswerTotalsMap.get(row.status) ?? 0) + row.count,
+				);
+				const entry = moduleQuizByModMap.get(row.moduleId) ?? {};
+				entry[row.status] = (entry[row.status] ?? 0) + row.count;
+				moduleQuizByModMap.set(row.moduleId, entry);
+			}
+
+			const moduleQuizzes = orderedModules
+				.filter(
+					(mod) =>
+						(mod.quiz?.length ?? 0) > 0 || moduleQuizByModMap.has(mod.id),
+				)
+				.map((mod) => {
+					const counts = moduleQuizByModMap.get(mod.id) ?? {};
+					const total = Object.values(counts).reduce((sum, n) => sum + n, 0);
+					return {
+						id: mod.id,
+						name: mod.name,
+						questions: mod.quiz?.length ?? 0,
+						correct: counts.correct ?? 0,
+						wrong: counts.wrong ?? 0,
+						partiallyCorrect: counts.partially_correct ?? 0,
+						retake: counts.retake ?? 0,
+						pending: (counts.pending ?? 0) + (counts.answered ?? 0),
+						total,
+					};
+				});
+
+			return {
+				summary,
+				enrollments,
+				revenueByCurrency: revenueRows,
+				orders: {
+					byStatus: [...orderStatusMap.entries()].map(([status, count]) => ({
+						status,
+						count,
+					})),
+					couponOrders,
+					complimentaryOrders,
+					dailyPaid: dailyPaidOrders,
+				},
+				moduleFunnel,
+				videos,
+				dailyWatches: dailyWatchRows,
+				quiz: {
+					courseQuestions: course.quiz?.length ?? 0,
+					courseAnswers: courseAnswerRows,
+					moduleAnswers: [...moduleAnswerTotalsMap.entries()].map(
+						([status, count]) => ({ status, count }),
+					),
+					moduleQuizzes,
+				},
 			};
 		}),
 	certificateUploadUrl: getRolesProcedure(["admin"])
