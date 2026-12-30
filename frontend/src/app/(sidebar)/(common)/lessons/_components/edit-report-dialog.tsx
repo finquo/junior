@@ -8,6 +8,7 @@ import {
 } from "backend/config";
 import {
 	FileTextIcon,
+	GripIcon,
 	PlusIcon,
 	SaveIcon,
 	SkipForwardIcon,
@@ -16,6 +17,11 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { sileo as toast } from "sileo";
+import {
+	Sortable,
+	SortableItem,
+	SortableItemHandle,
+} from "@/components/reui/sortable";
 import {
 	AlertDialog,
 	AlertDialogCancel,
@@ -51,13 +57,20 @@ const REPORT_TABS = [
 	{ key: "buzzwords" as const, label: "Buzzwords" },
 ];
 
+const toItems = (items?: string[] | null) =>
+	(items ?? []).map((text) => ({ id: crypto.randomUUID(), text }));
+
 const toDraft = (report?: LessonReport | null) => ({
-	topicsCovered: [...(report?.topicsCovered ?? [])],
-	highlights: [...(report?.highlights ?? [])],
-	learningOutcomes: [...(report?.learningOutcomes ?? [])],
-	activitiesDone: [...(report?.activitiesDone ?? [])],
-	homework: [...(report?.homework ?? [])],
-	buzzwords: report?.buzzwords?.map((item) => ({ ...item })) ?? [],
+	topicsCovered: toItems(report?.topicsCovered),
+	highlights: toItems(report?.highlights),
+	learningOutcomes: toItems(report?.learningOutcomes),
+	activitiesDone: toItems(report?.activitiesDone),
+	homework: toItems(report?.homework),
+	buzzwords:
+		report?.buzzwords?.map((item) => ({
+			id: crypto.randomUUID(),
+			...item,
+		})) ?? [],
 });
 
 export function EditLessonReportDialog({
@@ -110,7 +123,7 @@ export function EditLessonReportDialog({
 		const raw: LessonReport = {};
 
 		for (const { key } of lessonReportFields) {
-			const items = draft[key].map((item) => item.trim()).filter(Boolean);
+			const items = draft[key].map((item) => item.text.trim()).filter(Boolean);
 			if (items.length > 0) raw[key] = items;
 		}
 
@@ -154,7 +167,7 @@ export function EditLessonReportDialog({
 				</AlertDialogHeader>
 
 				<Tabs value={activeTab} onValueChange={setActiveTab}>
-					<TabsList className="h-auto w-full flex-wrap justify-start">
+					<TabsList className="w-full flex-wrap justify-start group-data-horizontal/tabs:h-auto">
 						{REPORT_TABS.map(({ key, label }) => (
 							<TabsTrigger key={key} value={key}>
 								{label}
@@ -175,7 +188,10 @@ export function EditLessonReportDialog({
 										onClick={() => {
 											setDraft((prev) => ({
 												...prev,
-												[key]: [...prev[key], ""],
+												[key]: [
+													...prev[key],
+													{ id: crypto.randomUUID(), text: "" },
+												],
 											}));
 											if (errors.length > 0) setErrors([]);
 										}}
@@ -191,56 +207,87 @@ export function EditLessonReportDialog({
 									</FieldDescription>
 								) : (
 									<ScrollArea className="h-96 pr-3">
-										<div className="flex flex-col gap-1.5">
-											{draft[key].map((item, idx) => (
-												<InputGroup key={idx}>
-													<InputGroupInput
-														value={item}
-														placeholder={`Enter ${label.toLowerCase()} item`}
-														disabled={isPending}
-														onChange={(e) => {
-															setDraft((prev) => ({
-																...prev,
-																[key]: prev[key].map((entry, i) =>
-																	i === idx ? e.target.value : entry,
-																),
-															}));
-															if (errors.length > 0) setErrors([]);
-														}}
-													/>
-													<InputGroupAddon align="inline-end">
-														<InputGroupButton
-															size="icon-xs"
-															aria-label="Clear item"
-															disabled={isPending || !item}
-															onClick={() =>
-																setDraft((prev) => ({
-																	...prev,
-																	[key]: prev[key].map((entry, i) =>
-																		i === idx ? "" : entry,
-																	),
-																}))
-															}
-														>
-															<XIcon />
-														</InputGroupButton>
-														<InputGroupButton
-															size="icon-xs"
-															aria-label="Delete item"
+										<Sortable
+											value={draft[key]}
+											onValueChange={(next) =>
+												setDraft((prev) => ({ ...prev, [key]: next }))
+											}
+											getItemValue={(item) => item.id}
+											strategy="vertical"
+											className="flex flex-col gap-1.5"
+										>
+											{draft[key].map((item) => (
+												<SortableItem
+													key={item.id}
+													value={item.id}
+													disabled={isPending}
+												>
+													<InputGroup>
+														<InputGroupAddon align="inline-start">
+															<SortableItemHandle asChild>
+																<InputGroupButton
+																	size="icon-xs"
+																	aria-label="Drag to reorder"
+																	disabled={isPending}
+																>
+																	<GripIcon />
+																</InputGroupButton>
+															</SortableItemHandle>
+														</InputGroupAddon>
+														<InputGroupInput
+															value={item.text}
+															placeholder={`Enter ${label.toLowerCase()} item`}
 															disabled={isPending}
-															onClick={() =>
+															onChange={(e) => {
 																setDraft((prev) => ({
 																	...prev,
-																	[key]: prev[key].filter((_, i) => i !== idx),
-																}))
-															}
-														>
-															<Trash2Icon />
-														</InputGroupButton>
-													</InputGroupAddon>
-												</InputGroup>
+																	[key]: prev[key].map((entry) =>
+																		entry.id === item.id
+																			? { ...entry, text: e.target.value }
+																			: entry,
+																	),
+																}));
+																if (errors.length > 0) setErrors([]);
+															}}
+														/>
+														<InputGroupAddon align="inline-end">
+															<InputGroupButton
+																size="icon-xs"
+																aria-label="Clear item"
+																disabled={isPending || !item.text}
+																onClick={() =>
+																	setDraft((prev) => ({
+																		...prev,
+																		[key]: prev[key].map((entry) =>
+																			entry.id === item.id
+																				? { ...entry, text: "" }
+																				: entry,
+																		),
+																	}))
+																}
+															>
+																<XIcon />
+															</InputGroupButton>
+															<InputGroupButton
+																size="icon-xs"
+																aria-label="Delete item"
+																disabled={isPending}
+																onClick={() =>
+																	setDraft((prev) => ({
+																		...prev,
+																		[key]: prev[key].filter(
+																			(entry) => entry.id !== item.id,
+																		),
+																	}))
+																}
+															>
+																<Trash2Icon />
+															</InputGroupButton>
+														</InputGroupAddon>
+													</InputGroup>
+												</SortableItem>
 											))}
-										</div>
+										</Sortable>
 									</ScrollArea>
 								)}
 							</Field>
@@ -259,7 +306,10 @@ export function EditLessonReportDialog({
 									onClick={() =>
 										setDraft((prev) => ({
 											...prev,
-											buzzwords: [...prev.buzzwords, { word: "", weight: 5 }],
+											buzzwords: [
+												...prev.buzzwords,
+												{ id: crypto.randomUUID(), word: "", weight: 5 },
+											],
 										}))
 									}
 								>
@@ -274,79 +324,106 @@ export function EditLessonReportDialog({
 								</FieldDescription>
 							) : (
 								<ScrollArea className="h-96 pr-3">
-									<div className="flex flex-col gap-1.5">
-										{draft.buzzwords.map((item, idx) => (
-											<div key={idx} className="flex items-center gap-2">
-												<InputGroup>
-													<InputGroupInput
-														value={item.word}
-														placeholder="Word or phrase"
+									<Sortable
+										value={draft.buzzwords}
+										onValueChange={(next) =>
+											setDraft((prev) => ({ ...prev, buzzwords: next }))
+										}
+										getItemValue={(item) => item.id}
+										strategy="vertical"
+										className="flex flex-col gap-1.5"
+									>
+										{draft.buzzwords.map((item) => (
+											<SortableItem
+												key={item.id}
+												value={item.id}
+												disabled={isPending}
+											>
+												<div className="flex items-center gap-2">
+													<InputGroup>
+														<InputGroupAddon align="inline-start">
+															<SortableItemHandle asChild>
+																<InputGroupButton
+																	size="icon-xs"
+																	aria-label="Drag to reorder"
+																	disabled={isPending}
+																>
+																	<GripIcon />
+																</InputGroupButton>
+															</SortableItemHandle>
+														</InputGroupAddon>
+														<InputGroupInput
+															value={item.word}
+															placeholder="Word or phrase"
+															disabled={isPending}
+															onChange={(e) =>
+																setDraft((prev) => ({
+																	...prev,
+																	buzzwords: prev.buzzwords.map((bw) =>
+																		bw.id === item.id
+																			? { ...bw, word: e.target.value }
+																			: bw,
+																	),
+																}))
+															}
+														/>
+														<InputGroupAddon align="inline-end">
+															<InputGroupButton
+																size="icon-xs"
+																aria-label="Clear buzzword"
+																disabled={isPending || !item.word}
+																onClick={() =>
+																	setDraft((prev) => ({
+																		...prev,
+																		buzzwords: prev.buzzwords.map((bw) =>
+																			bw.id === item.id
+																				? { ...bw, word: "" }
+																				: bw,
+																		),
+																	}))
+																}
+															>
+																<XIcon />
+															</InputGroupButton>
+															<InputGroupButton
+																size="icon-xs"
+																aria-label="Delete buzzword"
+																disabled={isPending}
+																onClick={() =>
+																	setDraft((prev) => ({
+																		...prev,
+																		buzzwords: prev.buzzwords.filter(
+																			(bw) => bw.id !== item.id,
+																		),
+																	}))
+																}
+															>
+																<Trash2Icon />
+															</InputGroupButton>
+														</InputGroupAddon>
+													</InputGroup>
+													<Input
+														type="number"
+														min={1}
+														max={10}
+														value={item.weight}
+														className="h-8 w-18 shrink-0"
 														disabled={isPending}
 														onChange={(e) =>
 															setDraft((prev) => ({
 																...prev,
-																buzzwords: prev.buzzwords.map((bw, i) =>
-																	i === idx
-																		? { ...bw, word: e.target.value }
+																buzzwords: prev.buzzwords.map((bw) =>
+																	bw.id === item.id
+																		? { ...bw, weight: Number(e.target.value) }
 																		: bw,
 																),
 															}))
 														}
 													/>
-													<InputGroupAddon align="inline-end">
-														<InputGroupButton
-															size="icon-xs"
-															aria-label="Clear buzzword"
-															disabled={isPending || !item.word}
-															onClick={() =>
-																setDraft((prev) => ({
-																	...prev,
-																	buzzwords: prev.buzzwords.map((bw, i) =>
-																		i === idx ? { ...bw, word: "" } : bw,
-																	),
-																}))
-															}
-														>
-															<XIcon />
-														</InputGroupButton>
-														<InputGroupButton
-															size="icon-xs"
-															aria-label="Delete buzzword"
-															disabled={isPending}
-															onClick={() =>
-																setDraft((prev) => ({
-																	...prev,
-																	buzzwords: prev.buzzwords.filter(
-																		(_, i) => i !== idx,
-																	),
-																}))
-															}
-														>
-															<Trash2Icon />
-														</InputGroupButton>
-													</InputGroupAddon>
-												</InputGroup>
-												<Input
-													type="number"
-													min={1}
-													max={10}
-													value={item.weight}
-													className="h-8 w-18 shrink-0"
-													disabled={isPending}
-													onChange={(e) =>
-														setDraft((prev) => ({
-															...prev,
-															buzzwords: prev.buzzwords.map((bw, i) =>
-																i === idx
-																	? { ...bw, weight: Number(e.target.value) }
-																	: bw,
-															),
-														}))
-													}
-												/>
-											</div>
+												</div>
+											</SortableItem>
 										))}
-									</div>
+									</Sortable>
 								</ScrollArea>
 							)}
 						</Field>

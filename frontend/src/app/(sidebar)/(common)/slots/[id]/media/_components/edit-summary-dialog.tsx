@@ -9,6 +9,7 @@ import {
 import {
 	CircleAlertIcon,
 	DownloadIcon,
+	GripIcon,
 	PlusIcon,
 	SaveIcon,
 	SkipForwardIcon,
@@ -17,6 +18,11 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { sileo as toast } from "sileo";
+import {
+	Sortable,
+	SortableItem,
+	SortableItemHandle,
+} from "@/components/reui/sortable";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
 	AlertDialog,
@@ -47,19 +53,44 @@ import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { api, refetchAPIs } from "@/hooks/api";
 import { RenderWhenRole } from "@/hooks/role";
+import {
+	ParticipationFields,
+	VoiceBalanceFields,
+} from "./edit-summary-metrics";
 
 const SUMMARY_TABS = [
+	{ key: "voiceBalance" as const, label: "Voice Balance" },
+	{ key: "participation" as const, label: "Participation" },
 	...lessonReportFields,
 	{ key: "buzzwords" as const, label: "Buzzwords" },
 ];
 
+const toNumber = (value: string) =>
+	value.trim() === "" ? Number.NaN : Number(value);
+
+const toItems = (items?: string[] | null) =>
+	(items ?? []).map((text) => ({ id: crypto.randomUUID(), text }));
+
 const toDraft = (summary: MeetingSummary) => ({
-	topicsCovered: [...summary.topicsCovered],
-	highlights: [...summary.highlights],
-	learningOutcomes: [...summary.learningOutcomes],
-	activitiesDone: [...summary.activitiesDone],
-	homework: [...summary.homework],
-	buzzwords: summary.buzzwords.map((item) => ({ ...item })),
+	voiceBalance: {
+		teacherPercentage: String(summary.voiceBalance.teacherPercentage),
+		studentPercentage: String(summary.voiceBalance.studentPercentage),
+	},
+	participation: {
+		teacherQuestionCount: String(summary.participation.teacherQuestionCount),
+		studentMeaningfulAnswerCount: String(
+			summary.participation.studentMeaningfulAnswerCount,
+		),
+	},
+	topicsCovered: toItems(summary.topicsCovered),
+	highlights: toItems(summary.highlights),
+	learningOutcomes: toItems(summary.learningOutcomes),
+	activitiesDone: toItems(summary.activitiesDone),
+	homework: toItems(summary.homework),
+	buzzwords: summary.buzzwords.map((item) => ({
+		id: crypto.randomUUID(),
+		...item,
+	})),
 });
 
 export function EditSummaryDialog({
@@ -153,20 +184,33 @@ export function EditSummaryDialog({
 		if (!baseSummary || !activeDraft) return;
 
 		const candidate: MeetingSummary = {
-			...baseSummary,
+			voiceBalance: {
+				teacherPercentage: toNumber(activeDraft.voiceBalance.teacherPercentage),
+				studentPercentage: toNumber(activeDraft.voiceBalance.studentPercentage),
+			},
+			participation: {
+				teacherQuestionCount: toNumber(
+					activeDraft.participation.teacherQuestionCount,
+				),
+				studentMeaningfulAnswerCount: toNumber(
+					activeDraft.participation.studentMeaningfulAnswerCount,
+				),
+			},
 			topicsCovered: activeDraft.topicsCovered
-				.map((item) => item.trim())
+				.map((item) => item.text.trim())
 				.filter(Boolean),
 			highlights: activeDraft.highlights
-				.map((item) => item.trim())
+				.map((item) => item.text.trim())
 				.filter(Boolean),
 			learningOutcomes: activeDraft.learningOutcomes
-				.map((item) => item.trim())
+				.map((item) => item.text.trim())
 				.filter(Boolean),
 			activitiesDone: activeDraft.activitiesDone
-				.map((item) => item.trim())
+				.map((item) => item.text.trim())
 				.filter(Boolean),
-			homework: activeDraft.homework.map((item) => item.trim()).filter(Boolean),
+			homework: activeDraft.homework
+				.map((item) => item.text.trim())
+				.filter(Boolean),
 			buzzwords: activeDraft.buzzwords
 				.map((item) => ({
 					word: item.word.trim(),
@@ -182,6 +226,16 @@ export function EditSummaryDialog({
 					(issue) => `${issue.path.join(".") || "root"}: ${issue.message}`,
 				),
 			);
+			return;
+		}
+
+		if (
+			result.data.participation.studentMeaningfulAnswerCount >
+			result.data.participation.teacherQuestionCount
+		) {
+			setValidationErrors([
+				"participation.studentMeaningfulAnswerCount: Student meaningful answer count cannot exceed teacher question count",
+			]);
 			return;
 		}
 
@@ -220,13 +274,43 @@ export function EditSummaryDialog({
 
 					{!isPending && !isError && activeDraft && (
 						<Tabs value={activeTab} onValueChange={setActiveTab}>
-							<TabsList className="h-auto w-full flex-wrap justify-start">
+							<TabsList className="w-full flex-wrap justify-start gap-1 group-data-horizontal/tabs:h-auto">
 								{SUMMARY_TABS.map(({ key, label }) => (
-									<TabsTrigger key={key} value={key}>
+									<TabsTrigger
+										key={key}
+										value={key}
+										className="h-7 flex-none px-2.5"
+									>
 										{label}
 									</TabsTrigger>
 								))}
 							</TabsList>
+
+							<TabsContent value="voiceBalance" className="pt-2">
+								<VoiceBalanceFields
+									value={activeDraft.voiceBalance}
+									disabled={isSaving}
+									onChange={(voiceBalance) =>
+										updateDraft((current) => ({
+											...current,
+											voiceBalance,
+										}))
+									}
+								/>
+							</TabsContent>
+
+							<TabsContent value="participation" className="pt-2">
+								<ParticipationFields
+									value={activeDraft.participation}
+									disabled={isSaving}
+									onChange={(participation) =>
+										updateDraft((current) => ({
+											...current,
+											participation,
+										}))
+									}
+								/>
+							</TabsContent>
 
 							{lessonReportFields.map(({ key, label }) => {
 								const lessonValues = lessonReport?.[key];
@@ -244,7 +328,7 @@ export function EditSummaryDialog({
 														onClick={() =>
 															updateDraft((current) => ({
 																...current,
-																[key]: [...(lessonValues ?? [])],
+																[key]: toItems(lessonValues),
 															}))
 														}
 													>
@@ -259,7 +343,10 @@ export function EditSummaryDialog({
 														onClick={() =>
 															updateDraft((current) => ({
 																...current,
-																[key]: [...current[key], ""],
+																[key]: [
+																	...current[key],
+																	{ id: crypto.randomUUID(), text: "" },
+																],
 															}))
 														}
 													>
@@ -275,57 +362,89 @@ export function EditSummaryDialog({
 												</FieldDescription>
 											) : (
 												<ScrollArea className="h-96 pr-3">
-													<div className="flex flex-col gap-1.5">
-														{activeDraft[key].map((item, idx) => (
-															<InputGroup key={idx}>
-																<InputGroupInput
-																	value={item}
-																	placeholder={`Enter ${label.toLowerCase()} item`}
-																	disabled={isSaving}
-																	onChange={(e) =>
-																		updateDraft((current) => ({
-																			...current,
-																			[key]: current[key].map((entry, i) =>
-																				i === idx ? e.target.value : entry,
-																			),
-																		}))
-																	}
-																/>
-																<InputGroupAddon align="inline-end">
-																	<InputGroupButton
-																		size="icon-xs"
-																		aria-label="Clear item"
-																		disabled={isSaving || !item}
-																		onClick={() =>
-																			updateDraft((current) => ({
-																				...current,
-																				[key]: current[key].map((entry, i) =>
-																					i === idx ? "" : entry,
-																				),
-																			}))
-																		}
-																	>
-																		<XIcon />
-																	</InputGroupButton>
-																	<InputGroupButton
-																		size="icon-xs"
-																		aria-label="Delete item"
+													<Sortable
+														value={activeDraft[key]}
+														onValueChange={(next) =>
+															updateDraft((current) => ({
+																...current,
+																[key]: next,
+															}))
+														}
+														getItemValue={(item) => item.id}
+														strategy="vertical"
+														className="flex flex-col gap-1.5"
+													>
+														{activeDraft[key].map((item) => (
+															<SortableItem
+																key={item.id}
+																value={item.id}
+																disabled={isSaving}
+															>
+																<InputGroup>
+																	<InputGroupAddon align="inline-start">
+																		<SortableItemHandle asChild>
+																			<InputGroupButton
+																				size="icon-xs"
+																				aria-label="Drag to reorder"
+																				disabled={isSaving}
+																			>
+																				<GripIcon />
+																			</InputGroupButton>
+																		</SortableItemHandle>
+																	</InputGroupAddon>
+																	<InputGroupInput
+																		value={item.text}
+																		placeholder={`Enter ${label.toLowerCase()} item`}
 																		disabled={isSaving}
-																		onClick={() =>
+																		onChange={(e) =>
 																			updateDraft((current) => ({
 																				...current,
-																				[key]: current[key].filter(
-																					(_, i) => i !== idx,
+																				[key]: current[key].map((entry) =>
+																					entry.id === item.id
+																						? { ...entry, text: e.target.value }
+																						: entry,
 																				),
 																			}))
 																		}
-																	>
-																		<Trash2Icon />
-																	</InputGroupButton>
-																</InputGroupAddon>
-															</InputGroup>
+																	/>
+																	<InputGroupAddon align="inline-end">
+																		<InputGroupButton
+																			size="icon-xs"
+																			aria-label="Clear item"
+																			disabled={isSaving || !item.text}
+																			onClick={() =>
+																				updateDraft((current) => ({
+																					...current,
+																					[key]: current[key].map((entry) =>
+																						entry.id === item.id
+																							? { ...entry, text: "" }
+																							: entry,
+																					),
+																				}))
+																			}
+																		>
+																			<XIcon />
+																		</InputGroupButton>
+																		<InputGroupButton
+																			size="icon-xs"
+																			aria-label="Delete item"
+																			disabled={isSaving}
+																			onClick={() =>
+																				updateDraft((current) => ({
+																					...current,
+																					[key]: current[key].filter(
+																						(entry) => entry.id !== item.id,
+																					),
+																				}))
+																			}
+																		>
+																			<Trash2Icon />
+																		</InputGroupButton>
+																	</InputGroupAddon>
+																</InputGroup>
+															</SortableItem>
 														))}
-													</div>
+													</Sortable>
 												</ScrollArea>
 											)}
 										</Field>
@@ -348,6 +467,7 @@ export function EditSummaryDialog({
 														...current,
 														buzzwords:
 															lessonReport?.buzzwords?.map((item) => ({
+																id: crypto.randomUUID(),
 																...item,
 															})) ?? [],
 													}))
@@ -366,7 +486,7 @@ export function EditSummaryDialog({
 														...current,
 														buzzwords: [
 															...current.buzzwords,
-															{ word: "", weight: 5 },
+															{ id: crypto.randomUUID(), word: "", weight: 5 },
 														],
 													}))
 												}
@@ -383,83 +503,113 @@ export function EditSummaryDialog({
 										</FieldDescription>
 									) : (
 										<ScrollArea className="h-96 pr-3">
-											<div className="flex flex-col gap-1.5">
-												{activeDraft.buzzwords.map((item, idx) => (
-													<div key={idx} className="flex items-center gap-2">
-														<InputGroup>
-															<InputGroupInput
-																value={item.word}
-																placeholder="Word or phrase"
+											<Sortable
+												value={activeDraft.buzzwords}
+												onValueChange={(next) =>
+													updateDraft((current) => ({
+														...current,
+														buzzwords: next,
+													}))
+												}
+												getItemValue={(item) => item.id}
+												strategy="vertical"
+												className="flex flex-col gap-1.5"
+											>
+												{activeDraft.buzzwords.map((item) => (
+													<SortableItem
+														key={item.id}
+														value={item.id}
+														disabled={isSaving}
+													>
+														<div className="flex items-center gap-2">
+															<InputGroup>
+																<InputGroupAddon align="inline-start">
+																	<SortableItemHandle asChild>
+																		<InputGroupButton
+																			size="icon-xs"
+																			aria-label="Drag to reorder"
+																			disabled={isSaving}
+																		>
+																			<GripIcon />
+																		</InputGroupButton>
+																	</SortableItemHandle>
+																</InputGroupAddon>
+																<InputGroupInput
+																	value={item.word}
+																	placeholder="Word or phrase"
+																	disabled={isSaving}
+																	onChange={(e) =>
+																		updateDraft((current) => ({
+																			...current,
+																			buzzwords: current.buzzwords.map((bw) =>
+																				bw.id === item.id
+																					? { ...bw, word: e.target.value }
+																					: bw,
+																			),
+																		}))
+																	}
+																/>
+																<InputGroupAddon align="inline-end">
+																	<InputGroupButton
+																		size="icon-xs"
+																		aria-label="Clear buzzword"
+																		disabled={isSaving || !item.word}
+																		onClick={() =>
+																			updateDraft((current) => ({
+																				...current,
+																				buzzwords: current.buzzwords.map(
+																					(bw) =>
+																						bw.id === item.id
+																							? { ...bw, word: "" }
+																							: bw,
+																				),
+																			}))
+																		}
+																	>
+																		<XIcon />
+																	</InputGroupButton>
+																	<InputGroupButton
+																		size="icon-xs"
+																		aria-label="Delete buzzword"
+																		disabled={isSaving}
+																		onClick={() =>
+																			updateDraft((current) => ({
+																				...current,
+																				buzzwords: current.buzzwords.filter(
+																					(bw) => bw.id !== item.id,
+																				),
+																			}))
+																		}
+																	>
+																		<Trash2Icon />
+																	</InputGroupButton>
+																</InputGroupAddon>
+															</InputGroup>
+															<Input
+																type="number"
+																min={1}
+																max={10}
+																value={item.weight}
+																className="h-8 w-18 shrink-0"
 																disabled={isSaving}
 																onChange={(e) =>
 																	updateDraft((current) => ({
 																		...current,
-																		buzzwords: current.buzzwords.map((bw, i) =>
-																			i === idx
-																				? { ...bw, word: e.target.value }
+																		buzzwords: current.buzzwords.map((bw) =>
+																			bw.id === item.id
+																				? {
+																						...bw,
+																						weight: Number(e.target.value),
+																					}
 																				: bw,
 																		),
 																	}))
 																}
 															/>
-															<InputGroupAddon align="inline-end">
-																<InputGroupButton
-																	size="icon-xs"
-																	aria-label="Clear buzzword"
-																	disabled={isSaving || !item.word}
-																	onClick={() =>
-																		updateDraft((current) => ({
-																			...current,
-																			buzzwords: current.buzzwords.map(
-																				(bw, i) =>
-																					i === idx ? { ...bw, word: "" } : bw,
-																			),
-																		}))
-																	}
-																>
-																	<XIcon />
-																</InputGroupButton>
-																<InputGroupButton
-																	size="icon-xs"
-																	aria-label="Delete buzzword"
-																	disabled={isSaving}
-																	onClick={() =>
-																		updateDraft((current) => ({
-																			...current,
-																			buzzwords: current.buzzwords.filter(
-																				(_, i) => i !== idx,
-																			),
-																		}))
-																	}
-																>
-																	<Trash2Icon />
-																</InputGroupButton>
-															</InputGroupAddon>
-														</InputGroup>
-														<Input
-															type="number"
-															min={1}
-															max={10}
-															value={item.weight}
-															className="h-8 w-18 shrink-0"
-															disabled={isSaving}
-															onChange={(e) =>
-																updateDraft((current) => ({
-																	...current,
-																	buzzwords: current.buzzwords.map((bw, i) =>
-																		i === idx
-																			? {
-																					...bw,
-																					weight: Number(e.target.value),
-																				}
-																			: bw,
-																	),
-																}))
-															}
-														/>
-													</div>
+														</div>
+													</SortableItem>
 												))}
-											</div>
+											</Sortable>
 										</ScrollArea>
 									)}
 								</Field>

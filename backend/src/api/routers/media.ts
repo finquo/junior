@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import z from "zod";
 import { type LessonContext, summarizeTranscript } from "@/ai/summarize";
-import { transcribeAudio } from "@/ai/transcribe";
+import { transcribeAudio, transcribeAudioChunk } from "@/ai/transcribe";
 import { notifySlotSummary } from "@/chat/notify";
 import {
 	buildSimpleSummaryMessage,
@@ -167,7 +167,9 @@ async function prepareSummarySend({
 	const studentName = slot.student?.user?.name ?? target.name;
 	const link = appOrigin(
 		reqUrl,
-		withLink ? `/analytics/slots/${id}` : `/analytics/slots/${id}?v=${Date.now()}`,
+		withLink
+			? `/analytics/slots/${id}`
+			: `/analytics/slots/${id}?v=${Date.now()}`,
 	);
 	const message = await getSummaryMessage(
 		{
@@ -444,6 +446,16 @@ export const mediaRouter = {
 			}),
 		)
 		.handler(async ({ input }) => {
+			if (
+				input.summary.participation.studentMeaningfulAnswerCount >
+				input.summary.participation.teacherQuestionCount
+			) {
+				throw getError(
+					"INPUT_VALIDATION",
+					"Student meaningful answer count cannot exceed teacher question count",
+				);
+			}
+
 			const key = `${input.id}/${input.path}`;
 
 			await tryAPI(
@@ -559,8 +571,8 @@ export const mediaRouter = {
 			}),
 		)
 		.handler(async ({ input, context }) => {
-			const { link, message, phoneNumber, fileName } =
-				await prepareSummarySend({
+			const { link, message, phoneNumber, fileName } = await prepareSummarySend(
+				{
 					id: input.id,
 					source: input.source,
 					recipient: input.recipient,
@@ -568,11 +580,16 @@ export const mediaRouter = {
 					userId: context.user.id,
 					reqUrl: context.req.url,
 					withLink: false,
-				});
+				},
+			);
 
 			await tryAPI(
 				"whatsapp-send-summary-pdf",
-				SummaryTemplate(phoneNumber.replace(/\D/g, ""), { link, fileName }, message),
+				SummaryTemplate(
+					phoneNumber.replace(/\D/g, ""),
+					{ link, fileName },
+					message,
+				),
 			);
 
 			return { link };
@@ -592,6 +609,28 @@ export const mediaRouter = {
 				transcribeAudio(`${input.id}/audios/${input.index}.mp3`),
 			),
 		),
+
+	transcribeAudioChunk: getRolesProcedure(["admin", "scheduler"])
+		.input(
+			z.object({
+				id: z.string().min(1),
+				path: z.string().min(1),
+			}),
+		)
+		.handler(({ input }) => {
+			const chunkPath = normalizeMediaKey(input.path);
+			if (!/^audio-chunks\/\d+\/\d+_audio_\d+\.aac$/.test(chunkPath)) {
+				throw getError(
+					"INPUT_VALIDATION",
+					`Expected audio-chunks/<index>/<index>_audio_<number>.aac, received: ${input.path}`,
+				);
+			}
+
+			return tryAPI(
+				"aws-transcribe-audio-chunk",
+				transcribeAudioChunk(`${input.id}/${chunkPath}`),
+			);
+		}),
 
 	transcribeAudioChunks: getRolesProcedure(["admin", "scheduler"])
 		.input(

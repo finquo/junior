@@ -552,6 +552,24 @@ function ChunkItem({
 	index: number;
 	chunk: ChunkData;
 }) {
+	const { mutate, isPending } = useMutation(
+		api.media.transcribeAudioChunk.mutationOptions({
+			onSuccess: () => {
+				refetchAPIs([api.media.meta.queryKey({ input: { id, index } })]);
+				toast.success({ title: "Chunk transcribed" });
+			},
+		}),
+	);
+
+	const actionLabel = chunk.transcript ? "Retry" : "Transcribe";
+	const actionIcon = isPending ? (
+		<Spinner />
+	) : chunk.transcript ? (
+		<RefreshCwIcon />
+	) : (
+		<PlayIcon />
+	);
+
 	return (
 		<Item variant="outline">
 			<ItemMedia variant="icon">
@@ -565,6 +583,17 @@ function ChunkItem({
 			</ItemContent>
 			<ItemActions>
 				{!chunk.transcript && <Badge variant="outline">Pending</Badge>}
+				<RenderWhenRole role={["admin", "scheduler"]}>
+					<Button
+						variant="outline"
+						size="sm"
+						disabled={isPending}
+						onClick={() => mutate({ id, path: chunk.path })}
+					>
+						{actionIcon}
+						{actionLabel}
+					</Button>
+				</RenderWhenRole>
 				<FileActionsMenu
 					id={id}
 					index={index}

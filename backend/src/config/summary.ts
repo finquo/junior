@@ -4,7 +4,6 @@ export const meetingSummarySchema = z.object({
 	voiceBalance: z.object({
 		teacherPercentage: z.number().min(0).max(100),
 		studentPercentage: z.number().min(0).max(100),
-		method: z.string(),
 	}),
 
 	participation: z.object({

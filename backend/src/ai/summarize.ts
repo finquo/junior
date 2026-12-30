@@ -56,8 +56,8 @@ Rules:
 - When LESSON DATA is given, use the program and lesson names and the lesson's terminology instead of mis-transcribed variants. Use the lesson quiz questions only to recognise and name quiz activities that actually occur in the transcript.
 
 Include these points in summary
-- Persentage of teacher and student talking in the entire session out of total 100. Use timestamps when available; otherwise estimate from dialogue volume and explain that in "method".
-- No of questions asked by the teacher.
+- Persentage of teacher and student talking in the entire session out of total 100. Use timestamps when available; otherwise estimate from dialogue volume.
+- No of questions asked by the teacher (only about the session, not personal).
 - No of meaning full anwsers by the students. Do not count yes/no/ok/hmm replies.
 - Topics Covered: topic names only, in the order they were discussed. Keep each short.
 - Highlights: specific sentences describing the notable moments of the session.
@@ -87,9 +87,9 @@ Respond in pure text, not json, not tool calling.
 		prompt: `SUMMARY:\n${text}`,
 		instructions: `Your purpose is to convert the summary to JSON output
 
-- voiceBalance: teacherPercentage and studentPercentage must total 100. Use timestamps when available; otherwise estimate from dialogue volume and explain that in "method".
+- voiceBalance: teacherPercentage and studentPercentage must total 100. Use timestamps when available; otherwise estimate from dialogue volume.
 - participation.teacherQuestionCount: count questions asked by the teacher.
-- participation.studentMeaningfulAnswerCount: count student answers that contain substance. Do not count yes/no/ok/hmm replies.
+- participation.studentMeaningfulAnswerCount: count student answers that contain substance (at most teacherQuestionCount). Do not count yes/no/ok/hmm replies.
 - topicsCovered: topic names only, in the order they were discussed. Keep each short.
 - highlights: specific sentences describing the notable moments of the session.
 - buzzwords: at least 10 key terms from the session (single words or short phrases, no duplicates), each with a weight from 1 (minor) to 10 (central). Include supporting terms from the lesson data that were actually discussed.
