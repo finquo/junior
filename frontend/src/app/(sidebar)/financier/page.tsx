@@ -1,7 +1,7 @@
 "use client";
 
-import { RedirectType, redirect } from "next/navigation";
+import { Dashboard } from "@/app/(sidebar)/admin/_components/dashboard";
 
-export default function () {
-	return redirect("/teachers", RedirectType.replace);
+export default function Page() {
+	return <Dashboard role="financier" />;
 }

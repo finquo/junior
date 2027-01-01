@@ -20,6 +20,7 @@ import { userRouter as userCore } from "./core/user";
 import { videoRouter as videoCore } from "./core/video";
 import { courseRouter as course } from "./course";
 import { customPaymentRouter as customPayment } from "./custom-payment";
+import { dashboardRouter as dashboard } from "./dashboard";
 import { feedbackRouter as feedback } from "./feedback";
 import { materialRouter as materialCore } from "./material";
 import { mediaRouter as media } from "./media";
@@ -38,6 +39,7 @@ export const appRouter = {
 		.handler(({ context: c }) => c.user),
 	sidebar,
 	admin,
+	dashboard,
 	scheduler,
 	teacher,
 	student,

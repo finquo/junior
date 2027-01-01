@@ -9,6 +9,7 @@ import {
 	ComponentIcon,
 	GraduationCapIcon,
 	LandPlotIcon,
+	ScanEyeIcon,
 	UserPenIcon,
 	VideoIcon,
 } from "lucide-react";
@@ -60,11 +61,13 @@ export function SidebarConfig({
 								api: api.sidebar.programs.queryOptions(),
 								getLink: (id) => `/programs/${id}`,
 							},
-						},
-						{
-							title: "Lessons",
-							url: "/lessons",
-							icon: <BookOpenIcon />,
+							subItems: [
+								{
+									icon: <BookOpenIcon />,
+									title: "Lessons",
+									url: "/lessons",
+								},
+							],
 						},
 						{
 							title: "Courses",
@@ -101,6 +104,11 @@ export function SidebarConfig({
 				<NavProjects
 					title="Profile"
 					link={[
+						{
+							name: "Home",
+							url: "/teacher",
+							icon: <ScanEyeIcon />,
+						},
 						{
 							name: "Calender",
 							url: "/calender",
