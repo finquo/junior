@@ -6,6 +6,7 @@ import { LESSON_FILES, LessonFileKindZod } from "backend/config";
 import {
 	ArrowUpRightIcon,
 	CheckIcon,
+	FileTextIcon,
 	MoreHorizontalIcon,
 	PenIcon,
 	PlusIcon,
@@ -157,7 +158,13 @@ function LessonActions({ lesson }: { lesson: LessonRecord }) {
 	);
 }
 
-function LessonFileBadges({ lessonId }: { lessonId: string }) {
+function LessonFileBadges({
+	hasReport,
+	lessonId,
+}: {
+	hasReport: boolean;
+	lessonId: string;
+}) {
 	const { data, isPending } = useQuery(api.core.lesson.fileList.queryOptions());
 
 	if (isPending) return <Skeleton className="h-4 w-32" />;
@@ -176,6 +183,18 @@ function LessonFileBadges({ lessonId }: { lessonId: string }) {
 					</Badge>
 				);
 			})}
+			{hasReport && (
+				<Badge asChild variant="info">
+					<a
+						href={`/analytics/lessons/${lessonId}`}
+						target="_blank"
+						rel="noreferrer"
+					>
+						<FileTextIcon />
+						Report
+					</a>
+				</Badge>
+			)}
 		</BadgeGroup>
 	);
 }
@@ -300,7 +319,12 @@ const columns: ColumnDef<DataTableFeatures, LessonRecord>[] =
 			header: "Files",
 			enableSorting: false,
 			meta: { label: "Files" },
-			cell: ({ row }) => <LessonFileBadges lessonId={row.original.id} />,
+			cell: ({ row }) => (
+				<LessonFileBadges
+					hasReport={!!row.original.report}
+					lessonId={row.original.id}
+				/>
+			),
 		}),
 		columnHelper.accessor("createdAt", {
 			id: "createdAt",

@@ -66,6 +66,7 @@ import { FetchUser } from "@/hooks/user";
 import type { API_Returns } from "@/lib/api";
 import type { DataTableFeatures } from "@/lib/data-table-features";
 import { EditStudentDrawer } from "./_components/edit-drawer";
+import { JoinedChart } from "./_components/joined-chart";
 
 type StudentRecord = API_Returns["core"]["student"]["list"][number];
 
@@ -606,6 +607,9 @@ export default function Page() {
 					</ButtonGroup>
 				</FrameActions>
 			</FrameHeader>
+			<FramePanel>
+				<JoinedChart students={data} />
+			</FramePanel>
 			<FramePanel>
 				<DataTable table={table}>
 					<DataTableToolbar table={table} />

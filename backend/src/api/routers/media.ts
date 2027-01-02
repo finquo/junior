@@ -741,6 +741,50 @@ export const mediaRouter = {
 				return keys.map(normalizeMediaKey);
 			}),
 
+		studentStatus: getRolesProcedure(["admin", "scheduler", "qa_auditor"])
+			.input(z.object({ id: z.string().min(1) }))
+			.handler(async ({ input }) => {
+				const slots = await getAPI(
+					"db-media-library-student-status-slots",
+					db.query.slot.findMany({
+						where: { studentId: input.id },
+						columns: { id: true, summary: true },
+					}),
+					[],
+				);
+
+				return Promise.all(
+					slots.map(async (slot) => {
+						const keys = await getAPI(
+							"aws-s3-list-student-status-files",
+							listMediaFiles(slot.id),
+							[],
+						);
+						const paths = keys.map((key) =>
+							toMediaPath(slot.id, normalizeMediaKey(key)),
+						);
+						const has = (folder: string) =>
+							paths.some((path) => path.startsWith(`${folder}/`));
+
+						const stage = has("summary")
+							? "summarized"
+							: has("transcript-chunks") ||
+									has("transcript-single") ||
+									has("transcript")
+								? "transcribed"
+								: has("audio-chunks")
+									? "chunked"
+									: has("audios")
+										? "audio"
+										: has("videos")
+											? "video"
+											: "none";
+
+						return { slotId: slot.id, stage, hasReport: !!slot.summary };
+					}),
+				);
+			}),
+
 		deleteSlot: getRolesProcedure(["admin", "scheduler"])
 			.input(z.object({ id: z.string().min(1) }))
 			.handler(async ({ input }) => {

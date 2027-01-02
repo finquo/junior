@@ -1,7 +1,8 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
-import { BookOpenIcon, GripIcon } from "lucide-react";
+import { ArrowUpRightIcon, BookOpenIcon, GripIcon } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { sileo as toast } from "sileo";
 import { formatLocaleLabel, formatTimeString } from "utils";
@@ -12,6 +13,7 @@ import {
 } from "@/components/reui/sortable";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
 	Item,
 	ItemActions,
@@ -109,6 +111,12 @@ export function ProgramCurriculum({
 												{formatTimeString(lesson.period)}
 											</Badge>
 										)}
+										<Button asChild variant="outline" size="sm">
+											<Link href={`/lessons/${lessonId}` as "/"}>
+												<ArrowUpRightIcon />
+												View
+											</Link>
+										</Button>
 									</ItemActions>
 								</>
 							)}

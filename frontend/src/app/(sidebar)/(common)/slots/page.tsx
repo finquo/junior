@@ -59,6 +59,7 @@ import type { DataTableFeatures } from "@/lib/data-table-features";
 import { snakeToTitleCase } from "@/lib/utils";
 
 import { EditMeetingLinkDialog } from "./_components/edit-link";
+import { SlotsHeatmap } from "./_components/heatmap";
 
 type SlotRecord = API_Returns["core"]["slot"]["list"][number];
 
@@ -461,6 +462,9 @@ export default function Page() {
 					</ButtonGroup>
 				</FrameActions>
 			</FrameHeader>
+			<FramePanel>
+				<SlotsHeatmap slots={data} />
+			</FramePanel>
 			<FramePanel>
 				<DataTable table={table}>
 					<DataTableToolbar table={table} />

@@ -77,6 +77,7 @@ import type { API_Returns } from "@/lib/api";
 import type { DataTableFeatures } from "@/lib/data-table-features";
 import { AvailabilityView } from "./_components/availability-view";
 import { EditTeacherDrawer } from "./_components/edit-drawer";
+import { AvailabilityHeatmap } from "./_components/heatmap";
 import { LeaveView } from "./_components/leave-view";
 
 type TeacherRecord = API_Returns["core"]["teacher"]["list"][number];
@@ -428,6 +429,9 @@ export default function Page() {
 					</ButtonGroup>
 				</FrameActions>
 			</FrameHeader>
+			<FramePanel>
+				<AvailabilityHeatmap teachers={data} />
+			</FramePanel>
 			<FramePanel>
 				<DataTable table={table}>
 					<DataTableToolbar table={table} />

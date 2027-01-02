@@ -5,9 +5,9 @@ import {
 	BookMarkedIcon,
 	BookOpenIcon,
 	CakeIcon,
+	ChartColumnIcon,
 	CoinsIcon,
 	FileTextIcon,
-	ChartColumnIcon,
 	GlobeIcon,
 	GraduationCapIcon,
 	LanguagesIcon,
@@ -25,6 +25,7 @@ import {
 	VenetianMaskIcon,
 	VideoIcon,
 	WalletIcon,
+	WorkflowIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { sileo as toast } from "sileo";
@@ -71,8 +72,6 @@ import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
-import { StudentAnalytics } from "./analytics";
-import { StudentMaterials } from "./materials";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { UserContactDropdown } from "@/components/user-contact-dropdown";
 import { UserEditDrawer } from "@/components/user-edit-drawer";
@@ -83,12 +82,15 @@ import { FetchUser } from "@/hooks/user";
 import type { API_Returns } from "@/lib/api";
 import { formatDate, getInitials, snakeToTitleCase } from "@/lib/utils";
 import { AddNoteDialog } from "./add-note-dialog";
+import { StudentAnalytics } from "./analytics";
 import { StudentCourseSummary } from "./course-summary";
 import { StudentCourses } from "./courses";
 import { EditStudentDrawer } from "./edit-drawer";
 import { StudentLessonSchedule } from "./lesson-schedule";
 import { StudentLessons } from "./lessons";
+import { StudentMaterials } from "./materials";
 import { StudentPaymentsList } from "./payments-list";
+import { StudentPipeline } from "./pipeline";
 import { StudentProgram } from "./program";
 import { StudentSlots } from "./slots";
 import { StartAtCountdown } from "./start-at-countdown";
@@ -313,6 +315,12 @@ export function StudentProfile({ data }: { data: StudentData }) {
 							<TabsTrigger value="slots">
 								<VideoIcon />
 								Slots
+							</TabsTrigger>
+						</RenderWhenRole>
+						<RenderWhenRole role={["admin", "scheduler"]}>
+							<TabsTrigger value="pipeline">
+								<WorkflowIcon />
+								Pipeline
 							</TabsTrigger>
 						</RenderWhenRole>
 						<TabsTrigger value="analytics">
@@ -576,6 +584,12 @@ export function StudentProfile({ data }: { data: StudentData }) {
 					<RenderWhenRole role={["admin", "teacher", "scheduler"]}>
 						<TabsContent value="slots" className="flex flex-col gap-4">
 							<StudentSlots studentId={data.id} />
+						</TabsContent>
+					</RenderWhenRole>
+
+					<RenderWhenRole role={["admin", "scheduler"]}>
+						<TabsContent value="pipeline" className="flex flex-col gap-4">
+							<StudentPipeline studentId={data.id} />
 						</TabsContent>
 					</RenderWhenRole>
 
