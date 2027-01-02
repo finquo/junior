@@ -116,18 +116,27 @@ export async function transcribeChunksForSlot({
 		? await getMissingTranscripts(id, chunks)
 		: chunks;
 
-	const results = await Promise.allSettled(
-		pending.map((key) =>
-			tryAPI("aws-transcribe-audio-chunk", transcribeAudioChunk(key)),
-		),
-	);
+	// One chunk at a time: each chunk's audio is loaded into memory, so running
+	// them all together ran the 512 MB Lambda out of memory. Nothing from the
+	// audio is kept after a chunk finishes, only its (small) transcript result.
+	const results: Awaited<ReturnType<typeof transcribeAudioChunk>>[] = [];
+	let failed = 0;
 
-	const failed = results.filter((result) => result.status === "rejected");
+	for (const key of pending) {
+		try {
+			results.push(
+				await tryAPI("aws-transcribe-audio-chunk", transcribeAudioChunk(key)),
+			);
+		} catch {
+			// tryAPI already logged it; keep going so every chunk gets one attempt.
+			failed++;
+		}
+	}
 
-	if (failed.length > 0)
+	if (failed > 0)
 		throw getError(
 			"INTERNAL_SERVER_ERROR",
-			`${failed.length} of ${pending.length} chunks failed to transcribe`,
+			`${failed} of ${pending.length} chunks failed to transcribe`,
 		);
 
 	return results;
